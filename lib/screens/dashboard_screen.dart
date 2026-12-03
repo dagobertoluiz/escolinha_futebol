@@ -6,6 +6,7 @@ import '../providers/escolinha_provider.dart';
 import '../services/whatsapp_service.dart';
 import '../theme/app_theme.dart';
 import 'aluno_form_screen.dart';
+import 'configuracoes_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final ValueChanged<int> onNavegarAba;
@@ -39,6 +40,17 @@ class DashboardScreen extends StatelessWidget {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Backup e Configurações',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ConfiguracoesScreen()),
+              );
+            },
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -132,7 +144,7 @@ class DashboardScreen extends StatelessWidget {
                             foregroundColor: Colors.white,
                             side: const BorderSide(color: Colors.white70),
                           ),
-                          onPressed: () => onNavegarAba(3),
+                          onPressed: () => onNavegarAba(4),
                           icon: const Icon(Icons.calendar_month, size: 18),
                           label: const Text('Ver Cronograma'),
                         ),
@@ -278,6 +290,15 @@ class DashboardScreen extends StatelessWidget {
                     onPressed: () => onNavegarAba(2),
                     icon: const Icon(Icons.fact_check),
                     label: const Text('Fazer Chamada / Cartões Verdes'),
+                  ),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0A1F14),
+                      foregroundColor: AppTheme.amarelo,
+                    ),
+                    onPressed: () => onNavegarAba(3),
+                    icon: const Icon(Icons.timer),
+                    label: const Text('Cronômetro da Partida'),
                   ),
                   if (ativos.isEmpty)
                     OutlinedButton.icon(

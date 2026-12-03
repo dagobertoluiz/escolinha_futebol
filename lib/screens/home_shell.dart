@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import 'alunos_list_screen.dart';
 import 'configuracoes_screen.dart';
 import 'cronograma_screen.dart';
+import 'cronometro_screen.dart';
 import 'dashboard_screen.dart';
 import 'frequencia_screen.dart';
 
@@ -27,6 +28,7 @@ class _HomeShellState extends State<HomeShell> {
       DashboardScreen(onNavegarAba: _irParaAba),
       const AlunosListScreen(),
       const FrequenciaScreen(),
+      const CronometroScreen(),
       const CronogramaScreen(),
       const ConfiguracoesScreen(),
     ];
@@ -92,6 +94,11 @@ class _HomeShellState extends State<HomeShell> {
                   label: Text('Frequência'),
                 ),
                 NavigationRailDestination(
+                  icon: Icon(Icons.timer_outlined),
+                  selectedIcon: Icon(Icons.timer),
+                  label: Text('Cronômetro'),
+                ),
+                NavigationRailDestination(
                   icon: Icon(Icons.calendar_month_outlined),
                   selectedIcon: Icon(Icons.calendar_month),
                   label: Text('Cronograma'),
@@ -112,10 +119,12 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
+    final abaMobile = _abaAtual > 4 ? 0 : _abaAtual;
+
     return Scaffold(
-      body: IndexedStack(index: _abaAtual, children: telas),
+      body: IndexedStack(index: abaMobile, children: telas.sublist(0, 5)),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _abaAtual,
+        selectedIndex: abaMobile,
         onDestinationSelected: _irParaAba,
         indicatorColor: AppTheme.verdeClaro,
         destinations: const [
@@ -135,15 +144,15 @@ class _HomeShellState extends State<HomeShell> {
             label: 'Chamada',
           ),
           NavigationDestination(
+            icon: Icon(Icons.timer_outlined),
+            selectedIcon: Icon(Icons.timer, color: AppTheme.verdeEscuro),
+            label: 'Partida',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
             selectedIcon:
                 Icon(Icons.calendar_month, color: AppTheme.verdeEscuro),
             label: 'Agenda',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings, color: AppTheme.verdeEscuro),
-            label: 'Backup',
           ),
         ],
       ),
