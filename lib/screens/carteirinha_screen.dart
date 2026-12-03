@@ -7,15 +7,22 @@ import '../theme/app_theme.dart';
 import '../widgets/carteirinha_widget.dart';
 import '../widgets/foto_atleta_animada.dart';
 
-class CarteirinhaScreen extends StatelessWidget {
+class CarteirinhaScreen extends StatefulWidget {
   final String alunoId;
 
   const CarteirinhaScreen({super.key, required this.alunoId});
 
   @override
+  State<CarteirinhaScreen> createState() => _CarteirinhaScreenState();
+}
+
+class _CarteirinhaScreenState extends State<CarteirinhaScreen> {
+  bool _mostrarVerso = false;
+
+  @override
   Widget build(BuildContext context) {
     final provider = context.watch<EscolinhaProvider>();
-    final aluno = provider.buscarAlunoPorId(alunoId);
+    final aluno = provider.buscarAlunoPorId(widget.alunoId);
 
     if (aluno == null) {
       return Scaffold(
@@ -33,7 +40,12 @@ class CarteirinhaScreen extends StatelessWidget {
         title: const Text('Carteirinha do Atleta'),
         actions: [
           IconButton(
-            tooltip: 'Imprimir / Salvar PDF',
+            tooltip: _mostrarVerso ? 'Ver Frente' : 'Ver Verso (QR Code)',
+            icon: Icon(_mostrarVerso ? Icons.badge : Icons.qr_code_2),
+            onPressed: () => setState(() => _mostrarVerso = !_mostrarVerso),
+          ),
+          IconButton(
+            tooltip: 'Imprimir / Salvar PDF (Frente e Verso)',
             icon: const Icon(Icons.print),
             onPressed: () => PdfService.imprimirOuCompartilharCarteirinha(
               aluno: aluno,
@@ -49,19 +61,45 @@ class CarteirinhaScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 440),
             child: Column(
               children: [
-                // Preview oficial da Carteirinha
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 16,
-                        offset: Offset(0, 6),
-                      ),
-                    ],
+                // Alternador Frente / Verso (QR Code)
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment<bool>(
+                      value: false,
+                      icon: Icon(Icons.badge_outlined),
+                      label: Text('Frente'),
+                    ),
+                    ButtonSegment<bool>(
+                      value: true,
+                      icon: Icon(Icons.qr_code_2),
+                      label: Text('Verso (QR Code)'),
+                    ),
+                  ],
+                  selected: {_mostrarVerso},
+                  onSelectionChanged: (s) =>
+                      setState(() => _mostrarVerso = s.first),
+                ),
+                const SizedBox(height: 16),
+
+                // Preview oficial da Carteirinha (Frente ou Verso QR)
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  child: Container(
+                    key: ValueKey(_mostrarVerso),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 16,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: _mostrarVerso
+                        ? CarteirinhaVersoWidget(aluno: aluno)
+                        : CarteirinhaWidget(aluno: aluno, estrelas: estrelas),
                   ),
-                  child: CarteirinhaWidget(aluno: aluno, estrelas: estrelas),
                 ),
                 const SizedBox(height: 20),
 
@@ -176,7 +214,7 @@ class CarteirinhaScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.picture_as_pdf),
                     label: const Text(
-                      'Imprimir / Salvar Carteirinha em PDF',
+                      'Imprimir / Salvar PDF (Frente + Verso QR)',
                       style: TextStyle(fontSize: 15),
                     ),
                   ),

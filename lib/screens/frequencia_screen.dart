@@ -9,6 +9,7 @@ import '../services/pdf_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/health_alert_badges.dart';
 import '../widgets/turma_chip_selector.dart';
+import 'qr_presenca_screen.dart';
 
 class FrequenciaScreen extends StatefulWidget {
   const FrequenciaScreen({super.key});
@@ -243,6 +244,19 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
       appBar: AppBar(
         title: const Text('Frequência e Cartões Verdes'),
         actions: [
+          IconButton(
+            tooltip: 'Escanear QR Code da Carteirinha',
+            icon: const Icon(Icons.qr_code_scanner, color: AppTheme.amarelo),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => QrPresencaScreen(
+                    encontroPreferencial: encontroAtivo,
+                  ),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Exportar Lista Mensal em PDF',
             icon: const Icon(Icons.picture_as_pdf),

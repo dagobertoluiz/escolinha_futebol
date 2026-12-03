@@ -11,6 +11,7 @@ import '../models/encontro.dart';
 import '../models/estilo_foto.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
+import 'qr_presenca_service.dart';
 
 class PdfService {
   static final _verdeEscuro = PdfColor.fromHex('#146C2E');
@@ -71,165 +72,303 @@ class PdfService {
     final estilo = EstiloFoto.fromCodigo(aluno.estiloFoto);
     final corBordaEstilo = PdfColor.fromInt(estilo.corDestaque.toARGB32());
 
-    // Tamanho real de carteirinha grande para crachá (aprox. 10cm x 14.9cm)
-    const double cardW = 284;
+    // Tamanho ideal para imprimir Frente e Verso lado a lado em A4 paisagem (dobrar e plastificar)
+    const double cardW = 268;
     const double cardH = cardW * (1264 / 848);
     final estrelasClamped = estrelas.clamp(0, 5);
+    final qrPayload = QrPresencaService.gerarPayload(aluno);
 
     doc.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.a4,
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: const pw.EdgeInsets.all(24),
         build: (context) {
+          final frente = pw.Container(
+            width: cardW,
+            height: cardH,
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: PdfColors.grey400, width: 0.6),
+            ),
+            child: pw.Stack(
+              children: [
+                pw.Positioned.fill(
+                  child: pw.Image(templateImage, fit: pw.BoxFit.fill),
+                ),
+                if (fotoImage != null)
+                  pw.Positioned(
+                    left: cardW * 0.126,
+                    top: cardH * 0.332,
+                    child: pw.Container(
+                      width: cardW * 0.336,
+                      height: cardH * 0.273,
+                      padding: estilo == EstiloFoto.normal
+                          ? pw.EdgeInsets.zero
+                          : const pw.EdgeInsets.all(2.2),
+                      decoration: pw.BoxDecoration(
+                        color: estilo == EstiloFoto.normal
+                            ? PdfColors.white
+                            : corBordaEstilo,
+                        borderRadius: pw.BorderRadius.circular(7),
+                      ),
+                      child: pw.ClipRRect(
+                        horizontalRadius: 6,
+                        verticalRadius: 6,
+                        child: pw.Image(fotoImage, fit: pw.BoxFit.cover),
+                      ),
+                    ),
+                  ),
+                // NOME
+                pw.Positioned(
+                  left: cardW * 0.515,
+                  top: cardH * 0.372,
+                  child: pw.Container(
+                    width: cardW * 0.355,
+                    child: pw.Text(
+                      aluno.nomeCompleto.toUpperCase(),
+                      maxLines: 1,
+                      style: pw.TextStyle(
+                        fontSize: 8.2,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _azulMarinho,
+                      ),
+                    ),
+                  ),
+                ),
+                // IDADE
+                pw.Positioned(
+                  left: cardW * 0.515,
+                  top: cardH * 0.445,
+                  child: pw.Text(
+                    '${aluno.idade} ANOS',
+                    style: pw.TextStyle(
+                      fontSize: 8.2,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _azulMarinho,
+                    ),
+                  ),
+                ),
+                // BLOCO / APTO
+                pw.Positioned(
+                  left: cardW * 0.515,
+                  top: cardH * 0.519,
+                  child: pw.Container(
+                    width: cardW * 0.355,
+                    child: pw.Text(
+                      aluno.blocoApto.toUpperCase(),
+                      maxLines: 1,
+                      style: pw.TextStyle(
+                        fontSize: 8.2,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _azulMarinho,
+                      ),
+                    ),
+                  ),
+                ),
+                // Checkbox turma
+                if (aluno.turma == Turma.sub7)
+                  pw.Positioned(
+                    left: cardW * 0.520,
+                    top: cardH * 0.571,
+                    child: pw.Text(
+                      'X',
+                      style: pw.TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _verdeEscuro,
+                      ),
+                    ),
+                  ),
+                if (aluno.turma == Turma.sub14)
+                  pw.Positioned(
+                    left: cardW * 0.720,
+                    top: cardH * 0.571,
+                    child: pw.Text(
+                      'X',
+                      style: pw.TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _verdeEscuro,
+                      ),
+                    ),
+                  ),
+                if (aluno.turma == Turma.sub11)
+                  pw.Positioned(
+                    left: cardW * 0.520,
+                    top: cardH * 0.605,
+                    child: pw.Text(
+                      'X',
+                      style: pw.TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _verdeEscuro,
+                      ),
+                    ),
+                  ),
+                // Estrelas preenchidas
+                for (int i = 0; i < estrelasClamped; i++)
+                  pw.Positioned(
+                    left: cardW * (0.281 + i * 0.0985),
+                    top: cardH * 0.811,
+                    child: pw.Container(
+                      width: 12,
+                      height: 12,
+                      decoration: pw.BoxDecoration(
+                        color: _amarelo,
+                        shape: pw.BoxShape.circle,
+                        border: pw.Border.all(
+                          color: _verdeEscuro,
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+
+          final verso = pw.Container(
+            width: cardW,
+            height: cardH,
+            padding: const pw.EdgeInsets.all(14),
+            decoration: pw.BoxDecoration(
+              color: PdfColors.white,
+              border: pw.Border.all(color: _verdeEscuro, width: 4),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
+              children: [
+                pw.Container(
+                  width: double.infinity,
+                  padding: const pw.EdgeInsets.symmetric(
+                    vertical: 7,
+                    horizontal: 8,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    color: _verdeEscuro,
+                    borderRadius: pw.BorderRadius.circular(5),
+                  ),
+                  child: pw.Column(
+                    children: [
+                      pw.Text(
+                        'PRESENÇA AUTOMÁTICA',
+                        style: pw.TextStyle(
+                          color: _amarelo,
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: 10,
+                        ),
+                      ),
+                      pw.Text(
+                        'CONDOMÍNIO FLOR DO ANANIN',
+                        style: const pw.TextStyle(
+                          color: PdfColors.white,
+                          fontSize: 8,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                pw.SizedBox(height: 10),
+                pw.Text(
+                  'Escaneie este QR Code na entrada da quadra',
+                  style: const pw.TextStyle(
+                    fontSize: 8.5,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+                pw.SizedBox(height: 10),
+                pw.Container(
+                  padding: const pw.EdgeInsets.all(8),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: _verdeEscuro, width: 1.5),
+                    borderRadius: pw.BorderRadius.circular(6),
+                  ),
+                  child: pw.BarcodeWidget(
+                    barcode: pw.Barcode.qrCode(),
+                    data: qrPayload,
+                    width: 142,
+                    height: 142,
+                    color: PdfColors.black,
+                  ),
+                ),
+                pw.SizedBox(height: 10),
+                pw.Text(
+                  aluno.nomeCompleto.toUpperCase(),
+                  maxLines: 1,
+                  style: pw.TextStyle(
+                    fontWeight: pw.FontWeight.bold,
+                    fontSize: 10,
+                    color: _azulMarinho,
+                  ),
+                ),
+                pw.Text(
+                  '${aluno.turma.label} | ${aluno.blocoApto}',
+                  style: pw.TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: _verdeEscuro,
+                  ),
+                ),
+                pw.Spacer(),
+                pw.Container(
+                  width: double.infinity,
+                  padding: const pw.EdgeInsets.all(7),
+                  decoration: pw.BoxDecoration(
+                    color: _verdeClaro,
+                    borderRadius: pw.BorderRadius.circular(5),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'Responsável: ${aluno.responsavelNome.isEmpty ? "-" : aluno.responsavelNome}',
+                        maxLines: 1,
+                        style: const pw.TextStyle(fontSize: 8),
+                      ),
+                      pw.Text(
+                        'Emergência: ${aluno.emergenciaTelefone.isEmpty ? aluno.whatsapp : "${aluno.emergenciaNome} ${aluno.emergenciaTelefone}"}',
+                        maxLines: 1,
+                        style: pw.TextStyle(
+                          fontSize: 8,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.red800,
+                        ),
+                      ),
+                      if (aluno.possuiAlertaSaude)
+                        pw.Text(
+                          'Saúde: ${aluno.resumoAlertasSaude.join(", ")}',
+                          maxLines: 2,
+                          style: pw.TextStyle(
+                            fontSize: 7.5,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.red800,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+
           return pw.Center(
             child: pw.Column(
               mainAxisSize: pw.MainAxisSize.min,
               children: [
                 pw.Text(
-                  'Carteirinha do Atleta - Recorte na borda',
-                  style: pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+                  'Carteirinha do Atleta (Frente e Verso com QR Code) - Recorte, dobre ao meio e plastifique',
+                  style: const pw.TextStyle(
+                    fontSize: 10,
+                    color: PdfColors.grey700,
+                  ),
                 ),
-                pw.SizedBox(height: 12),
-                pw.Container(
-                  width: cardW,
-                  height: cardH,
-                  decoration: pw.BoxDecoration(
-                    border: pw.Border.all(color: PdfColors.grey400, width: 0.6),
-                  ),
-                  child: pw.Stack(
-                    children: [
-                      pw.Positioned.fill(
-                        child: pw.Image(templateImage, fit: pw.BoxFit.fill),
-                      ),
-                      if (fotoImage != null)
-                        pw.Positioned(
-                          left: cardW * 0.126,
-                          top: cardH * 0.332,
-                          child: pw.Container(
-                            width: cardW * 0.336,
-                            height: cardH * 0.273,
-                            padding: estilo == EstiloFoto.normal
-                                ? pw.EdgeInsets.zero
-                                : const pw.EdgeInsets.all(2.2),
-                            decoration: pw.BoxDecoration(
-                              color: estilo == EstiloFoto.normal
-                                  ? PdfColors.white
-                                  : corBordaEstilo,
-                              borderRadius: pw.BorderRadius.circular(7),
-                            ),
-                            child: pw.ClipRRect(
-                              horizontalRadius: 6,
-                              verticalRadius: 6,
-                              child: pw.Image(fotoImage, fit: pw.BoxFit.cover),
-                            ),
-                          ),
-                        ),
-                      // NOME
-                      pw.Positioned(
-                        left: cardW * 0.515,
-                        top: cardH * 0.372,
-                        child: pw.Container(
-                          width: cardW * 0.355,
-                          child: pw.Text(
-                            aluno.nomeCompleto.toUpperCase(),
-                            maxLines: 1,
-                            style: pw.TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: pw.FontWeight.bold,
-                              color: _azulMarinho,
-                            ),
-                          ),
-                        ),
-                      ),
-                      // IDADE
-                      pw.Positioned(
-                        left: cardW * 0.515,
-                        top: cardH * 0.445,
-                        child: pw.Text(
-                          '${aluno.idade} ANOS',
-                          style: pw.TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: pw.FontWeight.bold,
-                            color: _azulMarinho,
-                          ),
-                        ),
-                      ),
-                      // BLOCO / APTO
-                      pw.Positioned(
-                        left: cardW * 0.515,
-                        top: cardH * 0.519,
-                        child: pw.Container(
-                          width: cardW * 0.355,
-                          child: pw.Text(
-                            aluno.blocoApto.toUpperCase(),
-                            maxLines: 1,
-                            style: pw.TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: pw.FontWeight.bold,
-                              color: _azulMarinho,
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Checkbox turma
-                      if (aluno.turma == Turma.sub7)
-                        pw.Positioned(
-                          left: cardW * 0.520,
-                          top: cardH * 0.571,
-                          child: pw.Text(
-                            'X',
-                            style: pw.TextStyle(
-                              fontSize: 11,
-                              fontWeight: pw.FontWeight.bold,
-                              color: _verdeEscuro,
-                            ),
-                          ),
-                        ),
-                      if (aluno.turma == Turma.sub14)
-                        pw.Positioned(
-                          left: cardW * 0.720,
-                          top: cardH * 0.571,
-                          child: pw.Text(
-                            'X',
-                            style: pw.TextStyle(
-                              fontSize: 11,
-                              fontWeight: pw.FontWeight.bold,
-                              color: _verdeEscuro,
-                            ),
-                          ),
-                        ),
-                      if (aluno.turma == Turma.sub11)
-                        pw.Positioned(
-                          left: cardW * 0.520,
-                          top: cardH * 0.605,
-                          child: pw.Text(
-                            'X',
-                            style: pw.TextStyle(
-                              fontSize: 11,
-                              fontWeight: pw.FontWeight.bold,
-                              color: _verdeEscuro,
-                            ),
-                          ),
-                        ),
-                      // Estrelas preenchidas (círculos dourados com estrela sobre o contorno)
-                      for (int i = 0; i < estrelasClamped; i++)
-                        pw.Positioned(
-                          left: cardW * (0.281 + i * 0.0985),
-                          top: cardH * 0.811,
-                          child: pw.Container(
-                            width: 13,
-                            height: 13,
-                            decoration: pw.BoxDecoration(
-                              color: _amarelo,
-                              shape: pw.BoxShape.circle,
-                              border: pw.Border.all(
-                                color: _verdeEscuro,
-                                width: 1,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                pw.SizedBox(height: 14),
+                pw.Row(
+                  mainAxisSize: pw.MainAxisSize.min,
+                  children: [
+                    frente,
+                    pw.SizedBox(width: 14),
+                    verso,
+                  ],
                 ),
               ],
             ),

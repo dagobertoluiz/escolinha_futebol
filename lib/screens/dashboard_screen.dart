@@ -7,6 +7,7 @@ import '../services/whatsapp_service.dart';
 import '../theme/app_theme.dart';
 import 'aluno_form_screen.dart';
 import 'configuracoes_screen.dart';
+import 'qr_presenca_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final ValueChanged<int> onNavegarAba;
@@ -282,6 +283,21 @@ class DashboardScreen extends StatelessWidget {
                     },
                     icon: const Icon(Icons.person_add),
                     label: const Text('Cadastrar Criança'),
+                  ),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.verdeEscuro,
+                      foregroundColor: AppTheme.amarelo,
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const QrPresencaScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Text('Presença via QR Code'),
                   ),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(

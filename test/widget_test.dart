@@ -1,5 +1,7 @@
+import 'package:escolinha_futebol/models/aluno.dart';
 import 'package:escolinha_futebol/models/estilo_foto.dart';
 import 'package:escolinha_futebol/models/turma.dart';
+import 'package:escolinha_futebol/services/qr_presenca_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -16,5 +18,20 @@ void main() {
     expect(EstiloFoto.fromCodigo('gta_6'), EstiloFoto.gta6);
     expect(EstiloFoto.fromCodigo('estrela_pop'), EstiloFoto.estrelaPop);
     expect(EstiloFoto.fromCodigo('desconhecido'), EstiloFoto.normal);
+  });
+
+  test('Gera e extrai payload de QR Code de presença', () {
+    final aluno = Aluno(
+      id: 'aluno_123',
+      nomeCompleto: 'Lucas Teste',
+      dataNascimento: DateTime(2018, 5, 10),
+      turma: Turma.sub7,
+      criadoEm: DateTime(2026, 1, 1),
+    );
+    final payload = QrPresencaService.gerarPayload(aluno);
+    expect(payload, 'FLOR_ANANIN_ATLETA:aluno_123');
+    expect(QrPresencaService.extrairAlunoId(payload), 'aluno_123');
+    expect(QrPresencaService.extrairAlunoId('aluno_123'), 'aluno_123');
+    expect(QrPresencaService.extrairAlunoId('   '), isNull);
   });
 }

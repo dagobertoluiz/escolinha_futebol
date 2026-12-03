@@ -7,6 +7,23 @@ import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
 import '../models/turma.dart';
+import '../services/qr_presenca_service.dart';
+
+class ResultadoQrPresenca {
+  final bool sucesso;
+  final bool jaPresente;
+  final Aluno? aluno;
+  final Encontro? encontro;
+  final String mensagem;
+
+  const ResultadoQrPresenca({
+    required this.sucesso,
+    this.jaPresente = false,
+    this.aluno,
+    this.encontro,
+    required this.mensagem,
+  });
+}
 
 class EscolinhaProvider extends ChangeNotifier {
   final AppRepository _repository;
@@ -207,6 +224,84 @@ class EscolinhaProvider extends ChangeNotifier {
     return _frequencias
         .where((f) => f.alunoId == alunoId && f.status == StatusPresenca.falta)
         .length;
+  }
+
+  /// Registra presença automaticamente a partir do QR Code da carteirinha.
+  /// Se não houver encontro ativo para a turma da criança, cria/usa o encontro de hoje.
+  Future<ResultadoQrPresenca> registrarPresencaViaQr(
+    String codigoLido, {
+    Encontro? encontroPreferencial,
+  }) async {
+    final alunoId = QrPresencaService.extrairAlunoId(codigoLido);
+    if (alunoId == null) {
+      return const ResultadoQrPresenca(
+        sucesso: false,
+        mensagem: 'QR Code inválido ou vazio.',
+      );
+    }
+
+    final aluno = buscarAlunoPorId(alunoId);
+    if (aluno == null) {
+      return const ResultadoQrPresenca(
+        sucesso: false,
+        mensagem: 'Atleta não encontrado neste aparelho. Verifique o cadastro.',
+      );
+    }
+
+    Encontro alvo;
+    if (encontroPreferencial != null &&
+        encontroPreferencial.turma == aluno.turma) {
+      alvo = encontroPreferencial;
+    } else {
+      final hoje = DateTime.now();
+      Encontro? existenteHoje;
+      for (final e in _encontros) {
+        if (e.turma == aluno.turma &&
+            e.data.year == hoje.year &&
+            e.data.month == hoje.month &&
+            e.data.day == hoje.day) {
+          existenteHoje = e;
+          break;
+        }
+      }
+      if (existenteHoje != null) {
+        alvo = existenteHoje;
+      } else {
+        final novo = Encontro(
+          id: 'enc_${DateTime.now().microsecondsSinceEpoch}',
+          data: DateTime(hoje.year, hoje.month, hoje.day),
+          turma: aluno.turma,
+          monitores: encontroPreferencial?.monitores ?? '',
+          temaPedagogico: cronogramaDoMes(hoje.month).temaGerador,
+        );
+        alvo = await criarOuAtualizarEncontro(novo);
+      }
+    }
+
+    final regAtual = obterFrequencia(alvo.id, aluno.id);
+    if (regAtual?.status == StatusPresenca.presente) {
+      return ResultadoQrPresenca(
+        sucesso: true,
+        jaPresente: true,
+        aluno: aluno,
+        encontro: alvo,
+        mensagem: '${aluno.nomeCompleto} já estava marcado(a) como Presente!',
+      );
+    }
+
+    await registrarFrequencia(
+      encontroId: alvo.id,
+      alunoId: aluno.id,
+      status: StatusPresenca.presente,
+    );
+
+    return ResultadoQrPresenca(
+      sucesso: true,
+      jaPresente: false,
+      aluno: aluno,
+      encontro: alvo,
+      mensagem: 'Presença confirmada na folha ${aluno.turma.label}!',
+    );
   }
 
   // --- Cronograma ---
