@@ -1,0 +1,346 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+
+import '../data/cronograma_seed.dart';
+import '../data/repository/app_repository.dart';
+import '../models/aluno.dart';
+import '../models/cronograma_mes.dart';
+import '../models/encontro.dart';
+import '../models/turma.dart';
+
+class EscolinhaProvider extends ChangeNotifier {
+  final AppRepository _repository;
+
+  EscolinhaProvider(this._repository);
+
+  bool _carregando = true;
+  bool get carregando => _carregando;
+
+  List<Aluno> _alunos = [];
+  List<Encontro> _encontros = [];
+  List<RegistroFrequencia> _frequencias = [];
+  List<CronogramaMes> _cronograma = List<CronogramaMes>.from(
+    kCronogramaAnualPadrao,
+  );
+
+  List<Aluno> get alunos => List.unmodifiable(_alunos);
+  List<Aluno> get alunosAtivos =>
+      _alunos.where((a) => a.ativo).toList(growable: false);
+  List<Encontro> get encontros => List.unmodifiable(_encontros);
+  List<RegistroFrequencia> get frequencias => List.unmodifiable(_frequencias);
+  List<CronogramaMes> get cronograma => List.unmodifiable(_cronograma);
+
+  Future<void> carregarTudo() async {
+    _carregando = true;
+    notifyListeners();
+    try {
+      await _repository.init();
+      _alunos = await _repository.listarAlunos();
+      _encontros = await _repository.listarEncontros();
+      _frequencias = await _repository.listarFrequencias();
+      _cronograma = await _repository.listarCronograma();
+    } finally {
+      _carregando = false;
+      notifyListeners();
+    }
+  }
+
+  // --- Alunos ---
+
+  List<Aluno> alunosPorTurma(Turma? turma, {bool apenasAtivos = true}) {
+    final base = apenasAtivos ? alunosAtivos : _alunos;
+    if (turma == null) return base;
+    return base.where((a) => a.turma == turma).toList(growable: false);
+  }
+
+  Aluno? buscarAlunoPorId(String id) {
+    for (final a in _alunos) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  Future<void> salvarAluno(Aluno aluno) async {
+    await _repository.salvarAluno(aluno);
+    final idx = _alunos.indexWhere((a) => a.id == aluno.id);
+    if (idx >= 0) {
+      _alunos[idx] = aluno;
+    } else {
+      _alunos.add(aluno);
+    }
+    _alunos.sort(
+      (a, b) => a.nomeCompleto.toLowerCase().compareTo(
+            b.nomeCompleto.toLowerCase(),
+          ),
+    );
+    notifyListeners();
+  }
+
+  Future<void> excluirAluno(String alunoId) async {
+    await _repository.excluirAluno(alunoId);
+    _alunos.removeWhere((a) => a.id == alunoId);
+    _frequencias.removeWhere((f) => f.alunoId == alunoId);
+    notifyListeners();
+  }
+
+  // --- Encontros e Frequência ---
+
+  List<Encontro> encontrosPorMesTurma({
+    required int ano,
+    required int mes,
+    required Turma turma,
+  }) {
+    final list = _encontros
+        .where(
+          (e) => e.turma == turma && e.data.year == ano && e.data.month == mes,
+        )
+        .toList();
+    list.sort((a, b) => a.data.compareTo(b.data));
+    return list;
+  }
+
+  Future<Encontro> criarOuAtualizarEncontro(Encontro encontro) async {
+    await _repository.salvarEncontro(encontro);
+    final idx = _encontros.indexWhere((e) => e.id == encontro.id);
+    if (idx >= 0) {
+      _encontros[idx] = encontro;
+    } else {
+      _encontros.add(encontro);
+    }
+    _encontros.sort((a, b) => b.data.compareTo(a.data));
+    notifyListeners();
+    return encontro;
+  }
+
+  Future<void> excluirEncontro(String encontroId) async {
+    await _repository.excluirEncontro(encontroId);
+    _encontros.removeWhere((e) => e.id == encontroId);
+    _frequencias.removeWhere((f) => f.encontroId == encontroId);
+    notifyListeners();
+  }
+
+  RegistroFrequencia? obterFrequencia(String encontroId, String alunoId) {
+    final chave = '$encontroId::$alunoId';
+    for (final f in _frequencias) {
+      if (f.id == chave) return f;
+    }
+    return null;
+  }
+
+  Future<void> registrarFrequencia({
+    required String encontroId,
+    required String alunoId,
+    required StatusPresenca status,
+    int? cartoesVerdes,
+    String? observacao,
+  }) async {
+    final existente = obterFrequencia(encontroId, alunoId);
+    final novo = RegistroFrequencia(
+      id: '$encontroId::$alunoId',
+      encontroId: encontroId,
+      alunoId: alunoId,
+      status: status,
+      cartoesVerdes: cartoesVerdes ?? existente?.cartoesVerdes ?? 0,
+      observacao: observacao ?? existente?.observacao ?? '',
+    );
+    await _repository.salvarFrequencia(novo);
+    final idx = _frequencias.indexWhere((f) => f.id == novo.id);
+    if (idx >= 0) {
+      _frequencias[idx] = novo;
+    } else {
+      _frequencias.add(novo);
+    }
+    notifyListeners();
+  }
+
+  Future<void> alterarCartoesVerdes({
+    required String encontroId,
+    required String alunoId,
+    required int delta,
+  }) async {
+    final existente = obterFrequencia(encontroId, alunoId);
+    final atual = existente?.cartoesVerdes ?? 0;
+    final proximo = (atual + delta).clamp(0, 99);
+    await registrarFrequencia(
+      encontroId: encontroId,
+      alunoId: alunoId,
+      status: existente?.status ?? StatusPresenca.presente,
+      cartoesVerdes: proximo,
+      observacao: existente?.observacao ?? '',
+    );
+  }
+
+  int totalCartoesVerdesAluno(String alunoId, {int? ano, int? mes}) {
+    final encontrosIds = (ano != null && mes != null)
+        ? _encontros
+            .where((e) => e.data.year == ano && e.data.month == mes)
+            .map((e) => e.id)
+            .toSet()
+        : null;
+
+    int total = 0;
+    for (final f in _frequencias) {
+      if (f.alunoId != alunoId) continue;
+      if (encontrosIds != null && !encontrosIds.contains(f.encontroId)) {
+        continue;
+      }
+      total += f.cartoesVerdes;
+    }
+    return total;
+  }
+
+  int estrelasParaCarteirinha(Aluno aluno) {
+    if (aluno.estrelasCarteirinhaManual >= 0) {
+      return aluno.estrelasCarteirinhaManual.clamp(0, 5);
+    }
+    final cartoes = totalCartoesVerdesAluno(aluno.id);
+    return cartoes.clamp(0, 5);
+  }
+
+  int totalPresencasAluno(String alunoId) {
+    return _frequencias
+        .where((f) => f.alunoId == alunoId && f.status == StatusPresenca.presente)
+        .length;
+  }
+
+  int totalFaltasAluno(String alunoId) {
+    return _frequencias
+        .where((f) => f.alunoId == alunoId && f.status == StatusPresenca.falta)
+        .length;
+  }
+
+  // --- Cronograma ---
+
+  CronogramaMes cronogramaDoMes(int mes) {
+    return _cronograma.firstWhere(
+      (c) => c.mes == mes,
+      orElse: () => kCronogramaAnualPadrao[(mes - 1).clamp(0, 11)],
+    );
+  }
+
+  Future<void> salvarCronogramaMes(CronogramaMes item) async {
+    await _repository.salvarCronogramaMes(item);
+    final idx = _cronograma.indexWhere((c) => c.mes == item.mes);
+    if (idx >= 0) {
+      _cronograma[idx] = item;
+    } else {
+      _cronograma.add(item);
+    }
+    _cronograma.sort((a, b) => a.mes.compareTo(b.mes));
+    notifyListeners();
+  }
+
+  // --- Backup / Restauração ---
+
+  Future<String> exportarBackupJson() async {
+    final mapa = await _repository.exportarBackup();
+    return const JsonEncoder.withIndent('  ').convert(mapa);
+  }
+
+  Future<void> importarBackupJson(String jsonStr) async {
+    final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+    await _repository.importarBackup(decoded);
+    await carregarTudo();
+  }
+
+  // --- Dados de exemplo (para testar rapidamente) ---
+
+  Future<void> carregarDadosDemonstracao() async {
+    final agora = DateTime.now();
+    final exemplos = [
+      Aluno(
+        id: 'demo_1',
+        nomeCompleto: 'Lucas Gabriel Silva',
+        dataNascimento: DateTime(agora.year - 6, 4, 15),
+        turma: Turma.sub7,
+        blocoApto: 'Bloco B / Apto 204',
+        escola: 'E.M. Flor do Ananin',
+        serieTurno: '1º Ano / Manhã',
+        tamanhoCamisa: 'P',
+        responsavelNome: 'Mariana Silva',
+        responsavelParentesco: 'Mãe',
+        whatsapp: '(91) 98888-1111',
+        endereco: 'Condomínio Flor do Ananin, Bloco B, Apto 204',
+        bairro: 'Ananindeua',
+        temAlergia: true,
+        qualAlergia: 'Amendoim',
+        acompanhanteNome: 'Carlos Silva',
+        acompanhanteParentesco: 'Pai',
+        autorizaTreinosJogos: true,
+        autorizaFotosVideos: true,
+        emergenciaNome: 'Carlos Silva',
+        emergenciaTelefone: '(91) 98888-2222',
+        criadoEm: agora,
+      ),
+      Aluno(
+        id: 'demo_2',
+        nomeCompleto: 'Sofia Mendonça Costa',
+        dataNascimento: DateTime(agora.year - 9, 8, 22),
+        turma: Turma.sub11,
+        blocoApto: 'Bloco A / Apto 102',
+        escola: 'Colégio Nazaré',
+        serieTurno: '4º Ano / Tarde',
+        tamanhoCamisa: 'M',
+        jogouOutraEscolinha: true,
+        ondeJogou: 'Escolinha da Praça',
+        responsavelNome: 'Roberto Costa',
+        responsavelParentesco: 'Pai',
+        whatsapp: '(91) 98777-3333',
+        endereco: 'Condomínio Flor do Ananin, Bloco A, Apto 102',
+        bairro: 'Ananindeua',
+        autorizaTreinosJogos: true,
+        autorizaFotosVideos: false,
+        emergenciaNome: 'Ana Costa',
+        emergenciaTelefone: '(91) 98777-4444',
+        criadoEm: agora,
+      ),
+      Aluno(
+        id: 'demo_3',
+        nomeCompleto: 'Pedro Henrique Oliveira',
+        dataNascimento: DateTime(agora.year - 13, 2, 10),
+        turma: Turma.sub14,
+        blocoApto: 'Bloco C / Apto 301',
+        escola: 'E.E. Pará Educador',
+        serieTurno: '8º Ano / Manhã',
+        tamanhoCamisa: 'G',
+        responsavelNome: 'Dona Lúcia Oliveira',
+        responsavelParentesco: 'Avó/Avô',
+        whatsapp: '(91) 98666-5555',
+        endereco: 'Condomínio Flor do Ananin, Bloco C, Apto 301',
+        bairro: 'Ananindeua',
+        temAsmaCoracaoConvulsao: true,
+        qualAsmaCoracaoConvulsao: 'Asma leve (usa bombinha)',
+        cuidadoEspecial: 'Pausas para hidratação em dias quentes',
+        tipoSanguineo: 'O+',
+        acompanhanteNome: 'Dona Lúcia',
+        acompanhanteParentesco: 'Avó',
+        autorizaTreinosJogos: true,
+        autorizaFotosVideos: true,
+        emergenciaNome: 'João Oliveira',
+        emergenciaTelefone: '(91) 98666-6666',
+        criadoEm: agora,
+      ),
+    ];
+
+    for (final aluno in exemplos) {
+      await salvarAluno(aluno);
+    }
+
+    final temaAtual = cronogramaDoMes(agora.month).temaGerador;
+    final encontroDemo = Encontro(
+      id: 'demo_enc_${agora.year}_${agora.month}_1',
+      data: DateTime(agora.year, agora.month, agora.day),
+      turma: Turma.sub7,
+      monitores: 'Prof. Dagoberto / Pais Voluntários',
+      temaPedagogico: temaAtual,
+    );
+    await criarOuAtualizarEncontro(encontroDemo);
+    await registrarFrequencia(
+      encontroId: encontroDemo.id,
+      alunoId: 'demo_1',
+      status: StatusPresenca.presente,
+      cartoesVerdes: 3,
+      observacao: 'Ajudou a recolher as bolas no final do treino.',
+    );
+  }
+}
