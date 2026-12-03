@@ -183,6 +183,7 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
     Aluno aluno,
     RegistroFrequencia? atual,
   ) async {
+    final provider = context.read<EscolinhaProvider>();
     final ctrl = TextEditingController(text: atual?.observacao ?? '');
     final ok = await showDialog<bool>(
       context: context,
@@ -207,14 +208,14 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
         ],
       ),
     );
-    if (ok == true && mounted) {
-      await context.read<EscolinhaProvider>().registrarFrequencia(
-            encontroId: encontro.id,
-            alunoId: aluno.id,
-            status: atual?.status ?? StatusPresenca.presente,
-            cartoesVerdes: atual?.cartoesVerdes ?? 0,
-            observacao: ctrl.text.trim(),
-          );
+    if (ok == true) {
+      await provider.registrarFrequencia(
+        encontroId: encontro.id,
+        alunoId: aluno.id,
+        status: atual?.status ?? StatusPresenca.presente,
+        cartoesVerdes: atual?.cartoesVerdes ?? 0,
+        observacao: ctrl.text.trim(),
+      );
     }
     ctrl.dispose();
   }
