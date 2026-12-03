@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +5,7 @@ import '../models/aluno.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/foto_atleta_animada.dart';
 import '../widgets/health_alert_badges.dart';
 import '../widgets/turma_chip_selector.dart';
 import 'aluno_detail_screen.dart';
@@ -176,24 +176,17 @@ class _AlunoCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: aluno.turma.cor.withValues(alpha: 0.14),
-                backgroundImage: aluno.fotoBase64 != null
-                    ? MemoryImage(base64Decode(aluno.fotoBase64!))
-                    : null,
-                child: aluno.fotoBase64 == null
-                    ? Text(
-                        aluno.nomeCompleto.isNotEmpty
-                            ? aluno.nomeCompleto[0].toUpperCase()
-                            : '?',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: aluno.turma.cor,
-                        ),
-                      )
-                    : null,
+              FotoAtletaAnimada(
+                fotoBase64: aluno.fotoBase64,
+                estiloCodigo: aluno.estiloFoto,
+                width: 58,
+                height: 58,
+                circular: true,
+                mostrarTag: false,
+                corFallback: aluno.turma.cor,
+                iniciais: aluno.nomeCompleto.isNotEmpty
+                    ? aluno.nomeCompleto[0].toUpperCase()
+                    : '?',
               ),
               const SizedBox(width: 12),
               Expanded(

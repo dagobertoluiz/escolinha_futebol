@@ -5,6 +5,7 @@ import '../providers/escolinha_provider.dart';
 import '../services/pdf_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/carteirinha_widget.dart';
+import '../widgets/foto_atleta_animada.dart';
 
 class CarteirinhaScreen extends StatelessWidget {
   final String alunoId;
@@ -129,6 +130,35 @@ class CarteirinhaScreen extends StatelessWidget {
                               child: const Text('Usar Automático'),
                             ),
                           ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Trocar estilo animado direto na Carteirinha
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Estilo Animado da Foto (Card Vivo / GIF)',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.verdeEscuro,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SeletorEstiloFoto(
+                          estiloAtual: aluno.estiloFoto,
+                          onSelecionar: (codigo) {
+                            provider.salvarAluno(
+                              aluno.copyWith(estiloFoto: codigo),
+                            );
+                          },
                         ),
                       ],
                     ),

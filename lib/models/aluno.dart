@@ -14,6 +14,7 @@ class Aluno {
   final bool jogouOutraEscolinha;
   final String ondeJogou;
   final String? fotoBase64;
+  final String estiloFoto;
 
   // 2. Dados do Responsável
   final String responsavelNome;
@@ -67,6 +68,7 @@ class Aluno {
     this.jogouOutraEscolinha = false,
     this.ondeJogou = '',
     this.fotoBase64,
+    this.estiloFoto = 'normal',
     this.responsavelNome = '',
     this.responsavelParentesco = 'Mãe',
     this.responsavelParentescoOutro = '',
@@ -199,6 +201,7 @@ class Aluno {
     String? ondeJogou,
     String? fotoBase64,
     bool removerFoto = false,
+    String? estiloFoto,
     String? responsavelNome,
     String? responsavelParentesco,
     String? responsavelParentescoOutro,
@@ -240,6 +243,7 @@ class Aluno {
       jogouOutraEscolinha: jogouOutraEscolinha ?? this.jogouOutraEscolinha,
       ondeJogou: ondeJogou ?? this.ondeJogou,
       fotoBase64: removerFoto ? null : (fotoBase64 ?? this.fotoBase64),
+      estiloFoto: estiloFoto ?? this.estiloFoto,
       responsavelNome: responsavelNome ?? this.responsavelNome,
       responsavelParentesco:
           responsavelParentesco ?? this.responsavelParentesco,
@@ -292,6 +296,7 @@ class Aluno {
       'jogou_outra_escolinha': jogouOutraEscolinha ? 1 : 0,
       'onde_jogou': ondeJogou,
       'foto_base64': fotoBase64,
+      'estilo_foto': estiloFoto,
       'responsavel_nome': responsavelNome,
       'responsavel_parentesco': responsavelParentesco,
       'responsavel_parentesco_outro': responsavelParentescoOutro,
@@ -343,6 +348,7 @@ class Aluno {
       jogouOutraEscolinha: parseBool(map['jogou_outra_escolinha']),
       ondeJogou: (map['onde_jogou'] as String?) ?? '',
       fotoBase64: map['foto_base64'] as String?,
+      estiloFoto: (map['estilo_foto'] as String?) ?? 'normal',
       responsavelNome: (map['responsavel_nome'] as String?) ?? '',
       responsavelParentesco: (map['responsavel_parentesco'] as String?) ?? 'Mãe',
       responsavelParentescoOutro:

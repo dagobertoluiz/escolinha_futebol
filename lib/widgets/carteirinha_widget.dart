@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../models/aluno.dart';
 import '../models/turma.dart';
 import '../theme/app_theme.dart';
+import 'foto_atleta_animada.dart';
 
 /// Renderiza a Carteirinha do Atleta fielmente sobre a arte oficial (848x1264).
 class CarteirinhaWidget extends StatelessWidget {
@@ -40,22 +40,20 @@ class CarteirinhaWidget extends StatelessWidget {
                   fit: BoxFit.fill,
                 ),
 
-                // Foto da criança (sobre o quadro FOTO / DESENHO)
+                // Foto / GIF animado da criança (sobre o quadro FOTO / DESENHO)
                 if (aluno.fotoBase64 != null)
                   Positioned(
                     left: w * 0.126,
                     top: h * 0.332,
                     width: w * 0.336,
                     height: h * 0.273,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(w * 0.025),
-                      child: Container(
-                        color: Colors.white,
-                        child: Image.memory(
-                          base64Decode(aluno.fotoBase64!),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
+                    child: FotoAtletaAnimada(
+                      fotoBase64: aluno.fotoBase64,
+                      estiloCodigo: aluno.estiloFoto,
+                      width: w * 0.336,
+                      height: h * 0.273,
+                      borderRadius: w * 0.025,
+                      corFallback: aluno.turma.cor,
                     ),
                   ),
 

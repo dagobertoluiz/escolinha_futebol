@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import '../models/aluno.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/foto_atleta_animada.dart';
 
 class AlunoFormScreen extends StatefulWidget {
   final Aluno? alunoExistente;
@@ -31,6 +33,7 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
   late bool _jogouOutraEscolinha;
   late final TextEditingController _ondeJogouCtrl;
   String? _fotoBase64;
+  late String _estiloFoto;
 
   // 2. Responsável
   late final TextEditingController _respNomeCtrl;
@@ -84,6 +87,7 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
     _jogouOutraEscolinha = a?.jogouOutraEscolinha ?? false;
     _ondeJogouCtrl = TextEditingController(text: a?.ondeJogou ?? '');
     _fotoBase64 = a?.fotoBase64;
+    _estiloFoto = a?.estiloFoto ?? 'normal';
 
     _respNomeCtrl = TextEditingController(text: a?.responsavelNome ?? '');
     _respParentesco = _parentescos.contains(a?.responsavelParentesco)
@@ -187,6 +191,39 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
     }
   }
 
+  /// Importa arquivo .gif animado (ou PNG/JPG/WebP) preservando todos os quadros.
+  Future<void> _importarGifOuImagem() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['gif', 'png', 'jpg', 'jpeg', 'webp'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final bytes = result.files.first.bytes;
+      if (bytes == null) return;
+      if (bytes.length > 4 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'O arquivo é muito grande (máx. 4 MB). Escolha um GIF ou foto mais leve.',
+            ),
+          ),
+        );
+        return;
+      }
+      setState(() {
+        _fotoBase64 = base64Encode(bytes);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível importar o GIF/imagem: $e')),
+      );
+    }
+  }
+
   Future<void> _escolherDataNascimento() async {
     final escolhida = await showDatePicker(
       context: context,
@@ -222,6 +259,7 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
         jogouOutraEscolinha: _jogouOutraEscolinha,
         ondeJogou: _jogouOutraEscolinha ? _ondeJogouCtrl.text.trim() : '',
         fotoBase64: _fotoBase64,
+        estiloFoto: _estiloFoto,
         responsavelNome: _respNomeCtrl.text.trim(),
         responsavelParentesco: _respParentesco,
         responsavelParentescoOutro: _respParentesco == 'Outro'
@@ -290,63 +328,79 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                // FOTO DO ATLETA
+                // FOTO / GIF ANIMADO DO ATLETA
                 _SecaoCard(
-                  titulo: 'Foto para Carteirinha',
-                  icone: Icons.badge_outlined,
-                  child: Row(
+                  titulo: 'Foto / GIF Animado para Carteirinha',
+                  icone: Icons.auto_awesome,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          width: 96,
-                          height: 112,
-                          color: AppTheme.verdeClaro,
-                          child: _fotoBase64 != null
-                              ? Image.memory(
-                                  base64Decode(_fotoBase64!),
-                                  fit: BoxFit.cover,
-                                )
-                              : const Icon(
-                                  Icons.person_outline,
-                                  size: 48,
-                                  color: AppTheme.verdeEscuro,
+                      Row(
+                        children: [
+                          FotoAtletaAnimada(
+                            fotoBase64: _fotoBase64,
+                            estiloCodigo: _estiloFoto,
+                            width: 102,
+                            height: 120,
+                            borderRadius: 14,
+                            corFallback: AppTheme.verdeEscuro,
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                ElevatedButton.icon(
+                                  onPressed: () =>
+                                      _selecionarFoto(ImageSource.gallery),
+                                  icon: const Icon(Icons.photo_library_outlined),
+                                  label: const Text('Foto Galeria'),
                                 ),
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      _selecionarFoto(ImageSource.camera),
+                                  icon: const Icon(Icons.camera_alt_outlined),
+                                  label: const Text('Câmera'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _importarGifOuImagem,
+                                  icon: const Icon(Icons.gif_box_outlined),
+                                  label: const Text('Importar GIF'),
+                                ),
+                                if (_fotoBase64 != null)
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        setState(() => _fotoBase64 = null),
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      color: AppTheme.vermelhoAlerta,
+                                    ),
+                                    label: const Text(
+                                      'Remover',
+                                      style: TextStyle(
+                                        color: AppTheme.vermelhoAlerta,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Estilo Animado na Foto (Free Fire, GTA 6, Meninas e outros):',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            ElevatedButton.icon(
-                              onPressed: () =>
-                                  _selecionarFoto(ImageSource.gallery),
-                              icon: const Icon(Icons.photo_library_outlined),
-                              label: const Text('Galeria / Arquivo'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () =>
-                                  _selecionarFoto(ImageSource.camera),
-                              icon: const Icon(Icons.camera_alt_outlined),
-                              label: const Text('Câmera'),
-                            ),
-                            if (_fotoBase64 != null)
-                              TextButton.icon(
-                                onPressed: () =>
-                                    setState(() => _fotoBase64 = null),
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: AppTheme.vermelhoAlerta,
-                                ),
-                                label: const Text(
-                                  'Remover foto',
-                                  style: TextStyle(color: AppTheme.vermelhoAlerta),
-                                ),
-                              ),
-                          ],
-                        ),
+                      const SizedBox(height: 8),
+                      SeletorEstiloFoto(
+                        estiloAtual: _estiloFoto,
+                        onSelecionar: (codigo) =>
+                            setState(() => _estiloFoto = codigo),
                       ),
                     ],
                   ),

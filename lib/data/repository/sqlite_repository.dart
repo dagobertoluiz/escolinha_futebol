@@ -27,7 +27,14 @@ class SqliteRepository implements AppRepository {
 
     _db = await openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            "ALTER TABLE alunos ADD COLUMN estilo_foto TEXT DEFAULT 'normal'",
+          );
+        }
+      },
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE alunos (
@@ -42,6 +49,7 @@ class SqliteRepository implements AppRepository {
             jogou_outra_escolinha INTEGER DEFAULT 0,
             onde_jogou TEXT,
             foto_base64 TEXT,
+            estilo_foto TEXT DEFAULT 'normal',
             responsavel_nome TEXT,
             responsavel_parentesco TEXT,
             responsavel_parentesco_outro TEXT,

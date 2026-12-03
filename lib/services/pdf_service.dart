@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
+
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -6,6 +8,7 @@ import 'package:printing/printing.dart';
 
 import '../models/aluno.dart';
 import '../models/encontro.dart';
+import '../models/estilo_foto.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 
@@ -23,6 +26,35 @@ class PdfService {
     return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
   }
 
+  /// Converte GIF/WebP para PNG (1º quadro) para compatibilidade garantida no PDF.
+  static Future<pw.MemoryImage?> _prepararFotoPdf(String? fotoBase64) async {
+    if (fotoBase64 == null || fotoBase64.isEmpty) return null;
+    try {
+      final bytes = base64Decode(fotoBase64);
+      final ehJpeg =
+          bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+      final ehPng = bytes.length >= 4 &&
+          bytes[0] == 0x89 &&
+          bytes[1] == 0x50 &&
+          bytes[2] == 0x4E &&
+          bytes[3] == 0x47;
+      if (ehJpeg || ehPng) {
+        return pw.MemoryImage(bytes);
+      }
+
+      // Decodifica 1º quadro de GIF animado / WebP para PNG
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+      frame.image.dispose();
+      codec.dispose();
+      if (data == null) return null;
+      return pw.MemoryImage(data.buffer.asUint8List());
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 1. Exportar / Imprimir Carteirinha do Atleta (com a arte oficial de fundo)
   static Future<void> imprimirOuCompartilharCarteirinha({
     required Aluno aluno,
@@ -35,9 +67,9 @@ class PdfService {
         .buffer
         .asUint8List();
     final templateImage = pw.MemoryImage(templateBytes);
-    final fotoImage = aluno.fotoBase64 != null
-        ? pw.MemoryImage(base64Decode(aluno.fotoBase64!))
-        : null;
+    final fotoImage = await _prepararFotoPdf(aluno.fotoBase64);
+    final estilo = EstiloFoto.fromCodigo(aluno.estiloFoto);
+    final corBordaEstilo = PdfColor.fromInt(estilo.corDestaque.toARGB32());
 
     // Tamanho real de carteirinha grande para crachá (aprox. 10cm x 14.9cm)
     const double cardW = 284;
@@ -75,13 +107,18 @@ class PdfService {
                           child: pw.Container(
                             width: cardW * 0.336,
                             height: cardH * 0.273,
+                            padding: estilo == EstiloFoto.normal
+                                ? pw.EdgeInsets.zero
+                                : const pw.EdgeInsets.all(2.2),
                             decoration: pw.BoxDecoration(
-                              color: PdfColors.white,
+                              color: estilo == EstiloFoto.normal
+                                  ? PdfColors.white
+                                  : corBordaEstilo,
                               borderRadius: pw.BorderRadius.circular(7),
                             ),
                             child: pw.ClipRRect(
-                              horizontalRadius: 7,
-                              verticalRadius: 7,
+                              horizontalRadius: 6,
+                              verticalRadius: 6,
                               child: pw.Image(fotoImage, fit: pw.BoxFit.cover),
                             ),
                           ),
