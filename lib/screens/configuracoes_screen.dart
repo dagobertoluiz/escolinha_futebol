@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/file_saver.dart';
 import '../theme/app_theme.dart';
+import '../widgets/field_background.dart';
 
 class ConfiguracoesScreen extends StatefulWidget {
   const ConfiguracoesScreen({super.key});
@@ -192,6 +193,7 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
     final provider = context.watch<EscolinhaProvider>();
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Nuvem, Backup e Configurações')),
       body: Center(
         child: ConstrainedBox(
@@ -199,6 +201,64 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // ESTILO DO FUNDO (CAMPO DE FUTEBOL)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.stadium_outlined,
+                            color: AppTheme.verdeEscuro,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Fundo do Aplicativo (Campo de Futebol)',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.verdeEscuro,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Escolha o estilo do campo desenhado no fundo das telas (vertical no celular e horizontal no computador):',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: FieldStyle.values.map((estilo) {
+                          final sel = provider.estiloFundo == estilo;
+                          return ChoiceChip(
+                            selected: sel,
+                            selectedColor: AppTheme.verdeClaro,
+                            label: Text(
+                              estilo.label,
+                              style: TextStyle(
+                                fontWeight:
+                                    sel ? FontWeight.bold : FontWeight.w500,
+                                color: sel
+                                    ? AppTheme.verdeEscuro
+                                    : Colors.black87,
+                              ),
+                            ),
+                            onSelected: (_) => provider.salvarEstiloFundo(estilo),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
               // NOME DO MONITOR NA SAUDAÇÃO
               Card(
                 child: Padding(

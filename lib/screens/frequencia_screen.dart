@@ -243,6 +243,7 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
     }
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('Frequência e Cartões Verdes'),
         actions: [

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/field_background.dart';
 
 class LoginMonitorScreen extends StatefulWidget {
   const LoginMonitorScreen({super.key});
@@ -51,9 +52,11 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A1F14),
-      body: Center(
+    return FieldBackground(
+      style: FieldStyle.gramado,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -209,6 +212,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

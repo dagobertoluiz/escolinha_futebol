@@ -276,6 +276,7 @@ class _MateriaisScreenState extends State<MateriaisScreen> {
     }).toList();
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('Materiais da Escola'),
         actions: [

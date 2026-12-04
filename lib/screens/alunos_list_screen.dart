@@ -51,6 +51,7 @@ class _AlunosListScreenState extends State<AlunosListScreen> {
     }).toList();
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('Crianças / Atletas'),
         actions: [

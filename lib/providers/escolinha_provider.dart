@@ -12,6 +12,7 @@ import '../models/material_item.dart';
 import '../models/turma.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/qr_presenca_service.dart';
+import '../widgets/field_background.dart';
 
 class ResultadoQrPresenca {
   final bool sucesso;
@@ -59,9 +60,20 @@ class EscolinhaProvider extends ChangeNotifier {
       _cloud.configurado && !_cloud.autenticado && !_ignorarTelaLogin;
 
   static const String _kPrefNomeMonitor = 'flor_ananin_nome_monitor_v1';
+  static const String _kPrefEstiloFundo = 'flor_ananin_estilo_fundo_v1';
 
   String _nomeMonitorPersonalizado = '';
   String get nomeMonitorPersonalizado => _nomeMonitorPersonalizado;
+
+  FieldStyle _estiloFundo = FieldStyle.suave;
+  FieldStyle get estiloFundo => _estiloFundo;
+
+  Future<void> salvarEstiloFundo(FieldStyle estilo) async {
+    _estiloFundo = estilo;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kPrefEstiloFundo, estilo.codigo);
+    notifyListeners();
+  }
 
   /// Retorna o nome salvo pelo monitor, ou o primeiro nome extraído do login,
   /// ou vazio para exibir uma saudação genérica ("Bom dia", "Boa tarde", "Boa noite").
@@ -142,6 +154,7 @@ class EscolinhaProvider extends ChangeNotifier {
       await _repository.init();
       final prefs = await SharedPreferences.getInstance();
       _nomeMonitorPersonalizado = prefs.getString(_kPrefNomeMonitor) ?? '';
+      _estiloFundo = FieldStyle.fromCodigo(prefs.getString(_kPrefEstiloFundo));
       await _cloud.inicializar();
       await _recarregarLocal();
 

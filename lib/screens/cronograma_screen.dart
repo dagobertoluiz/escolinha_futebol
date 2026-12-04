@@ -107,6 +107,7 @@ class CronogramaScreen extends StatelessWidget {
     final mesAtual = DateTime.now().month;
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('Cronograma Pedagógico Anual'),
       ),

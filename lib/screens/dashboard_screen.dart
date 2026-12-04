@@ -7,6 +7,7 @@ import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/whatsapp_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/field_background.dart';
 import 'aluno_form_screen.dart';
 import 'configuracoes_screen.dart';
 import 'materiais_screen.dart';
@@ -117,7 +118,12 @@ class DashboardScreen extends StatelessWidget {
         onNavegarAba(6);
       } else {
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const ConfiguracoesScreen()),
+          MaterialPageRoute(
+            builder: (ctx) => FieldBackground(
+              style: ctx.watch<EscolinhaProvider>().estiloFundo,
+              child: const ConfiguracoesScreen(),
+            ),
+          ),
         );
       }
     }
@@ -127,7 +133,12 @@ class DashboardScreen extends StatelessWidget {
         onNavegarAba(5);
       } else {
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const MateriaisScreen()),
+          MaterialPageRoute(
+            builder: (ctx) => FieldBackground(
+              style: ctx.watch<EscolinhaProvider>().estiloFundo,
+              child: const MateriaisScreen(),
+            ),
+          ),
         );
       }
     }
@@ -144,8 +155,10 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
+    final fundoEscuro = provider.estiloFundo == FieldStyle.gramado;
+
     return Scaffold(
-      backgroundColor: AppTheme.fundo,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -166,6 +179,7 @@ class DashboardScreen extends StatelessWidget {
                       children: [
                         _Header(
                           compacto: w < 560,
+                          fundoEscuro: fundoEscuro,
                           conectado: provider.nuvemConectada,
                           sincronizando: provider.sincronizando,
                           onSincronizar: provider.nuvemConectada
@@ -240,7 +254,10 @@ class DashboardScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 24),
 
-                        const _SectionTitle('Atletas por faixa etária'),
+                        _SectionTitle(
+                          'Atletas por faixa etária',
+                          fundoEscuro: fundoEscuro,
+                        ),
                         _StatsGrid(
                           total: ativos.length,
                           sub7: qtdSub7,
@@ -304,7 +321,10 @@ class DashboardScreen extends StatelessWidget {
                           const SizedBox(height: 24),
                         ],
 
-                        const _SectionTitle('Ações rápidas'),
+                        _SectionTitle(
+                          'Ações rápidas',
+                          fundoEscuro: fundoEscuro,
+                        ),
                         _QuickActions(
                           actions: [
                             (
@@ -413,18 +433,19 @@ class _Panel extends StatelessWidget {
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+  const _SectionTitle(this.text, {this.fundoEscuro = false});
   final String text;
+  final bool fundoEscuro;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.verdeEscuro,
+            fontWeight: FontWeight.w700,
+            color: fundoEscuro ? Colors.white : AppTheme.verdeEscuro,
           ),
         ),
       );
@@ -434,6 +455,7 @@ class _SectionTitle extends StatelessWidget {
 class _Header extends StatelessWidget {
   const _Header({
     required this.compacto,
+    required this.fundoEscuro,
     required this.conectado,
     required this.sincronizando,
     this.onSincronizar,
@@ -441,6 +463,7 @@ class _Header extends StatelessWidget {
   });
 
   final bool compacto;
+  final bool fundoEscuro;
   final bool conectado;
   final bool sincronizando;
   final VoidCallback? onSincronizar;
@@ -489,25 +512,29 @@ class _Header extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.sports_soccer,
-                      color: AppTheme.verdePrincipal,
+                      color: fundoEscuro
+                          ? AppTheme.amarelo
+                          : AppTheme.verdePrincipal,
                       size: 24,
                     ),
                     const SizedBox(width: 7),
-                    const Text(
+                    Text(
                       'FUTEBOL DA CRIANÇADA',
                       style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.4,
-                        color: AppTheme.verdeEscuro,
+                        color: fundoEscuro ? Colors.white : AppTheme.verdeEscuro,
                       ),
                     ),
                     const SizedBox(width: 7),
-                    const Icon(
+                    Icon(
                       Icons.sports_soccer,
-                      color: AppTheme.verdePrincipal,
+                      color: fundoEscuro
+                          ? AppTheme.amarelo
+                          : AppTheme.verdePrincipal,
                       size: 24,
                     ),
                   ],
@@ -517,7 +544,12 @@ class _Header extends StatelessWidget {
               Text(
                 'Flor do Ananin · ${_dataHoje()}',
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppTheme.textoSec, fontSize: 13),
+                style: TextStyle(
+                  color: fundoEscuro
+                      ? const Color(0xFFD9EBC4)
+                      : AppTheme.textoSec,
+                  fontSize: 13,
+                ),
               ),
             ],
           ),
@@ -588,7 +620,10 @@ class _Header extends StatelessWidget {
         IconButton(
           tooltip: 'Configurações e Nuvem',
           onPressed: onConfig,
-          icon: const Icon(Icons.settings_outlined),
+          icon: Icon(
+            Icons.settings_outlined,
+            color: fundoEscuro ? Colors.white : null,
+          ),
         ),
       ],
     );

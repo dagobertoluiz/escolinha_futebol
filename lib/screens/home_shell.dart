@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/field_background.dart';
 import 'alunos_list_screen.dart';
 import 'configuracoes_screen.dart';
 import 'cronograma_screen.dart';
@@ -66,6 +67,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       const ConfiguracoesScreen(),
     ];
 
+    final estiloFundo = context.select<EscolinhaProvider, FieldStyle>(
+      (p) => p.estiloFundo,
+    );
+
     final largura = MediaQuery.sizeOf(context).width;
     final isMobile = largura < 700;
     final isCompact = largura < 1100;
@@ -74,7 +79,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final abaMobile = _abaAtual.clamp(0, 4);
       return Scaffold(
         backgroundColor: AppTheme.fundo,
-        body: IndexedStack(index: abaMobile, children: telas.sublist(0, 5)),
+        body: FieldBackground(
+          style: estiloFundo,
+          child: IndexedStack(index: abaMobile, children: telas.sublist(0, 5)),
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: abaMobile,
           onDestinationSelected: _irParaAba,
@@ -103,7 +111,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             onTap: _irParaAba,
           ),
           Expanded(
-            child: IndexedStack(index: _abaAtual, children: telas),
+            child: FieldBackground(
+              style: estiloFundo,
+              child: IndexedStack(index: _abaAtual, children: telas),
+            ),
           ),
         ],
       ),
