@@ -105,6 +105,13 @@ CREATE TABLE IF NOT EXISTS public.materiais (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 6. TABELA DE CONFIGURAÇÕES COMPARTILHADAS (EX.: PRÓXIMO TREINO)
+CREATE TABLE IF NOT EXISTS public.configuracoes (
+  chave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- ============================================================================
 -- SEGURANÇA (Permissões GRANT + Row Level Security — somente monitores logados)
 -- ============================================================================
@@ -114,12 +121,14 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.encontros TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.frequencias TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.cronograma TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.materiais TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.configuracoes TO authenticated;
 
 ALTER TABLE public.alunos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.encontros ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.frequencias ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cronograma ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.materiais ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.configuracoes ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "monitores_alunos_all" ON public.alunos;
 CREATE POLICY "monitores_alunos_all" ON public.alunos
@@ -141,6 +150,10 @@ DROP POLICY IF EXISTS "monitores_materiais_all" ON public.materiais;
 CREATE POLICY "monitores_materiais_all" ON public.materiais
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "monitores_configuracoes_all" ON public.configuracoes;
+CREATE POLICY "monitores_configuracoes_all" ON public.configuracoes
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
 -- ============================================================================
 -- REALTIME (Sincronização automática em tempo real entre celulares)
 -- ============================================================================
@@ -149,6 +162,7 @@ ALTER TABLE public.encontros REPLICA IDENTITY FULL;
 ALTER TABLE public.frequencias REPLICA IDENTITY FULL;
 ALTER TABLE public.cronograma REPLICA IDENTITY FULL;
 ALTER TABLE public.materiais REPLICA IDENTITY FULL;
+ALTER TABLE public.configuracoes REPLICA IDENTITY FULL;
 
 DO $$
 BEGIN
@@ -181,5 +195,11 @@ BEGIN
     WHERE pubname = 'supabase_realtime' AND tablename = 'materiais'
   ) THEN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.materiais;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND tablename = 'configuracoes'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.configuracoes;
   END IF;
 END $$;

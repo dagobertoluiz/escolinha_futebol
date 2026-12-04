@@ -9,6 +9,7 @@ import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
 import '../models/material_item.dart';
+import '../models/proximo_treino.dart';
 import '../models/turma.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/qr_presenca_service.dart';
@@ -61,12 +62,25 @@ class EscolinhaProvider extends ChangeNotifier {
 
   static const String _kPrefNomeMonitor = 'flor_ananin_nome_monitor_v1';
   static const String _kPrefEstiloFundo = 'flor_ananin_estilo_fundo_v1';
+  static const String _kPrefProximoTreino = 'flor_ananin_proximo_treino_v1';
 
   String _nomeMonitorPersonalizado = '';
   String get nomeMonitorPersonalizado => _nomeMonitorPersonalizado;
 
   FieldStyle _estiloFundo = FieldStyle.suave;
   FieldStyle get estiloFundo => _estiloFundo;
+
+  ProximoTreino _proximoTreino = ProximoTreino.padrao();
+  ProximoTreino get proximoTreino => _proximoTreino;
+
+  Future<void> salvarProximoTreino(ProximoTreino treino) async {
+    _proximoTreino = treino;
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = treino.toJson();
+    await prefs.setString(_kPrefProximoTreino, jsonStr);
+    notifyListeners();
+    await _cloud.upsertConfiguracao('proximo_treino', jsonStr);
+  }
 
   Future<void> salvarEstiloFundo(FieldStyle estilo) async {
     _estiloFundo = estilo;
@@ -157,6 +171,12 @@ class EscolinhaProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _nomeMonitorPersonalizado = prefs.getString(_kPrefNomeMonitor) ?? '';
       _estiloFundo = FieldStyle.fromCodigo(prefs.getString(_kPrefEstiloFundo));
+      final treinoRaw = prefs.getString(_kPrefProximoTreino);
+      if (treinoRaw != null && treinoRaw.isNotEmpty) {
+        try {
+          _proximoTreino = ProximoTreino.fromJson(treinoRaw);
+        } catch (_) {}
+      }
       await _cloud.inicializar();
       await _recarregarLocal();
 
@@ -368,6 +388,24 @@ class EscolinhaProvider extends ChangeNotifier {
         if (temMateriaisNuvem) {
           _materiaisConhecidosNuvem =
               matsNuvem.map((e) => (e as Map)['id'] as String).toSet();
+        }
+
+        // Atualiza Próximo Treino sincronizado na nuvem (se existir)
+        if (dadosNuvem.containsKey('configuracoes')) {
+          final configs = dadosNuvem['configuracoes'] as List<dynamic>? ?? [];
+          for (final row in configs) {
+            final map = Map<String, dynamic>.from(row as Map);
+            if (map['chave'] == 'proximo_treino' &&
+                map['valor'] is String &&
+                (map['valor'] as String).isNotEmpty) {
+              try {
+                final remoto = ProximoTreino.fromJson(map['valor'] as String);
+                _proximoTreino = remoto;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString(_kPrefProximoTreino, remoto.toJson());
+              } catch (_) {}
+            }
+          }
         }
       }
 

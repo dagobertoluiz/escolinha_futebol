@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
+import '../models/proximo_treino.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/whatsapp_service.dart';
@@ -104,12 +105,7 @@ class DashboardScreen extends StatelessWidget {
 
     final presencaSemana = _calcularPresencaSemana(provider);
     final atividades = _montarAtividadesRecentes(provider);
-
-    final ultimoEncontro =
-        provider.encontros.isNotEmpty ? provider.encontros.first : null;
-    final proximoTreinoInfo = ultimoEncontro != null
-        ? '${ultimoEncontro.turma.label} · Quadra Flor do Ananin'
-        : 'Sub-7 / Sub-11 / Sub-14 · Quadra';
+    final proximoTreino = provider.proximoTreino;
 
     final larguraTela = MediaQuery.sizeOf(context).width;
 
@@ -152,6 +148,22 @@ class DashboardScreen extends StatelessWidget {
     void abrirCadastro() {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const AlunoFormScreen()),
+      );
+    }
+
+    Future<void> editarProximoTreino() async {
+      final prov = context.read<EscolinhaProvider>();
+      final salvo = await showDialog<ProximoTreino>(
+        context: context,
+        builder: (_) => _ProximoTreinoDialog(inicial: prov.proximoTreino),
+      );
+      if (salvo == null) return;
+      await prov.salvarProximoTreino(salvo);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Próximo treino atualizado com sucesso!'),
+        ),
       );
     }
 
@@ -246,8 +258,18 @@ class DashboardScreen extends StatelessWidget {
                               onCronograma: () => onNavegarAba(4),
                             ),
                             _NextTrainingCard(
-                              hora: '16:00',
-                              info: proximoTreinoInfo,
+                              treino: proximoTreino,
+                              onEditar: editarProximoTreino,
+                              onWhatsApp: () {
+                                final msg = WhatsAppService
+                                    .montarMensagemProximoTreino(
+                                  proximoTreino,
+                                );
+                                WhatsAppService.abrirConversa(
+                                  telefone: '',
+                                  mensagem: msg,
+                                );
+                              },
                               onPresenca: abrirQrPresenca,
                             ),
                           ],
@@ -730,43 +752,142 @@ class _ThemeBanner extends StatelessWidget {
 // ── Próximo treino ───────────────────────────────────────────
 class _NextTrainingCard extends StatelessWidget {
   const _NextTrainingCard({
-    required this.hora,
-    required this.info,
+    required this.treino,
+    this.onEditar,
+    this.onWhatsApp,
     this.onPresenca,
   });
 
-  final String hora;
-  final String info;
+  final ProximoTreino treino;
+  final VoidCallback? onEditar;
+  final VoidCallback? onWhatsApp;
   final VoidCallback? onPresenca;
 
   @override
   Widget build(BuildContext context) {
+    final obs = treino.observacao.trim();
     return _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.event_available, color: AppTheme.verdePrincipal),
-              SizedBox(width: 8),
-              Text(
-                'Próximo treino',
-                style: TextStyle(color: AppTheme.textoSec),
+              const Icon(Icons.event_available, color: AppTheme.verdePrincipal),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Próximo treino',
+                  style: TextStyle(
+                    color: AppTheme.textoSec,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                onPressed: onWhatsApp,
+                tooltip: 'Avisar pais no WhatsApp',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.share_outlined,
+                  size: 19,
+                  color: AppTheme.textoSec,
+                ),
+              ),
+              IconButton(
+                onPressed: onEditar,
+                tooltip: 'Editar data e horário',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.edit_outlined,
+                  size: 19,
+                  color: AppTheme.verdePrincipal,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            hora,
-            style: const TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1A2414),
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: onEditar,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF4DF),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today,
+                          size: 13,
+                          color: AppTheme.verdePrincipal,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            treino.dataFormatada,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.verdePrincipal,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      treino.horarioFormatado,
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        color: Color(0xFF1A2414),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${treino.turmas} · ${treino.local}',
+                    style: const TextStyle(
+                      color: AppTheme.textoSec,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (obs.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      obs,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.verdeEscuro,
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
-          Text(info, style: const TextStyle(color: AppTheme.textoSec)),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -780,6 +901,295 @@ class _NextTrainingCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ProximoTreinoDialog extends StatefulWidget {
+  const _ProximoTreinoDialog({required this.inicial});
+
+  final ProximoTreino inicial;
+
+  @override
+  State<_ProximoTreinoDialog> createState() => _ProximoTreinoDialogState();
+}
+
+class _ProximoTreinoDialogState extends State<_ProximoTreinoDialog> {
+  late DateTime _data;
+  late TimeOfDay _inicio;
+  late TimeOfDay _fim;
+  late final TextEditingController _turmasCtrl;
+  late final TextEditingController _localCtrl;
+  late final TextEditingController _obsCtrl;
+
+  static const _atalhosTurma = [
+    'Sub-7 / Sub-11 / Sub-14',
+    'Sub-7',
+    'Sub-11',
+    'Sub-14',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _data = widget.inicial.data;
+    _inicio = _parseHora(
+      widget.inicial.horaInicio,
+      const TimeOfDay(hour: 16, minute: 0),
+    );
+    _fim = _parseHora(
+      widget.inicial.horaFim,
+      const TimeOfDay(hour: 17, minute: 30),
+    );
+    _turmasCtrl = TextEditingController(text: widget.inicial.turmas);
+    _localCtrl = TextEditingController(text: widget.inicial.local);
+    _obsCtrl = TextEditingController(text: widget.inicial.observacao);
+  }
+
+  @override
+  void dispose() {
+    _turmasCtrl.dispose();
+    _localCtrl.dispose();
+    _obsCtrl.dispose();
+    super.dispose();
+  }
+
+  TimeOfDay _parseHora(String raw, TimeOfDay fallback) {
+    final partes = raw.split(':');
+    if (partes.length != 2) return fallback;
+    final h = int.tryParse(partes[0]);
+    final m = int.tryParse(partes[1]);
+    if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
+      return fallback;
+    }
+    return TimeOfDay(hour: h, minute: m);
+  }
+
+  String _formatarHora(TimeOfDay t) {
+    final hh = t.hour.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
+  String _formatarDataPreview(DateTime d) {
+    return ProximoTreino(
+      data: d,
+      horaInicio: _formatarHora(_inicio),
+      horaFim: _formatarHora(_fim),
+      turmas: '',
+      local: '',
+    ).dataFormatada;
+  }
+
+  Future<void> _selecionarData() async {
+    final escolhida = await showDatePicker(
+      context: context,
+      initialDate: _data,
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2035),
+      locale: const Locale('pt', 'BR'),
+      helpText: 'Data do próximo treino',
+    );
+    if (escolhida != null && mounted) {
+      setState(() => _data = escolhida);
+    }
+  }
+
+  Future<void> _selecionarHora({required bool ehInicio}) async {
+    final atual = ehInicio ? _inicio : _fim;
+    final escolhida = await showTimePicker(
+      context: context,
+      initialTime: atual,
+      helpText: ehInicio ? 'Horário de início' : 'Horário de término',
+      builder: (ctx, child) {
+        return MediaQuery(
+          data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+    );
+    if (escolhida != null && mounted) {
+      setState(() {
+        if (ehInicio) {
+          _inicio = escolhida;
+        } else {
+          _fim = escolhida;
+        }
+      });
+    }
+  }
+
+  void _salvar() {
+    final turmas = _turmasCtrl.text.trim().isEmpty
+        ? 'Sub-7 / Sub-11 / Sub-14'
+        : _turmasCtrl.text.trim();
+    final local = _localCtrl.text.trim().isEmpty
+        ? 'Quadra Flor do Ananin'
+        : _localCtrl.text.trim();
+
+    Navigator.of(context).pop(
+      ProximoTreino(
+        data: DateTime(_data.year, _data.month, _data.day),
+        horaInicio: _formatarHora(_inicio),
+        horaFim: _formatarHora(_fim),
+        turmas: turmas,
+        local: local,
+        observacao: _obsCtrl.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final minutosInicio = _inicio.hour * 60 + _inicio.minute;
+    final minutosFim = _fim.hour * 60 + _fim.minute;
+    final horarioInvertido = minutosFim <= minutosInicio;
+
+    return AlertDialog(
+      title: const Row(
+        children: [
+          Icon(Icons.event_available, color: AppTheme.verdePrincipal),
+          SizedBox(width: 8),
+          Expanded(child: Text('Editar próximo treino')),
+        ],
+      ),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Data do treino',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textoSec,
+                ),
+              ),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: _selecionarData,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 48),
+                  alignment: Alignment.centerLeft,
+                ),
+                icon: const Icon(Icons.calendar_today, size: 18),
+                label: Text(_formatarDataPreview(_data)),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Horário do treino',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textoSec,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _selecionarHora(ehInicio: true),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                      label: Text('Início: ${_formatarHora(_inicio)}'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _selecionarHora(ehInicio: false),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      icon: const Icon(Icons.stop_rounded, size: 20),
+                      label: Text('Fim: ${_formatarHora(_fim)}'),
+                    ),
+                  ),
+                ],
+              ),
+              if (horarioInvertido) ...[
+                const SizedBox(height: 6),
+                const Text(
+                  'Atenção: o horário de fim está igual ou anterior ao início.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.vermelhoAlerta,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              const Text(
+                'Turmas participantes',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textoSec,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _atalhosTurma.map((opcao) {
+                  final selecionada = _turmasCtrl.text.trim() == opcao;
+                  return ChoiceChip(
+                    label: Text(
+                      opcao == 'Sub-7 / Sub-11 / Sub-14' ? 'Todas' : opcao,
+                    ),
+                    selected: selecionada,
+                    onSelected: (_) {
+                      setState(() => _turmasCtrl.text = opcao);
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _turmasCtrl,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Turmas',
+                  hintText: 'Ex.: Sub-7 / Sub-11 / Sub-14',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _localCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Local',
+                  hintText: 'Ex.: Quadra Flor do Ananin',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _obsCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Observação (opcional)',
+                  hintText: 'Ex.: Trazer garrafinha de água e colete',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton.icon(
+          onPressed: _salvar,
+          icon: const Icon(Icons.check, size: 18),
+          label: const Text('Salvar treino'),
+        ),
+      ],
     );
   }
 }

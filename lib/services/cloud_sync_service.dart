@@ -179,6 +179,7 @@ class CloudSyncService {
       'frequencias',
       'cronograma',
       'materiais',
+      'configuracoes',
     ]) {
       canal.onPostgresChanges(
         event: PostgresChangeEvent.all,
@@ -244,6 +245,14 @@ class CloudSyncService {
         resultado['materiais'] = materiais;
       } catch (e) {
         debugPrint('Tabela materiais ainda não disponível na nuvem: $e');
+      }
+
+      // Busca configurações compartilhadas (ex.: próximo treino) de forma segura
+      try {
+        final configs = await client.from('configuracoes').select();
+        resultado['configuracoes'] = configs;
+      } catch (e) {
+        debugPrint('Tabela configuracoes ainda não disponível na nuvem: $e');
       }
 
       return resultado;
@@ -343,5 +352,20 @@ class CloudSyncService {
     await _comRetry(
       () => client.from('materiais').delete().eq('id', materialId),
     );
+  }
+
+  Future<void> upsertConfiguracao(String chave, String valor) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    try {
+      await _comRetry(
+        () => client.from('configuracoes').upsert({
+          'chave': chave,
+          'valor': valor,
+        }),
+      );
+    } catch (e) {
+      debugPrint('Tabela configuracoes ainda não disponível na nuvem: $e');
+    }
   }
 }

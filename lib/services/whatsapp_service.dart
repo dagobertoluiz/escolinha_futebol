@@ -2,6 +2,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
+import '../models/proximo_treino.dart';
 
 class WhatsAppService {
   static String _somenteDigitos(String telefone) {
@@ -94,5 +95,19 @@ Saída registrada em lote às *$horaSaida* para os seguintes atletas:
 $nomes
 
 Obrigado pela confiança, famílias! Até o próximo encontro! 💚💛''';
+  }
+
+  static String montarMensagemProximoTreino(ProximoTreino treino) {
+    final obs = treino.observacao.trim().isNotEmpty
+        ? '\n📌 *Obs.:* ${treino.observacao.trim()}'
+        : '';
+    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+
+📅 *Próximo Treino:* ${treino.dataFormatada}
+⏰ *Horário:* ${treino.horaInicio} às ${treino.horaFim}
+👟 *Turma(s):* ${treino.turmas}
+🏟️ *Local:* ${treino.local}$obs
+
+Esperamos a criançada com muita energia e garrafinha de água! 💚💛''';
   }
 }

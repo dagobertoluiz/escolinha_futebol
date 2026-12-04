@@ -2,8 +2,10 @@ import 'package:escolinha_futebol/models/aluno.dart';
 import 'package:escolinha_futebol/models/encontro.dart';
 import 'package:escolinha_futebol/models/estilo_foto.dart';
 import 'package:escolinha_futebol/models/material_item.dart';
+import 'package:escolinha_futebol/models/proximo_treino.dart';
 import 'package:escolinha_futebol/models/turma.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
+import 'package:escolinha_futebol/services/whatsapp_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -56,5 +58,29 @@ void main() {
     );
     expect(coletes.quantidadeDisponivel, 7);
     expect(coletes.copyWith(quantidadeEmUso: 20).quantidadeEmUso, 12);
+  });
+
+  test('Serializa e formata Próximo Treino com data, início e fim', () {
+    final treino = ProximoTreino(
+      data: DateTime(2026, 12, 5), // Sábado
+      horaInicio: '15:30',
+      horaFim: '17:00',
+      turmas: 'Sub-7 / Sub-11',
+      local: 'Quadra Flor do Ananin',
+      observacao: 'Trazer garrafinha',
+    );
+    expect(treino.dataFormatada, 'Sábado, 05/12/2026');
+    expect(treino.horarioFormatado, '15:30 – 17:00');
+
+    final restaurado = ProximoTreino.fromJson(treino.toJson());
+    expect(restaurado.dataFormatada, 'Sábado, 05/12/2026');
+    expect(restaurado.horaInicio, '15:30');
+    expect(restaurado.horaFim, '17:00');
+    expect(restaurado.turmas, 'Sub-7 / Sub-11');
+    expect(restaurado.observacao, 'Trazer garrafinha');
+
+    final msg = WhatsAppService.montarMensagemProximoTreino(restaurado);
+    expect(msg, contains('15:30 às 17:00'));
+    expect(msg, contains('Sábado, 05/12/2026'));
   });
 }
