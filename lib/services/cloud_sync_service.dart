@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,9 +17,11 @@ class CloudSyncService {
   static const String _kPrefKey = 'flor_ananin_supabase_anon_key_v1';
 
   bool _inicializado = false;
+  bool _realtimeConectado = false;
   String _urlAtiva = '';
   String _anonKeyAtiva = '';
   RealtimeChannel? _canalRealtime;
+  VoidCallback? _onMudancaRemota;
 
   bool get configurado =>
       _urlAtiva.trim().isNotEmpty && _anonKeyAtiva.trim().isNotEmpty;
@@ -108,12 +112,67 @@ class CloudSyncService {
     await _client?.auth.signOut();
   }
 
+  /// Garante que o token JWT do Supabase esteja válido antes de consultar/gravar.
+  Future<void> garantirSessaoValida({bool forcarRefresh = false}) async {
+    final client = _client;
+    if (client == null) return;
+    final session = client.auth.currentSession;
+    if (session == null) return;
+
+    final expiraEm = session.expiresAt;
+    final agoraSeg = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final pertoDeExpirar = expiraEm != null && (expiraEm - agoraSeg) < 90;
+
+    if (forcarRefresh || session.isExpired || pertoDeExpirar) {
+      try {
+        await client.auth.refreshSession().timeout(
+              const Duration(seconds: 12),
+            );
+      } catch (e) {
+        debugPrint('Aviso ao renovar sessão Supabase: $e');
+      }
+    }
+  }
+
+  /// Executa operação na nuvem com timeout e 1 retry automático
+  /// (inclusive renovando o JWT se retornar erro de autenticação/expiração).
+  Future<T> _comRetry<T>(Future<T> Function() operacao) async {
+    await garantirSessaoValida();
+    try {
+      return await operacao().timeout(const Duration(seconds: 15));
+    } catch (e) {
+      final texto = e.toString().toLowerCase();
+      final ehJwtExpirado = texto.contains('jwt') ||
+          texto.contains('401') ||
+          texto.contains('unauthorized') ||
+          texto.contains('expired');
+      if (ehJwtExpirado) {
+        await garantirSessaoValida(forcarRefresh: true);
+      } else {
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+      }
+      return operacao().timeout(const Duration(seconds: 15));
+    }
+  }
+
   void iniciarRealtime(VoidCallback onMudancaRemota) {
+    _onMudancaRemota = onMudancaRemota;
     final client = _client;
     if (client == null || !autenticado) return;
-    if (_canalRealtime != null) return;
+    if (_canalRealtime != null && _realtimeConectado) return;
 
-    final canal = client.channel('flor_ananin_realtime_v1');
+    // Se havia canal quebrado/desconectado, limpa antes de recriar
+    if (_canalRealtime != null) {
+      try {
+        client.removeChannel(_canalRealtime!);
+      } catch (_) {}
+      _canalRealtime = null;
+      _realtimeConectado = false;
+    }
+
+    final canal = client.channel(
+      'flor_ananin_realtime_${DateTime.now().millisecondsSinceEpoch}',
+    );
     for (final tabela in [
       'alunos',
       'encontros',
@@ -128,14 +187,30 @@ class CloudSyncService {
         callback: (_) => onMudancaRemota(),
       );
     }
-    canal.subscribe();
+    canal.subscribe((status, error) {
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        _realtimeConectado = true;
+      } else if (status == RealtimeSubscribeStatus.closed ||
+          status == RealtimeSubscribeStatus.channelError ||
+          status == RealtimeSubscribeStatus.timedOut) {
+        _realtimeConectado = false;
+      }
+    });
     _canalRealtime = canal;
+  }
+
+  void garantirRealtimeAtivo() {
+    final cb = _onMudancaRemota;
+    if (cb != null && autenticado && !_realtimeConectado) {
+      iniciarRealtime(cb);
+    }
   }
 
   Future<void> pararRealtime() async {
     final canal = _canalRealtime;
     final client = _client;
     _canalRealtime = null;
+    _realtimeConectado = false;
     if (canal != null && client != null) {
       try {
         await client.removeChannel(canal);
@@ -147,27 +222,32 @@ class CloudSyncService {
     final client = _client;
     if (client == null || !autenticado) return null;
 
-    final alunos = await client.from('alunos').select();
-    final encontros = await client.from('encontros').select();
-    final frequencias = await client.from('frequencias').select();
-    final cronograma = await client.from('cronograma').select();
+    return _comRetry(() async {
+      // Executa as consultas principais em paralelo (muito mais rápido no 4G)
+      final resultados = await Future.wait<List<Map<String, dynamic>>>([
+        client.from('alunos').select(),
+        client.from('encontros').select(),
+        client.from('frequencias').select(),
+        client.from('cronograma').select(),
+      ]);
 
-    final resultado = <String, dynamic>{
-      'alunos': alunos,
-      'encontros': encontros,
-      'frequencias': frequencias,
-      'cronograma': cronograma,
-    };
+      final resultado = <String, dynamic>{
+        'alunos': resultados[0],
+        'encontros': resultados[1],
+        'frequencias': resultados[2],
+        'cronograma': resultados[3],
+      };
 
-    // Busca materiais de forma segura (não quebra o resto se a tabela ainda não foi criada)
-    try {
-      final materiais = await client.from('materiais').select();
-      resultado['materiais'] = materiais;
-    } catch (e) {
-      debugPrint('Tabela materiais ainda não disponível na nuvem: $e');
-    }
+      // Busca materiais de forma segura (não quebra o resto se a tabela ainda não foi criada)
+      try {
+        final materiais = await client.from('materiais').select();
+        resultado['materiais'] = materiais;
+      } catch (e) {
+        debugPrint('Tabela materiais ainda não disponível na nuvem: $e');
+      }
 
-    return resultado;
+      return resultado;
+    });
   }
 
   Future<void> enviarTudoParaNuvem({
@@ -180,80 +260,88 @@ class CloudSyncService {
     final client = _client;
     if (client == null || !autenticado) return;
 
-    if (alunos.isNotEmpty) {
-      await client
-          .from('alunos')
-          .upsert(alunos.map((e) => e.toMap()).toList());
-    }
-    if (encontros.isNotEmpty) {
-      await client
-          .from('encontros')
-          .upsert(encontros.map((e) => e.toMap()).toList());
-    }
-    if (frequencias.isNotEmpty) {
-      await client
-          .from('frequencias')
-          .upsert(frequencias.map((e) => e.toMap()).toList());
-    }
-    if (cronograma.isNotEmpty) {
-      await client
-          .from('cronograma')
-          .upsert(cronograma.map((e) => e.toMap()).toList());
-    }
-    if (materiais.isNotEmpty) {
-      await client
-          .from('materiais')
-          .upsert(materiais.map((e) => e.toMap()).toList());
-    }
+    await _comRetry(() async {
+      if (alunos.isNotEmpty) {
+        await client
+            .from('alunos')
+            .upsert(alunos.map((e) => e.toMap()).toList());
+      }
+      if (encontros.isNotEmpty) {
+        await client
+            .from('encontros')
+            .upsert(encontros.map((e) => e.toMap()).toList());
+      }
+      if (frequencias.isNotEmpty) {
+        await client
+            .from('frequencias')
+            .upsert(frequencias.map((e) => e.toMap()).toList());
+      }
+      if (cronograma.isNotEmpty) {
+        await client
+            .from('cronograma')
+            .upsert(cronograma.map((e) => e.toMap()).toList());
+      }
+      if (materiais.isNotEmpty) {
+        await client
+            .from('materiais')
+            .upsert(materiais.map((e) => e.toMap()).toList());
+      }
+    });
   }
 
   Future<void> upsertAluno(Aluno aluno) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await client.from('alunos').upsert(aluno.toMap());
+    await _comRetry(() => client.from('alunos').upsert(aluno.toMap()));
   }
 
   Future<void> deleteAluno(String alunoId) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await client.from('frequencias').delete().eq('aluno_id', alunoId);
-    await client.from('alunos').delete().eq('id', alunoId);
+    await _comRetry(() async {
+      await client.from('frequencias').delete().eq('aluno_id', alunoId);
+      await client.from('alunos').delete().eq('id', alunoId);
+    });
   }
 
   Future<void> upsertEncontro(Encontro encontro) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await client.from('encontros').upsert(encontro.toMap());
+    await _comRetry(() => client.from('encontros').upsert(encontro.toMap()));
   }
 
   Future<void> deleteEncontro(String encontroId) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await client.from('frequencias').delete().eq('encontro_id', encontroId);
-    await client.from('encontros').delete().eq('id', encontroId);
+    await _comRetry(() async {
+      await client.from('frequencias').delete().eq('encontro_id', encontroId);
+      await client.from('encontros').delete().eq('id', encontroId);
+    });
   }
 
   Future<void> upsertFrequencia(RegistroFrequencia registro) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await client.from('frequencias').upsert(registro.toMap());
+    await _comRetry(() => client.from('frequencias').upsert(registro.toMap()));
   }
 
   Future<void> upsertCronogramaMes(CronogramaMes mes) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await client.from('cronograma').upsert(mes.toMap());
+    await _comRetry(() => client.from('cronograma').upsert(mes.toMap()));
   }
 
   Future<void> upsertMaterial(MaterialItem item) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await client.from('materiais').upsert(item.toMap());
+    await _comRetry(() => client.from('materiais').upsert(item.toMap()));
   }
 
   Future<void> deleteMaterial(String materialId) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await client.from('materiais').delete().eq('id', materialId);
+    await _comRetry(
+      () => client.from('materiais').delete().eq('id', materialId),
+    );
   }
 }

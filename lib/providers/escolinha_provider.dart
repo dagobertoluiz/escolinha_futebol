@@ -116,6 +116,8 @@ class EscolinhaProvider extends ChangeNotifier {
 
   Timer? _debounceRealtime;
   Timer? _timerAutoSync;
+  bool _appEmPrimeiroPlano = true;
+  int _falhasSilenciosasConsecutivas = 0;
 
   // IDs que já existiam na nuvem na última sincronização (evita apagar cadastros locais ainda não enviados)
   Set<String> _alunosConhecidosNuvem = {};
@@ -210,21 +212,49 @@ class EscolinhaProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _iniciarEscutaRealtime() {
-    _cloud.iniciarRealtime(() {
-      _debounceRealtime?.cancel();
-      _debounceRealtime = Timer(const Duration(milliseconds: 450), () {
-        sincronizarComNuvem(silencioso: true);
-      });
-    });
+  void definirAppEmPrimeiroPlano(bool ativo) {
+    _appEmPrimeiroPlano = ativo;
+    if (!ativo) {
+      _timerAutoSync?.cancel();
+      _timerAutoSync = null;
+      return;
+    }
 
-    // Backup periódico a cada 20s caso o WebSocket caia em segundo plano no celular
+    if (_cloud.autenticado) {
+      _agendarTimerAutoSync();
+      // Aguarda 600ms para a rede do celular estabilizar ao voltar do bloqueio
+      Future<void>.delayed(const Duration(milliseconds: 600), () {
+        if (_appEmPrimeiroPlano && _cloud.autenticado) {
+          _cloud.garantirRealtimeAtivo();
+          sincronizarComNuvem(silencioso: true);
+        }
+      });
+    }
+  }
+
+  void _agendarTimerAutoSync() {
     _timerAutoSync?.cancel();
-    _timerAutoSync = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (_cloud.autenticado && !_sincronizando) {
+    if (!_appEmPrimeiroPlano || !_cloud.autenticado) return;
+    // Backup periódico leve a cada 90s em primeiro plano (o Realtime cuida do tempo real)
+    _timerAutoSync = Timer.periodic(const Duration(seconds: 90), (_) {
+      if (_appEmPrimeiroPlano && _cloud.autenticado && !_sincronizando) {
+        _cloud.garantirRealtimeAtivo();
         sincronizarComNuvem(silencioso: true);
       }
     });
+  }
+
+  void _iniciarEscutaRealtime() {
+    _cloud.iniciarRealtime(() {
+      _debounceRealtime?.cancel();
+      _debounceRealtime = Timer(const Duration(milliseconds: 600), () {
+        if (_appEmPrimeiroPlano) {
+          sincronizarComNuvem(silencioso: true);
+        }
+      });
+    });
+
+    _agendarTimerAutoSync();
   }
 
   Future<void> sincronizarComNuvem({
@@ -343,8 +373,19 @@ class EscolinhaProvider extends ChangeNotifier {
 
       _ultimaSincronizacao = DateTime.now();
       _ultimoErroNuvem = null;
+      _falhasSilenciosasConsecutivas = 0;
+      _cloud.garantirRealtimeAtivo();
     } catch (e) {
-      _ultimoErroNuvem = 'Erro ao sincronizar com a nuvem: $e';
+      if (silencioso) {
+        _falhasSilenciosasConsecutivas++;
+        // Evita piscar banner de erro em oscilações rápidas de 4G/Wi-Fi
+        if (_falhasSilenciosasConsecutivas >= 3) {
+          _ultimoErroNuvem =
+              'Conexão instável com a nuvem. Tentando reconectar automaticamente...';
+        }
+      } else {
+        _ultimoErroNuvem = 'Erro ao sincronizar com a nuvem: $e';
+      }
     } finally {
       _sincronizando = false;
       notifyListeners();

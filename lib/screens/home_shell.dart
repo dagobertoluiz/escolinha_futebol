@@ -46,8 +46,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final provider = context.read<EscolinhaProvider>();
     if (state == AppLifecycleState.resumed) {
-      context.read<EscolinhaProvider>().sincronizarComNuvem(silencioso: true);
+      provider.definirAppEmPrimeiroPlano(true);
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.inactive) {
+      provider.definirAppEmPrimeiroPlano(false);
     }
   }
 
