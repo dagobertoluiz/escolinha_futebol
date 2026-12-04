@@ -85,6 +85,8 @@ class RegistroFrequencia {
   final StatusPresenca status;
   final int cartoesVerdes;
   final String observacao;
+  final String? horaEntrada; // ISO-8601
+  final String? horaSaida; // ISO-8601
 
   const RegistroFrequencia({
     required this.id,
@@ -93,7 +95,21 @@ class RegistroFrequencia {
     this.status = StatusPresenca.presente,
     this.cartoesVerdes = 0,
     this.observacao = '',
+    this.horaEntrada,
+    this.horaSaida,
   });
+
+  static String? formatarHora(String? iso) {
+    if (iso == null || iso.trim().isEmpty) return null;
+    final dt = DateTime.tryParse(iso);
+    if (dt == null) return null;
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
+  String? get horaEntradaFormatada => formatarHora(horaEntrada);
+  String? get horaSaidaFormatada => formatarHora(horaSaida);
 
   RegistroFrequencia copyWith({
     String? id,
@@ -102,6 +118,10 @@ class RegistroFrequencia {
     StatusPresenca? status,
     int? cartoesVerdes,
     String? observacao,
+    String? horaEntrada,
+    bool limparHoraEntrada = false,
+    String? horaSaida,
+    bool limparHoraSaida = false,
   }) {
     return RegistroFrequencia(
       id: id ?? this.id,
@@ -110,6 +130,9 @@ class RegistroFrequencia {
       status: status ?? this.status,
       cartoesVerdes: cartoesVerdes ?? this.cartoesVerdes,
       observacao: observacao ?? this.observacao,
+      horaEntrada:
+          limparHoraEntrada ? null : (horaEntrada ?? this.horaEntrada),
+      horaSaida: limparHoraSaida ? null : (horaSaida ?? this.horaSaida),
     );
   }
 
@@ -121,6 +144,8 @@ class RegistroFrequencia {
       'status': status.sigla,
       'cartoes_verdes': cartoesVerdes,
       'observacao': observacao,
+      'hora_entrada': horaEntrada,
+      'hora_saida': horaSaida,
     };
   }
 
@@ -132,6 +157,8 @@ class RegistroFrequencia {
       status: StatusPresenca.fromSigla(map['status'] as String?),
       cartoesVerdes: (map['cartoes_verdes'] as int?) ?? 0,
       observacao: (map['observacao'] as String?) ?? '',
+      horaEntrada: map['hora_entrada'] as String?,
+      horaSaida: map['hora_saida'] as String?,
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:escolinha_futebol/models/aluno.dart';
+import 'package:escolinha_futebol/models/encontro.dart';
 import 'package:escolinha_futebol/models/estilo_foto.dart';
 import 'package:escolinha_futebol/models/turma.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
@@ -33,5 +34,13 @@ void main() {
     expect(QrPresencaService.extrairAlunoId(payload), 'aluno_123');
     expect(QrPresencaService.extrairAlunoId('aluno_123'), 'aluno_123');
     expect(QrPresencaService.extrairAlunoId('   '), isNull);
+  });
+
+  test('Formata horários de entrada e saída corretamente', () {
+    expect(
+      RegistroFrequencia.formatarHora('2026-12-04T16:05:00.000'),
+      '16:05',
+    );
+    expect(RegistroFrequencia.formatarHora(null), isNull);
   });
 }

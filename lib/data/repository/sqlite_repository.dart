@@ -27,11 +27,19 @@ class SqliteRepository implements AppRepository {
 
     _db = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute(
             "ALTER TABLE alunos ADD COLUMN estilo_foto TEXT DEFAULT 'normal'",
+          );
+        }
+        if (oldVersion < 3) {
+          await db.execute(
+            'ALTER TABLE frequencias ADD COLUMN hora_entrada TEXT',
+          );
+          await db.execute(
+            'ALTER TABLE frequencias ADD COLUMN hora_saida TEXT',
           );
         }
       },
@@ -99,7 +107,9 @@ class SqliteRepository implements AppRepository {
             aluno_id TEXT NOT NULL,
             status TEXT NOT NULL,
             cartoes_verdes INTEGER DEFAULT 0,
-            observacao TEXT
+            observacao TEXT,
+            hora_entrada TEXT,
+            hora_saida TEXT
           )
         ''');
 

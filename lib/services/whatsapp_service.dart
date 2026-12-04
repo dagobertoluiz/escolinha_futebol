@@ -1,5 +1,6 @@
 import 'package:url_launcher/url_launcher.dart';
 
+import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 
 class WhatsAppService {
@@ -43,5 +44,55 @@ ${mes.dinamicaDescricao}
 
 📌 *Orientações da Família:*
 Reforce este valor em casa durante a semana! Contamos com a participação de todos. 💚💛''';
+  }
+
+  static String montarMensagemEntrada({
+    required Aluno aluno,
+    required String horaEntrada,
+  }) {
+    final resp = aluno.responsavelNome.trim().isEmpty
+        ? 'responsável'
+        : aluno.responsavelNome.trim();
+    return '''⚽ *PROJETO FUTEBOL EDUCATIVO — FLOR DO ANANIN*
+
+Olá, *$resp*! 👋
+Avisamos que *${aluno.nomeCompleto}* (${aluno.turma.label}) deu *ENTRADA* no treino agora às *$horaEntrada*! ✅
+
+Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! 💚💛''';
+  }
+
+  static String montarMensagemSaidaIndividual({
+    required Aluno aluno,
+    String? horaEntrada,
+    required String horaSaida,
+  }) {
+    final resp = aluno.responsavelNome.trim().isEmpty
+        ? 'responsável'
+        : aluno.responsavelNome.trim();
+    final resumoHorario = horaEntrada != null
+        ? '\n⏱️ Entrada: *$horaEntrada* • Saída: *$horaSaida*'
+        : '';
+    return '''⚽ *PROJETO FUTEBOL EDUCATIVO — FLOR DO ANANIN*
+
+Olá, *$resp*! 👋
+Avisamos que *${aluno.nomeCompleto}* (${aluno.turma.label}) encerrou o treino e registrou *SAÍDA* às *$horaSaida*! 🏁$resumoHorario
+
+Até o próximo treino! 💚💛''';
+  }
+
+  static String montarMensagemSaidaEmLote({
+    required String turmaLabel,
+    required String horaSaida,
+    required List<Aluno> alunos,
+  }) {
+    final nomes = alunos.map((a) => '• ${a.nomeCompleto}').join('\n');
+    return '''⚽ *PROJETO FUTEBOL EDUCATIVO — FLOR DO ANANIN*
+
+🏁 *FIM DE TREINO — TURMA $turmaLabel*
+Saída registrada em lote às *$horaSaida* para os seguintes atletas:
+
+$nomes
+
+Obrigado pela confiança, famílias! Até o próximo encontro! 💚💛''';
   }
 }

@@ -625,8 +625,20 @@ class PdfService {
                     encontrosTabela[eIdx].id,
                     aluno.id,
                   );
-                  presencas.add(reg?.status.sigla ?? '');
-                  if (reg != null) {
+                  if (reg == null) {
+                    presencas.add('');
+                  } else {
+                    final ent = reg.horaEntradaFormatada;
+                    final sai = reg.horaSaidaFormatada;
+                    final horarios = [
+                      if (ent != null) 'E:$ent',
+                      if (sai != null) 'S:$sai',
+                    ].join(' ');
+                    presencas.add(
+                      horarios.isEmpty
+                          ? reg.status.sigla
+                          : '${reg.status.sigla}\n$horarios',
+                    );
                     cartoesMes += reg.cartoesVerdes;
                     if (reg.observacao.trim().isNotEmpty) {
                       obsList.add(reg.observacao.trim());

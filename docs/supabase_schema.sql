@@ -68,8 +68,14 @@ CREATE TABLE IF NOT EXISTS public.frequencias (
   status TEXT NOT NULL,
   cartoes_verdes INTEGER DEFAULT 0,
   observacao TEXT DEFAULT '',
+  hora_entrada TEXT,
+  hora_saida TEXT,
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Migração segura para bancos já existentes
+ALTER TABLE public.frequencias ADD COLUMN IF NOT EXISTS hora_entrada TEXT;
+ALTER TABLE public.frequencias ADD COLUMN IF NOT EXISTS hora_saida TEXT;
 
 -- 4. TABELA DO CRONOGRAMA PEDAGÓGICO ANUAL
 CREATE TABLE IF NOT EXISTS public.cronograma (

@@ -7,12 +7,15 @@ Future<String?> salvarArquivoTextoPlataforma({
   required String nomeArquivo,
   required String conteudo,
 }) async {
+  final ext = nomeArquivo.contains('.')
+      ? nomeArquivo.split('.').last.toLowerCase()
+      : 'txt';
   final bytes = Uint8List.fromList(utf8.encode(conteudo));
   await FilePicker.platform.saveFile(
-    dialogTitle: 'Salvar backup da escolinha',
+    dialogTitle: 'Salvar arquivo',
     fileName: nomeArquivo,
     type: FileType.custom,
-    allowedExtensions: ['json'],
+    allowedExtensions: [ext],
     bytes: bytes,
   );
   return nomeArquivo;

@@ -15,15 +15,19 @@ import '../services/qr_presenca_service.dart';
 class ResultadoQrPresenca {
   final bool sucesso;
   final bool jaPresente;
+  final bool ehSaida;
   final Aluno? aluno;
   final Encontro? encontro;
+  final RegistroFrequencia? registro;
   final String mensagem;
 
   const ResultadoQrPresenca({
     required this.sucesso,
     this.jaPresente = false,
+    this.ehSaida = false,
     this.aluno,
     this.encontro,
+    this.registro,
     required this.mensagem,
   });
 }
@@ -416,14 +420,31 @@ class EscolinhaProvider extends ChangeNotifier {
     return null;
   }
 
-  Future<void> registrarFrequencia({
+  Future<RegistroFrequencia> registrarFrequencia({
     required String encontroId,
     required String alunoId,
     required StatusPresenca status,
     int? cartoesVerdes,
     String? observacao,
+    String? horaEntrada,
+    String? horaSaida,
+    bool limparHorarios = false,
   }) async {
     final existente = obterFrequencia(encontroId, alunoId);
+
+    String? entradaFinal;
+    String? saidaFinal;
+
+    if (limparHorarios || status != StatusPresenca.presente) {
+      entradaFinal = null;
+      saidaFinal = null;
+    } else {
+      entradaFinal = horaEntrada ??
+          existente?.horaEntrada ??
+          DateTime.now().toIso8601String();
+      saidaFinal = horaSaida ?? existente?.horaSaida;
+    }
+
     final novo = RegistroFrequencia(
       id: '$encontroId::$alunoId',
       encontroId: encontroId,
@@ -431,6 +452,8 @@ class EscolinhaProvider extends ChangeNotifier {
       status: status,
       cartoesVerdes: cartoesVerdes ?? existente?.cartoesVerdes ?? 0,
       observacao: observacao ?? existente?.observacao ?? '',
+      horaEntrada: entradaFinal,
+      horaSaida: saidaFinal,
     );
     await _repository.salvarFrequencia(novo);
     final idx = _frequencias.indexWhere((f) => f.id == novo.id);
@@ -444,6 +467,53 @@ class EscolinhaProvider extends ChangeNotifier {
       await _cloud.upsertFrequencia(novo);
       _frequenciasConhecidasNuvem.add(novo.id);
     });
+    return novo;
+  }
+
+  /// Registra horário de saída individual de um aluno presente.
+  Future<RegistroFrequencia> registrarSaidaIndividual({
+    required String encontroId,
+    required String alunoId,
+  }) async {
+    final existente = obterFrequencia(encontroId, alunoId);
+    final agoraIso = DateTime.now().toIso8601String();
+    return registrarFrequencia(
+      encontroId: encontroId,
+      alunoId: alunoId,
+      status: StatusPresenca.presente,
+      cartoesVerdes: existente?.cartoesVerdes ?? 0,
+      observacao: existente?.observacao ?? '',
+      horaEntrada: existente?.horaEntrada ?? agoraIso,
+      horaSaida: agoraIso,
+    );
+  }
+
+  /// Registra horário de saída em lote para todos os alunos presentes sem saída neste encontro.
+  Future<List<Aluno>> registrarSaidaEmLote({
+    required String encontroId,
+    required List<Aluno> alunosDaTurma,
+  }) async {
+    final agoraIso = DateTime.now().toIso8601String();
+    final liberados = <Aluno>[];
+
+    for (final aluno in alunosDaTurma) {
+      final reg = obterFrequencia(encontroId, aluno.id);
+      if (reg != null &&
+          reg.status == StatusPresenca.presente &&
+          reg.horaSaida == null) {
+        await registrarFrequencia(
+          encontroId: encontroId,
+          alunoId: aluno.id,
+          status: StatusPresenca.presente,
+          cartoesVerdes: reg.cartoesVerdes,
+          observacao: reg.observacao,
+          horaEntrada: reg.horaEntrada ?? agoraIso,
+          horaSaida: agoraIso,
+        );
+        liberados.add(aluno);
+      }
+    }
+    return liberados;
   }
 
   Future<void> alterarCartoesVerdes({
@@ -502,10 +572,11 @@ class EscolinhaProvider extends ChangeNotifier {
         .length;
   }
 
-  /// Registra presença automaticamente a partir do QR Code da carteirinha.
+  /// Registra entrada ou saída automaticamente a partir do QR Code da carteirinha.
   Future<ResultadoQrPresenca> registrarPresencaViaQr(
     String codigoLido, {
     Encontro? encontroPreferencial,
+    bool modoSaida = false,
   }) async {
     final alunoId = QrPresencaService.extrairAlunoId(codigoLido);
     if (alunoId == null) {
@@ -554,28 +625,51 @@ class EscolinhaProvider extends ChangeNotifier {
     }
 
     final regAtual = obterFrequencia(alvo.id, aluno.id);
+
+    if (modoSaida) {
+      final atualizado = await registrarSaidaIndividual(
+        encontroId: alvo.id,
+        alunoId: aluno.id,
+      );
+      final horaSai = atualizado.horaSaidaFormatada ?? '';
+      return ResultadoQrPresenca(
+        sucesso: true,
+        ehSaida: true,
+        aluno: aluno,
+        encontro: alvo,
+        registro: atualizado,
+        mensagem: 'Saída registrada às $horaSai (${aluno.turma.label})!',
+      );
+    }
+
     if (regAtual?.status == StatusPresenca.presente) {
+      final horaEnt = regAtual?.horaEntradaFormatada;
       return ResultadoQrPresenca(
         sucesso: true,
         jaPresente: true,
         aluno: aluno,
         encontro: alvo,
-        mensagem: '${aluno.nomeCompleto} já estava marcado(a) como Presente!',
+        registro: regAtual,
+        mensagem: horaEnt != null
+            ? '${aluno.nomeCompleto} já deu entrada às $horaEnt!'
+            : '${aluno.nomeCompleto} já estava marcado(a) como Presente!',
       );
     }
 
-    await registrarFrequencia(
+    final salvo = await registrarFrequencia(
       encontroId: alvo.id,
       alunoId: aluno.id,
       status: StatusPresenca.presente,
     );
+    final horaEnt = salvo.horaEntradaFormatada ?? '';
 
     return ResultadoQrPresenca(
       sucesso: true,
       jaPresente: false,
       aluno: aluno,
       encontro: alvo,
-      mensagem: 'Presença confirmada na folha ${aluno.turma.label}!',
+      registro: salvo,
+      mensagem: 'Entrada registrada às $horaEnt na folha ${aluno.turma.label}!',
     );
   }
 

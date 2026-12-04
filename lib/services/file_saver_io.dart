@@ -10,16 +10,19 @@ Future<String?> salvarArquivoTextoPlataforma({
   required String nomeArquivo,
   required String conteudo,
 }) async {
+  final ext = nomeArquivo.contains('.')
+      ? nomeArquivo.split('.').last.toLowerCase()
+      : 'txt';
   final isDesktop = defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.linux ||
       defaultTargetPlatform == TargetPlatform.macOS;
 
   if (isDesktop) {
     final chosenPath = await FilePicker.platform.saveFile(
-      dialogTitle: 'Salvar backup da escolinha',
+      dialogTitle: 'Salvar arquivo',
       fileName: nomeArquivo,
       type: FileType.custom,
-      allowedExtensions: ['json'],
+      allowedExtensions: [ext],
     );
     if (chosenPath == null || chosenPath.trim().isEmpty) return null;
     final file = File(chosenPath);
@@ -29,10 +32,10 @@ Future<String?> salvarArquivoTextoPlataforma({
 
   final bytes = Uint8List.fromList(utf8.encode(conteudo));
   final saved = await FilePicker.platform.saveFile(
-    dialogTitle: 'Salvar backup da escolinha',
+    dialogTitle: 'Salvar arquivo',
     fileName: nomeArquivo,
     type: FileType.custom,
-    allowedExtensions: ['json'],
+    allowedExtensions: [ext],
     bytes: bytes,
   );
   if (saved != null && saved.trim().isNotEmpty) return saved;

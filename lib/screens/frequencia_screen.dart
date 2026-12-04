@@ -6,6 +6,8 @@ import '../models/encontro.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/pdf_service.dart';
+import '../services/planilha_service.dart';
+import '../services/whatsapp_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/health_alert_badges.dart';
 import '../widgets/turma_chip_selector.dart';
@@ -258,6 +260,36 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
             },
           ),
           IconButton(
+            tooltip: 'Exportar Planilha Excel (.csv) com Entrada e Saída',
+            icon: const Icon(Icons.table_view_outlined),
+            onPressed: () async {
+              try {
+                final caminho = await PlanilhaService.exportarFrequenciaMensalCsv(
+                  ano: _ano,
+                  mes: _mes,
+                  nomeMes: _mesesNomes[_mes - 1],
+                  turma: _turma,
+                  alunos: alunosDaTurma,
+                  encontros: encontros,
+                  provider: provider,
+                );
+                if (context.mounted && caminho != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Planilha exportada com sucesso: $caminho'),
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Erro ao exportar planilha: $e')),
+                  );
+                }
+              }
+            },
+          ),
+          IconButton(
             tooltip: 'Exportar Lista Mensal em PDF',
             icon: const Icon(Icons.picture_as_pdf),
             onPressed: () {
@@ -384,8 +416,9 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
                       color: AppTheme.verdeEscuro,
                     ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       TextButton.icon(
                         onPressed: () async {
@@ -405,6 +438,73 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
                         },
                         icon: const Icon(Icons.done_all, size: 18),
                         label: const Text('Todos P'),
+                      ),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.azulMarinho,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () async {
+                          final liberados = await provider.registrarSaidaEmLote(
+                            encontroId: encontroAtivo!.id,
+                            alunosDaTurma: alunosDaTurma,
+                          );
+                          if (!context.mounted) return;
+                          if (liberados.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Nenhum aluno presente aguardando saída neste encontro.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          final agora = DateTime.now();
+                          final horaFmt =
+                              '${agora.hour.toString().padLeft(2, '0')}:${agora.minute.toString().padLeft(2, '0')}';
+                          final avisarGrupo = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('Saída em Lote Registrada!'),
+                              content: Text(
+                                'Saída marcada às $horaFmt para ${liberados.length} atleta(s) da turma ${_turma.label}.\n\nDeseja enviar o aviso no grupo de WhatsApp dos pais?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Agora não'),
+                                ),
+                                ElevatedButton.icon(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  icon: const Icon(Icons.chat, size: 18),
+                                  label: const Text('Avisar no WhatsApp'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (avisarGrupo == true) {
+                            final msg =
+                                WhatsAppService.montarMensagemSaidaEmLote(
+                              turmaLabel: _turma.label,
+                              horaSaida: horaFmt,
+                              alunos: liberados,
+                            );
+                            await WhatsAppService.abrirConversa(
+                              telefone: '',
+                              mensagem: msg,
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.logout, size: 16),
+                        label: const Text(
+                          'Saída em Lote',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                       IconButton(
                         tooltip: 'Editar encontro',
@@ -629,12 +729,49 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
                                                       : Colors.black87,
                                                 ),
                                               ),
-                                              onSelected: (_) {
-                                                provider.registrarFrequencia(
+                                              onSelected: (_) async {
+                                                final salvo = await provider
+                                                    .registrarFrequencia(
                                                   encontroId: encontroAtivo!.id,
                                                   alunoId: aluno.id,
                                                   status: st,
                                                 );
+                                                if (st ==
+                                                        StatusPresenca
+                                                            .presente &&
+                                                    context.mounted) {
+                                                  final horaEnt =
+                                                      salvo.horaEntradaFormatada ??
+                                                          '';
+                                                  ScaffoldMessenger.of(context)
+                                                      .hideCurrentSnackBar();
+                                                  ScaffoldMessenger.of(context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'Entrada de ${aluno.nomeCompleto} registrada às $horaEnt!',
+                                                      ),
+                                                      action: SnackBarAction(
+                                                        label: 'AVISAR PAI',
+                                                        onPressed: () {
+                                                          final msg =
+                                                              WhatsAppService
+                                                                  .montarMensagemEntrada(
+                                                            aluno: aluno,
+                                                            horaEntrada:
+                                                                horaEnt,
+                                                          );
+                                                          WhatsAppService
+                                                              .abrirConversa(
+                                                            telefone:
+                                                                aluno.whatsapp,
+                                                            mensagem: msg,
+                                                          );
+                                                        },
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
                                               },
                                             ),
                                           );
@@ -713,6 +850,182 @@ class _FrequenciaScreenState extends State<FrequenciaScreen> {
                                       ),
                                     ],
                                   ),
+
+                                  // Faixa de Horários (Entrada / Saída Individual) + Aviso WhatsApp aos Pais
+                                  if (reg?.status ==
+                                      StatusPresenca.presente) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.fundo,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: Colors.grey.shade300,
+                                        ),
+                                      ),
+                                      child: Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.login,
+                                                size: 16,
+                                                color: AppTheme.verdePrincipal,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                'Entrada: ${reg?.horaEntradaFormatada ?? "--:--"}',
+                                                style: const TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: AppTheme.verdeEscuro,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          if (reg?.horaSaidaFormatada != null)
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.logout,
+                                                  size: 16,
+                                                  color: AppTheme.azulMarinho,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  'Saída: ${reg!.horaSaidaFormatada}',
+                                                  style: const TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppTheme.azulMarinho,
+                                                  ),
+                                                ),
+                                              ],
+                                            )
+                                          else
+                                            OutlinedButton.icon(
+                                              style: OutlinedButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 4,
+                                                ),
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                              ),
+                                              onPressed: () async {
+                                                final atualizado = await provider
+                                                    .registrarSaidaIndividual(
+                                                  encontroId: encontroAtivo!.id,
+                                                  alunoId: aluno.id,
+                                                );
+                                                if (!context.mounted) return;
+                                                final horaSai = atualizado
+                                                        .horaSaidaFormatada ??
+                                                    '';
+                                                ScaffoldMessenger.of(context)
+                                                    .hideCurrentSnackBar();
+                                                ScaffoldMessenger.of(context)
+                                                    .showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      'Saída de ${aluno.nomeCompleto} registrada às $horaSai!',
+                                                    ),
+                                                    action: SnackBarAction(
+                                                      label: 'AVISAR PAI',
+                                                      onPressed: () {
+                                                        final msg = WhatsAppService
+                                                            .montarMensagemSaidaIndividual(
+                                                          aluno: aluno,
+                                                          horaEntrada: atualizado
+                                                              .horaEntradaFormatada,
+                                                          horaSaida: horaSai,
+                                                        );
+                                                        WhatsAppService
+                                                            .abrirConversa(
+                                                          telefone:
+                                                              aluno.whatsapp,
+                                                          mensagem: msg,
+                                                        );
+                                                      },
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                              icon: const Icon(
+                                                Icons.logout,
+                                                size: 15,
+                                              ),
+                                              label: const Text(
+                                                'Registrar Saída',
+                                                style: TextStyle(fontSize: 12),
+                                              ),
+                                            ),
+                                          TextButton.icon(
+                                            style: TextButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 4,
+                                              ),
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                            ),
+                                            onPressed: () {
+                                              final temSaida =
+                                                  reg?.horaSaidaFormatada !=
+                                                      null;
+                                              final msg = temSaida
+                                                  ? WhatsAppService
+                                                      .montarMensagemSaidaIndividual(
+                                                      aluno: aluno,
+                                                      horaEntrada: reg
+                                                          ?.horaEntradaFormatada,
+                                                      horaSaida: reg!
+                                                          .horaSaidaFormatada!,
+                                                    )
+                                                  : WhatsAppService
+                                                      .montarMensagemEntrada(
+                                                      aluno: aluno,
+                                                      horaEntrada: reg
+                                                              ?.horaEntradaFormatada ??
+                                                          '',
+                                                    );
+                                              WhatsAppService.abrirConversa(
+                                                telefone: aluno.whatsapp,
+                                                mensagem: msg,
+                                              );
+                                            },
+                                            icon: const Icon(
+                                              Icons.chat,
+                                              size: 15,
+                                              color: AppTheme.verdePrincipal,
+                                            ),
+                                            label: Text(
+                                              reg?.horaSaidaFormatada != null
+                                                  ? 'Avisar Saída'
+                                                  : 'Avisar Entrada',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                color: AppTheme.verdePrincipal,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
