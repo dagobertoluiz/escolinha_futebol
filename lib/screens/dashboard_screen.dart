@@ -42,8 +42,23 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          if (provider.nuvemConectada)
+            IconButton(
+              tooltip: 'Nuvem conectada — toque para sincronizar agora',
+              icon: provider.sincronizando
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppTheme.amarelo,
+                      ),
+                    )
+                  : const Icon(Icons.cloud_done, color: Color(0xFF4ADE80)),
+              onPressed: () => provider.sincronizarComNuvem(),
+            ),
           IconButton(
-            tooltip: 'Backup e Configurações',
+            tooltip: 'Nuvem, Backup e Configurações',
             icon: const Icon(Icons.settings_outlined),
             onPressed: () {
               Navigator.of(context).push(

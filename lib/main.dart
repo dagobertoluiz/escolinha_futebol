@@ -5,12 +5,15 @@ import 'package:provider/provider.dart';
 import 'data/repository/repository_factory.dart';
 import 'providers/escolinha_provider.dart';
 import 'screens/home_shell.dart';
+import 'screens/login_monitor_screen.dart';
+import 'services/cloud_sync_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final repository = createAppRepository();
-  final provider = EscolinhaProvider(repository);
+  final cloud = CloudSyncService();
+  final provider = EscolinhaProvider(repository, cloud);
   await provider.carregarTudo();
 
   runApp(
@@ -26,6 +29,9 @@ class EscolinhaFutebolApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final exigirLogin =
+        context.select<EscolinhaProvider, bool>((p) => p.exigirLogin);
+
     return MaterialApp(
       title: 'Futebol Educativo — Flor do Ananin',
       debugShowCheckedModeBanner: false,
@@ -39,7 +45,7 @@ class EscolinhaFutebolApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const HomeShell(),
+      home: exigirLogin ? const LoginMonitorScreen() : const HomeShell(),
     );
   }
 }

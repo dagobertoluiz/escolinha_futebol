@@ -1,0 +1,214 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/aluno.dart';
+import '../models/cronograma_mes.dart';
+import '../models/encontro.dart';
+
+class CloudSyncService {
+  static const String _envUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String _envAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  static const String _kPrefUrl = 'flor_ananin_supabase_url_v1';
+  static const String _kPrefKey = 'flor_ananin_supabase_anon_key_v1';
+
+  bool _inicializado = false;
+  String _urlAtiva = '';
+  String _anonKeyAtiva = '';
+  RealtimeChannel? _canalRealtime;
+
+  bool get configurado =>
+      _urlAtiva.trim().isNotEmpty && _anonKeyAtiva.trim().isNotEmpty;
+
+  bool get configuradoPorBuild =>
+      _envUrl.trim().isNotEmpty && _envAnonKey.trim().isNotEmpty;
+
+  String get urlAtiva => _urlAtiva;
+  String get anonKeyAtiva => _anonKeyAtiva;
+
+  SupabaseClient? get _client =>
+      _inicializado ? Supabase.instance.client : null;
+
+  bool get autenticado => _client?.auth.currentUser != null;
+
+  String? get emailMonitor => _client?.auth.currentUser?.email;
+
+  Future<void> inicializar() async {
+    final prefs = await SharedPreferences.getInstance();
+    final urlPref = prefs.getString(_kPrefUrl) ?? '';
+    final keyPref = prefs.getString(_kPrefKey) ?? '';
+
+    _urlAtiva = _envUrl.trim().isNotEmpty ? _envUrl.trim() : urlPref.trim();
+    _anonKeyAtiva =
+        _envAnonKey.trim().isNotEmpty ? _envAnonKey.trim() : keyPref.trim();
+
+    if (!configurado || _inicializado) return;
+
+    try {
+      await Supabase.initialize(
+        url: _urlAtiva,
+        anonKey: _anonKeyAtiva,
+      );
+      _inicializado = true;
+    } catch (e) {
+      debugPrint('Erro ao inicializar Supabase: $e');
+    }
+  }
+
+  Future<void> salvarConfiguracaoManual({
+    required String url,
+    required String anonKey,
+  }) async {
+    final limpaUrl = url.trim();
+    final limpaKey = anonKey.trim();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kPrefUrl, limpaUrl);
+    await prefs.setString(_kPrefKey, limpaKey);
+
+    _urlAtiva = limpaUrl;
+    _anonKeyAtiva = limpaKey;
+
+    if (configurado && !_inicializado) {
+      await Supabase.initialize(url: _urlAtiva, anonKey: _anonKeyAtiva);
+      _inicializado = true;
+    }
+  }
+
+  Future<void> entrar({
+    required String email,
+    required String senha,
+  }) async {
+    final client = _client;
+    if (client == null) {
+      throw StateError(
+        'Nuvem não configurada. Informe a URL e a Anon Key do Supabase.',
+      );
+    }
+    await client.auth.signInWithPassword(
+      email: email.trim(),
+      password: senha,
+    );
+  }
+
+  Future<void> sair() async {
+    await pararRealtime();
+    await _client?.auth.signOut();
+  }
+
+  void iniciarRealtime(VoidCallback onMudancaRemota) {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    if (_canalRealtime != null) return;
+
+    final canal = client.channel('flor_ananin_realtime_v1');
+    for (final tabela in ['alunos', 'encontros', 'frequencias', 'cronograma']) {
+      canal.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: tabela,
+        callback: (_) => onMudancaRemota(),
+      );
+    }
+    canal.subscribe();
+    _canalRealtime = canal;
+  }
+
+  Future<void> pararRealtime() async {
+    final canal = _canalRealtime;
+    final client = _client;
+    _canalRealtime = null;
+    if (canal != null && client != null) {
+      try {
+        await client.removeChannel(canal);
+      } catch (_) {}
+    }
+  }
+
+  Future<Map<String, dynamic>?> baixarTudoDaNuvem() async {
+    final client = _client;
+    if (client == null || !autenticado) return null;
+
+    final alunos = await client.from('alunos').select();
+    final encontros = await client.from('encontros').select();
+    final frequencias = await client.from('frequencias').select();
+    final cronograma = await client.from('cronograma').select();
+
+    return {
+      'alunos': alunos,
+      'encontros': encontros,
+      'frequencias': frequencias,
+      'cronograma': cronograma,
+    };
+  }
+
+  Future<void> enviarTudoParaNuvem({
+    required List<Aluno> alunos,
+    required List<Encontro> encontros,
+    required List<RegistroFrequencia> frequencias,
+    required List<CronogramaMes> cronograma,
+  }) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+
+    if (alunos.isNotEmpty) {
+      await client
+          .from('alunos')
+          .upsert(alunos.map((e) => e.toMap()).toList());
+    }
+    if (encontros.isNotEmpty) {
+      await client
+          .from('encontros')
+          .upsert(encontros.map((e) => e.toMap()).toList());
+    }
+    if (frequencias.isNotEmpty) {
+      await client
+          .from('frequencias')
+          .upsert(frequencias.map((e) => e.toMap()).toList());
+    }
+    if (cronograma.isNotEmpty) {
+      await client
+          .from('cronograma')
+          .upsert(cronograma.map((e) => e.toMap()).toList());
+    }
+  }
+
+  Future<void> upsertAluno(Aluno aluno) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await client.from('alunos').upsert(aluno.toMap());
+  }
+
+  Future<void> deleteAluno(String alunoId) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await client.from('frequencias').delete().eq('aluno_id', alunoId);
+    await client.from('alunos').delete().eq('id', alunoId);
+  }
+
+  Future<void> upsertEncontro(Encontro encontro) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await client.from('encontros').upsert(encontro.toMap());
+  }
+
+  Future<void> deleteEncontro(String encontroId) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await client.from('frequencias').delete().eq('encontro_id', encontroId);
+    await client.from('encontros').delete().eq('id', encontroId);
+  }
+
+  Future<void> upsertFrequencia(RegistroFrequencia registro) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await client.from('frequencias').upsert(registro.toMap());
+  }
+
+  Future<void> upsertCronogramaMes(CronogramaMes mes) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await client.from('cronograma').upsert(mes.toMap());
+  }
+}

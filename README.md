@@ -1,24 +1,26 @@
 # Projeto Futebol Educativo — Condomínio Flor do Ananin
 
-Aplicativo em **Flutter** (Android, Web e Windows) para gestão da escolinha de futebol do Condomínio Flor do Ananin, com build automatizado via **GitHub Actions** (sem precisar instalar Flutter localmente).
+Aplicativo em **Flutter** (Android, Web e Windows) para gestão da escolinha de futebol do Condomínio Flor do Ananin, com sincronização em tempo real para vários monitores (**Supabase**) e build automatizado via **GitHub Actions**.
 
 ## Funcionalidades
 
-- **Painel Inicial (Dashboard)**: contagem de atletas por faixa etária (**Sub-7**, **Sub-11**, **Sub-14**), tema pedagógico do mês atual, alertas de saúde/imagem e atalhos rápidos.
-- **Cadastro Completo de Crianças**: baseado fielmente na ficha `FUT_DA_CRIANCADA_FLOR_DO_ANANIN.pdf` (dados da criança, foto para carteirinha, Bloco/Apto, tamanho da camisa, responsável, saúde com alertas destacados, acompanhantes autorizados, autorização de fotos/vídeos e contato de emergência).
-- **Lista de Frequência e Controle Pedagógico**: encontros mensais por turma, presença (**P / F / J**), **Cartões Verdes (★)** por atitudes positivas, exibição automática de alergias/saúde/saída e exportação em **PDF paisagem** no padrão oficial.
-- **Cronograma Pedagógico Anual**: os 12 meses pré-carregados com *Tema Gerador*, *Foco Educativo*, *Dinâmica/Regra na Quadra*, roteiro das 4 semanas, anotações dos monitores e botão para enviar o tema no **WhatsApp dos pais**.
-- **Carteirinha do Atleta**: renderizada sobre a arte oficial (*Atleta da Cooperação e do Respeito*) com foto, nome, idade, Bloco/Apto, marcação automática de turma e 5 estrelas (automáticas via Cartões Verdes ou ajuste manual), pronta para imprimir/salvar em PDF.
-- **Armazenamento Offline + Backup JSON**: SQLite local no Android e Windows, armazenamento local na Web, com exportação e importação de backup `.json`.
+- **Sincronização em Tempo Real (Equipe de Monitores)**: vários celulares/PCs compartilham os mesmos alunos, chamadas, QR Codes e cronograma em tempo real via Supabase (com cache local offline se a internet cair na quadra).
+- **Cadastro Completo + Fotos Animadas / GIF**: todos os campos da ficha oficial, alertas de saúde e imagem, 8 estilos animados (*Free Fire, GTA 6, Craque Ouro, Estrela Pop, Heroína, Princesa, Cyber Gamer*) e suporte a arquivos `.gif`.
+- **Presença Automática por QR Code**: verso da carteirinha com QR Code (digital e PDF frente + verso pronto para dobrar e plastificar) + leitor contínuo na entrada da quadra.
+- **Cronômetro Moderno de Partidas**: presets 5/10/15 min, tempo manual, acréscimo (+1 min), 1º/2º tempo e placar integrado.
+- **Lista de Frequência, Cartões Verdes (★) e Cronograma Pedagógico Anual (12 meses)** com exportação em PDF e envio no WhatsApp dos pais.
 
 ---
 
-## Build Automático no GitHub Actions
+## Como ativar a sincronização em tempo real entre vários celulares (Supabase Grátis)
 
-Todo `push` na branch `main` (ou execução manual em **Actions → Build & Artifacts (Flutter) → Run workflow**) executa automaticamente:
-1. **Analyze & Test**: `flutter analyze` e `flutter test`
-2. **Build Android (APK)**: gera `escolinha-futebol-android.apk`
-3. **Build Web**: gera `escolinha-futebol-web.zip`
-4. **Build Windows Desktop**: gera `escolinha-futebol-windows-x64.zip`
-
-Para publicar uma **Release** oficial com todos os instaladores anexados, basta criar e enviar uma tag (ex.: `git tag v1.0.0 && git push origin v1.0.0`).
+1. Crie uma conta gratuita em **https://supabase.com** e clique em **New Project** (ex.: `flor-do-ananin`).
+2. No menu esquerdo do Supabase, abra **SQL Editor**, cole todo o conteúdo do arquivo [`docs/supabase_schema.sql`](docs/supabase_schema.sql) e clique em **Run**.
+3. Crie os acessos dos monitores em **Authentication → Users → Add user → Create new user** (e-mail e senha para cada monitor, marcando *Auto Confirm User*).
+4. Copie a **Project URL** e a **anon / publishable key** em **Project Settings → API**.
+5. Você tem 2 formas de conectar os celulares:
+   - **Automático no instalador (Recomendado):** no seu repositório GitHub, vá em **Settings → Secrets and variables → Actions → New repository secret** e cadastre:
+     - `SUPABASE_URL`
+     - `SUPABASE_ANON_KEY`
+     Depois rode a pipeline novamente em **Actions → Run workflow** — o APK/Web/Windows já sairá conectado! Cada monitor só digita o e-mail e a senha dele.
+   - **Manual pelo app:** abra o app, toque na engrenagem (**Configurações**), cole a URL + Anon Key e faça login.

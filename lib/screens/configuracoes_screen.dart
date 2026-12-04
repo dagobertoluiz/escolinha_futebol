@@ -8,8 +8,87 @@ import '../providers/escolinha_provider.dart';
 import '../services/file_saver.dart';
 import '../theme/app_theme.dart';
 
-class ConfiguracoesScreen extends StatelessWidget {
+class ConfiguracoesScreen extends StatefulWidget {
   const ConfiguracoesScreen({super.key});
+
+  @override
+  State<ConfiguracoesScreen> createState() => _ConfiguracoesScreenState();
+}
+
+class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
+  final _urlCtrl = TextEditingController();
+  final _keyCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _senhaCtrl = TextEditingController();
+  bool _ocupadoNuvem = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final provider = context.read<EscolinhaProvider>();
+    _urlCtrl.text = provider.urlSupabase;
+    _keyCtrl.text = provider.anonKeySupabase;
+  }
+
+  @override
+  void dispose() {
+    _urlCtrl.dispose();
+    _keyCtrl.dispose();
+    _emailCtrl.dispose();
+    _senhaCtrl.dispose();
+    super.dispose();
+  }
+
+  String _formatarHora(DateTime d) {
+    final h = d.hour.toString().padLeft(2, '0');
+    final m = d.minute.toString().padLeft(2, '0');
+    final s = d.second.toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
+
+  Future<void> _conectarNuvem() async {
+    final provider = context.read<EscolinhaProvider>();
+    setState(() => _ocupadoNuvem = true);
+    try {
+      if (!provider.nuvemConfiguradaPorBuild) {
+        if (_urlCtrl.text.trim().isEmpty || _keyCtrl.text.trim().isEmpty) {
+          throw Exception('Informe a URL e a Anon Key do projeto Supabase.');
+        }
+        await provider.salvarConfiguracaoNuvem(
+          url: _urlCtrl.text.trim(),
+          anonKey: _keyCtrl.text.trim(),
+        );
+      }
+
+      if (_emailCtrl.text.trim().isEmpty || _senhaCtrl.text.isEmpty) {
+        throw Exception('Informe o e-mail e a senha do monitor.');
+      }
+
+      await provider.entrarNaNuvem(
+        email: _emailCtrl.text.trim(),
+        senha: _senhaCtrl.text,
+      );
+
+      if (mounted) {
+        _senhaCtrl.clear();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Conectado! Sincronização em tempo real ativada com a equipe.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao conectar na nuvem: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _ocupadoNuvem = false);
+    }
+  }
 
   Future<void> _exportarArquivoJson(BuildContext context) async {
     final provider = context.read<EscolinhaProvider>();
@@ -61,7 +140,7 @@ class ConfiguracoesScreen extends StatelessWidget {
         builder: (ctx) => AlertDialog(
           title: const Text('Restaurar backup?'),
           content: const Text(
-            'Os dados atuais neste aparelho serão substituídos pelos dados do arquivo de backup.',
+            'Os dados atuais serão substituídos pelos dados do arquivo de backup.',
           ),
           actions: [
             TextButton(
@@ -110,13 +189,203 @@ class ConfiguracoesScreen extends StatelessWidget {
     final provider = context.watch<EscolinhaProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Backup e Configurações')),
+      appBar: AppBar(title: const Text('Nuvem, Backup e Configurações')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // SINCRONIZAÇÃO EM NUVEM (EQUIPE DE MONITORES - SUPABASE)
+              Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(
+                    color: provider.nuvemConectada
+                        ? AppTheme.verdePrincipal
+                        : Colors.grey.shade300,
+                    width: provider.nuvemConectada ? 1.8 : 1,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            provider.nuvemConectada
+                                ? Icons.cloud_done
+                                : Icons.cloud_off_outlined,
+                            color: provider.nuvemConectada
+                                ? AppTheme.verdePrincipal
+                                : AppTheme.azulMarinho,
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Sincronização em Tempo Real (Equipe)',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.verdeEscuro,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: provider.nuvemConectada
+                                  ? AppTheme.verdeClaro
+                                  : Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              provider.nuvemConectada ? 'ONLINE' : 'OFFLINE',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: provider.nuvemConectada
+                                    ? AppTheme.verdeEscuro
+                                    : Colors.grey.shade700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (provider.nuvemConectada) ...[
+                        Text(
+                          'Monitor logado: ${provider.emailMonitor ?? "-"}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        if (provider.ultimaSincronizacao != null)
+                          Text(
+                            'Última sincronização: ${_formatarHora(provider.ultimaSincronizacao!)}',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        if (provider.ultimoErroNuvem != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            provider.ultimoErroNuvem!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.vermelhoAlerta,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: provider.sincronizando
+                                  ? null
+                                  : () => provider.sincronizarComNuvem(),
+                              icon: const Icon(Icons.sync),
+                              label: Text(
+                                provider.sincronizando
+                                    ? 'Sincronizando...'
+                                    : 'Sincronizar Agora',
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: provider.sincronizando
+                                  ? null
+                                  : () => provider.sincronizarComNuvem(
+                                        forcarEnvioLocais: true,
+                                      ),
+                              icon: const Icon(Icons.cloud_upload_outlined),
+                              label: const Text('Enviar Dados Locais'),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => provider.sairDaNuvem(),
+                              icon: const Icon(
+                                Icons.logout,
+                                color: AppTheme.vermelhoAlerta,
+                              ),
+                              label: const Text(
+                                'Sair',
+                                style: TextStyle(
+                                  color: AppTheme.vermelhoAlerta,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ] else ...[
+                        const Text(
+                          'Conecte todos os celulares e computadores da escolinha ao mesmo banco gratuito no Supabase para compartilhar alunos, chamadas e QR Codes em tempo real.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(height: 12),
+                        if (!provider.nuvemConfiguradaPorBuild) ...[
+                          TextField(
+                            controller: _urlCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Supabase Project URL',
+                              hintText: 'https://xxxx.supabase.co',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _keyCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Supabase Anon Key',
+                              hintText: 'eyJhbGciOi...',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _emailCtrl,
+                                keyboardType: TextInputType.emailAddress,
+                                decoration: const InputDecoration(
+                                  labelText: 'E-mail do Monitor',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: _senhaCtrl,
+                                obscureText: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Senha',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(
+                          onPressed: _ocupadoNuvem ? null : _conectarNuvem,
+                          icon: const Icon(Icons.cloud_sync),
+                          label: Text(
+                            _ocupadoNuvem
+                                ? 'Conectando...'
+                                : 'Entrar e Ativar Sincronização',
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // BACKUP JSON LOCAL
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -125,11 +394,13 @@ class ConfiguracoesScreen extends StatelessWidget {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.backup_outlined,
-                              color: AppTheme.verdeEscuro),
+                          Icon(
+                            Icons.backup_outlined,
+                            color: AppTheme.verdeEscuro,
+                          ),
                           SizedBox(width: 8),
                           Text(
-                            'Backup e Transferência de Dados',
+                            'Backup Manual (.json)',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -140,8 +411,7 @@ class ConfiguracoesScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Os dados ficam salvos offline neste aparelho (SQLite no Android/Windows e armazenamento local na Web). '
-                        'Use o backup JSON para guardar uma cópia de segurança ou transferir tudo entre celular e computador.',
+                        'Mesmo com nuvem ativa, você pode guardar uma cópia de segurança em arquivo .json a qualquer momento.',
                       ),
                       const SizedBox(height: 14),
                       Wrap(
@@ -170,6 +440,8 @@ class ConfiguracoesScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
+
+              // DADOS DE TESTE
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -178,8 +450,10 @@ class ConfiguracoesScreen extends StatelessWidget {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.science_outlined,
-                              color: AppTheme.azulMarinho),
+                          Icon(
+                            Icons.science_outlined,
+                            color: AppTheme.azulMarinho,
+                          ),
                           SizedBox(width: 8),
                           Text(
                             'Dados de Teste / Demonstração',
@@ -193,7 +467,7 @@ class ConfiguracoesScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Adiciona 3 alunos fictícios (Sub-7, Sub-11 e Sub-14) com alertas de saúde/foto e 1 encontro de chamada para testar todas as telas e PDFs.',
+                        'Adiciona 3 alunos fictícios (Sub-7, Sub-11 e Sub-14) com alertas de saúde/foto e 1 encontro de chamada para testar todas as telas, QR Code e PDFs.',
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
@@ -217,6 +491,8 @@ class ConfiguracoesScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
+
+              // SOBRE
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -234,12 +510,12 @@ class ConfiguracoesScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       const Text(
                         'Projeto Futebol Educativo — Condomínio Flor do Ananin\n'
-                        'Versão 1.0.0\n\n'
+                        'Versão 1.1.0\n\n'
                         '• Turmas: Sub-7, Sub-11 e Sub-14\n'
-                        '• Fichas completas com alertas de saúde e autorização de imagem\n'
-                        '• Lista de frequência, Cartões Verdes (★) e PDFs oficiais\n'
-                        '• Cronograma Pedagógico Anual (12 meses) integrado ao WhatsApp\n'
-                        '• Carteirinha oficial do Atleta da Cooperação e do Respeito',
+                        '• Sincronização em tempo real entre vários celulares (Supabase)\n'
+                        '• Presença automática por QR Code na carteirinha (Frente + Verso)\n'
+                        '• Cronômetro moderno de partidas com placar\n'
+                        '• Fotos com estilos animados (Free Fire, GTA 6, temas de meninas) e upload de GIF',
                       ),
                       const SizedBox(height: 10),
                       Text(

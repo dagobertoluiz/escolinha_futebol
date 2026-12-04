@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
@@ -7,6 +8,7 @@ import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
 import '../models/turma.dart';
+import '../services/cloud_sync_service.dart';
 import '../services/qr_presenca_service.dart';
 
 class ResultadoQrPresenca {
@@ -27,11 +29,34 @@ class ResultadoQrPresenca {
 
 class EscolinhaProvider extends ChangeNotifier {
   final AppRepository _repository;
+  final CloudSyncService _cloud;
 
-  EscolinhaProvider(this._repository);
+  EscolinhaProvider(this._repository, this._cloud);
 
   bool _carregando = true;
   bool get carregando => _carregando;
+
+  bool _sincronizando = false;
+  bool get sincronizando => _sincronizando;
+
+  String? _ultimoErroNuvem;
+  String? get ultimoErroNuvem => _ultimoErroNuvem;
+
+  DateTime? _ultimaSincronizacao;
+  DateTime? get ultimaSincronizacao => _ultimaSincronizacao;
+
+  bool _ignorarTelaLogin = false;
+  bool get exigirLogin =>
+      _cloud.configurado && !_cloud.autenticado && !_ignorarTelaLogin;
+
+  bool get nuvemConfigurada => _cloud.configurado;
+  bool get nuvemConfiguradaPorBuild => _cloud.configuradoPorBuild;
+  bool get nuvemConectada => _cloud.autenticado;
+  String? get emailMonitor => _cloud.emailMonitor;
+  String get urlSupabase => _cloud.urlAtiva;
+  String get anonKeySupabase => _cloud.anonKeyAtiva;
+
+  Timer? _debounceRealtime;
 
   List<Aluno> _alunos = [];
   List<Encontro> _encontros = [];
@@ -47,17 +72,147 @@ class EscolinhaProvider extends ChangeNotifier {
   List<RegistroFrequencia> get frequencias => List.unmodifiable(_frequencias);
   List<CronogramaMes> get cronograma => List.unmodifiable(_cronograma);
 
+  @override
+  void dispose() {
+    _debounceRealtime?.cancel();
+    _cloud.pararRealtime();
+    super.dispose();
+  }
+
   Future<void> carregarTudo() async {
     _carregando = true;
     notifyListeners();
     try {
       await _repository.init();
-      _alunos = await _repository.listarAlunos();
-      _encontros = await _repository.listarEncontros();
-      _frequencias = await _repository.listarFrequencias();
-      _cronograma = await _repository.listarCronograma();
+      await _cloud.inicializar();
+      await _recarregarLocal();
+
+      if (_cloud.autenticado) {
+        await sincronizarComNuvem(enviarLocaisSeNuvemVazia: true);
+        _iniciarEscutaRealtime();
+      }
     } finally {
       _carregando = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _recarregarLocal() async {
+    _alunos = await _repository.listarAlunos();
+    _encontros = await _repository.listarEncontros();
+    _frequencias = await _repository.listarFrequencias();
+    _cronograma = await _repository.listarCronograma();
+  }
+
+  void continuarOfflineSemLogin() {
+    _ignorarTelaLogin = true;
+    notifyListeners();
+  }
+
+  Future<void> salvarConfiguracaoNuvem({
+    required String url,
+    required String anonKey,
+  }) async {
+    await _cloud.salvarConfiguracaoManual(url: url, anonKey: anonKey);
+    _ignorarTelaLogin = false;
+    notifyListeners();
+  }
+
+  Future<void> entrarNaNuvem({
+    required String email,
+    required String senha,
+  }) async {
+    await _cloud.entrar(email: email, senha: senha);
+    _ignorarTelaLogin = false;
+    await sincronizarComNuvem(enviarLocaisSeNuvemVazia: true);
+    _iniciarEscutaRealtime();
+    notifyListeners();
+  }
+
+  Future<void> sairDaNuvem() async {
+    await _cloud.sair();
+    _ultimoErroNuvem = null;
+    notifyListeners();
+  }
+
+  void _iniciarEscutaRealtime() {
+    _cloud.iniciarRealtime(() {
+      _debounceRealtime?.cancel();
+      _debounceRealtime = Timer(const Duration(milliseconds: 450), () {
+        sincronizarComNuvem(silencioso: true);
+      });
+    });
+  }
+
+  Future<void> sincronizarComNuvem({
+    bool enviarLocaisSeNuvemVazia = false,
+    bool forcarEnvioLocais = false,
+    bool silencioso = false,
+  }) async {
+    if (!_cloud.autenticado || _sincronizando) return;
+    _sincronizando = true;
+    if (!silencioso) notifyListeners();
+
+    try {
+      if (forcarEnvioLocais) {
+        await _cloud.enviarTudoParaNuvem(
+          alunos: _alunos,
+          encontros: _encontros,
+          frequencias: _frequencias,
+          cronograma: _cronograma,
+        );
+      }
+
+      final dadosNuvem = await _cloud.baixarTudoDaNuvem();
+      if (dadosNuvem != null) {
+        final alunosNuvem = dadosNuvem['alunos'] as List<dynamic>? ?? [];
+        final encontrosNuvem = dadosNuvem['encontros'] as List<dynamic>? ?? [];
+        final cronNuvem = dadosNuvem['cronograma'] as List<dynamic>? ?? [];
+
+        final nuvemVazia = alunosNuvem.isEmpty && encontrosNuvem.isEmpty;
+        if (nuvemVazia &&
+            enviarLocaisSeNuvemVazia &&
+            (_alunos.isNotEmpty || _encontros.isNotEmpty)) {
+          // Primeira sincronização: envia os dados que já estavam no aparelho
+          await _cloud.enviarTudoParaNuvem(
+            alunos: _alunos,
+            encontros: _encontros,
+            frequencias: _frequencias,
+            cronograma: _cronograma,
+          );
+        } else {
+          // Se o cronograma na nuvem ainda está vazio, inicializa com os 12 meses
+          if (cronNuvem.isEmpty) {
+            await _cloud.enviarTudoParaNuvem(
+              alunos: const [],
+              encontros: const [],
+              frequencias: const [],
+              cronograma: _cronograma,
+            );
+          }
+          await _repository.importarBackup(dadosNuvem);
+          await _recarregarLocal();
+        }
+      }
+
+      _ultimaSincronizacao = DateTime.now();
+      _ultimoErroNuvem = null;
+    } catch (e) {
+      _ultimoErroNuvem = e.toString();
+    } finally {
+      _sincronizando = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _executarNaNuvem(Future<void> Function() acao) async {
+    if (!_cloud.autenticado) return;
+    try {
+      await acao();
+      _ultimaSincronizacao = DateTime.now();
+      _ultimoErroNuvem = null;
+    } catch (e) {
+      _ultimoErroNuvem = 'Sem conexão com a nuvem (salvo localmente): $e';
       notifyListeners();
     }
   }
@@ -91,6 +246,7 @@ class EscolinhaProvider extends ChangeNotifier {
           ),
     );
     notifyListeners();
+    await _executarNaNuvem(() => _cloud.upsertAluno(aluno));
   }
 
   Future<void> excluirAluno(String alunoId) async {
@@ -98,6 +254,7 @@ class EscolinhaProvider extends ChangeNotifier {
     _alunos.removeWhere((a) => a.id == alunoId);
     _frequencias.removeWhere((f) => f.alunoId == alunoId);
     notifyListeners();
+    await _executarNaNuvem(() => _cloud.deleteAluno(alunoId));
   }
 
   // --- Encontros e Frequência ---
@@ -126,6 +283,7 @@ class EscolinhaProvider extends ChangeNotifier {
     }
     _encontros.sort((a, b) => b.data.compareTo(a.data));
     notifyListeners();
+    await _executarNaNuvem(() => _cloud.upsertEncontro(encontro));
     return encontro;
   }
 
@@ -134,6 +292,7 @@ class EscolinhaProvider extends ChangeNotifier {
     _encontros.removeWhere((e) => e.id == encontroId);
     _frequencias.removeWhere((f) => f.encontroId == encontroId);
     notifyListeners();
+    await _executarNaNuvem(() => _cloud.deleteEncontro(encontroId));
   }
 
   RegistroFrequencia? obterFrequencia(String encontroId, String alunoId) {
@@ -168,6 +327,7 @@ class EscolinhaProvider extends ChangeNotifier {
       _frequencias.add(novo);
     }
     notifyListeners();
+    await _executarNaNuvem(() => _cloud.upsertFrequencia(novo));
   }
 
   Future<void> alterarCartoesVerdes({
@@ -227,7 +387,6 @@ class EscolinhaProvider extends ChangeNotifier {
   }
 
   /// Registra presença automaticamente a partir do QR Code da carteirinha.
-  /// Se não houver encontro ativo para a turma da criança, cria/usa o encontro de hoje.
   Future<ResultadoQrPresenca> registrarPresencaViaQr(
     String codigoLido, {
     Encontro? encontroPreferencial,
@@ -323,6 +482,7 @@ class EscolinhaProvider extends ChangeNotifier {
     }
     _cronograma.sort((a, b) => a.mes.compareTo(b.mes));
     notifyListeners();
+    await _executarNaNuvem(() => _cloud.upsertCronogramaMes(item));
   }
 
   // --- Backup / Restauração ---
@@ -335,7 +495,11 @@ class EscolinhaProvider extends ChangeNotifier {
   Future<void> importarBackupJson(String jsonStr) async {
     final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
     await _repository.importarBackup(decoded);
-    await carregarTudo();
+    await _recarregarLocal();
+    notifyListeners();
+    if (_cloud.autenticado) {
+      await sincronizarComNuvem(forcarEnvioLocais: true);
+    }
   }
 
   // --- Dados de exemplo (para testar rapidamente) ---
