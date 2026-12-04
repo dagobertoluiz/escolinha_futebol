@@ -54,6 +54,21 @@ class _AlunosListScreenState extends State<AlunosListScreen> {
       appBar: AppBar(
         title: const Text('Crianças / Atletas'),
         actions: [
+          if (provider.nuvemConectada)
+            IconButton(
+              tooltip: 'Sincronizar lista com a nuvem',
+              icon: provider.sincronizando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppTheme.amarelo,
+                      ),
+                    )
+                  : const Icon(Icons.sync),
+              onPressed: () => provider.sincronizarComNuvem(),
+            ),
           IconButton(
             tooltip: _somenteComAlerta
                 ? 'Mostrar todos'
@@ -102,52 +117,99 @@ class _AlunosListScreenState extends State<AlunosListScreen> {
               ],
             ),
           ),
-          Expanded(
-            child: filtrados.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.sports_soccer,
-                            size: 56,
-                            color: Colors.grey.shade400,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            todos.isEmpty
-                                ? 'Nenhuma criança cadastrada ainda.\nToque em "Nova Criança" para preencher a primeira ficha!'
-                                : 'Nenhuma criança encontrada com esses filtros.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade700),
-                          ),
-                        ],
+          if (provider.ultimoErroNuvem != null)
+            Container(
+              width: double.infinity,
+              color: const Color(0xFFFFF3E0),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.cloud_off,
+                    size: 18,
+                    color: AppTheme.laranjaAlerta,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      provider.ultimoErroNuvem!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.laranjaAlerta,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                    itemCount: filtrados.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final aluno = filtrados[index];
-                      final cartoes = provider.totalCartoesVerdesAluno(aluno.id);
-                      return _AlunoCard(
-                        aluno: aluno,
-                        cartoesVerdes: cartoes,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  AlunoDetailScreen(alunoId: aluno.id),
-                            ),
-                          );
-                        },
-                      );
-                    },
                   ),
+                  TextButton(
+                    onPressed: () => provider.sincronizarComNuvem(),
+                    child: const Text('Tentar'),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => provider.sincronizarComNuvem(),
+              child: filtrados.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.45,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.sports_soccer,
+                                    size: 56,
+                                    color: Colors.grey.shade400,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    todos.isEmpty
+                                        ? 'Nenhuma criança cadastrada ainda.\nToque em "Nova Criança" ou puxe para baixo para sincronizar!'
+                                        : 'Nenhuma criança encontrada com esses filtros.',
+                                    textAlign: TextAlign.center,
+                                    style:
+                                        TextStyle(color: Colors.grey.shade700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                      itemCount: filtrados.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final aluno = filtrados[index];
+                        final cartoes =
+                            provider.totalCartoesVerdesAluno(aluno.id);
+                        return _AlunoCard(
+                          aluno: aluno,
+                          cartoesVerdes: cartoes,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    AlunoDetailScreen(alunoId: aluno.id),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
           ),
         ],
       ),

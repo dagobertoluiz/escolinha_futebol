@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
 import 'alunos_list_screen.dart';
 import 'configuracoes_screen.dart';
@@ -15,8 +17,27 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _abaAtual = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<EscolinhaProvider>().sincronizarComNuvem(silencioso: true);
+    }
+  }
 
   void _irParaAba(int index) {
     setState(() => _abaAtual = index);

@@ -39,6 +39,9 @@ class EscolinhaProvider extends ChangeNotifier {
   bool _sincronizando = false;
   bool get sincronizando => _sincronizando;
 
+  bool _temPendenciaLocal = false;
+  bool get temPendenciaLocal => _temPendenciaLocal;
+
   String? _ultimoErroNuvem;
   String? get ultimoErroNuvem => _ultimoErroNuvem;
 
@@ -57,6 +60,7 @@ class EscolinhaProvider extends ChangeNotifier {
   String get anonKeySupabase => _cloud.anonKeyAtiva;
 
   Timer? _debounceRealtime;
+  Timer? _timerAutoSync;
 
   List<Aluno> _alunos = [];
   List<Encontro> _encontros = [];
@@ -75,6 +79,7 @@ class EscolinhaProvider extends ChangeNotifier {
   @override
   void dispose() {
     _debounceRealtime?.cancel();
+    _timerAutoSync?.cancel();
     _cloud.pararRealtime();
     super.dispose();
   }
@@ -130,8 +135,11 @@ class EscolinhaProvider extends ChangeNotifier {
   }
 
   Future<void> sairDaNuvem() async {
+    _timerAutoSync?.cancel();
+    _timerAutoSync = null;
     await _cloud.sair();
     _ultimoErroNuvem = null;
+    _temPendenciaLocal = false;
     notifyListeners();
   }
 
@@ -141,6 +149,14 @@ class EscolinhaProvider extends ChangeNotifier {
       _debounceRealtime = Timer(const Duration(milliseconds: 450), () {
         sincronizarComNuvem(silencioso: true);
       });
+    });
+
+    // Backup periódico a cada 20s caso o WebSocket caia em segundo plano no celular
+    _timerAutoSync?.cancel();
+    _timerAutoSync = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (_cloud.autenticado && !_sincronizando) {
+        sincronizarComNuvem(silencioso: true);
+      }
     });
   }
 
@@ -154,13 +170,14 @@ class EscolinhaProvider extends ChangeNotifier {
     if (!silencioso) notifyListeners();
 
     try {
-      if (forcarEnvioLocais) {
+      if (forcarEnvioLocais || _temPendenciaLocal) {
         await _cloud.enviarTudoParaNuvem(
           alunos: _alunos,
           encontros: _encontros,
           frequencias: _frequencias,
           cronograma: _cronograma,
         );
+        _temPendenciaLocal = false;
       }
 
       final dadosNuvem = await _cloud.baixarTudoDaNuvem();
@@ -198,7 +215,7 @@ class EscolinhaProvider extends ChangeNotifier {
       _ultimaSincronizacao = DateTime.now();
       _ultimoErroNuvem = null;
     } catch (e) {
-      _ultimoErroNuvem = e.toString();
+      _ultimoErroNuvem = 'Erro ao sincronizar com a nuvem: $e';
     } finally {
       _sincronizando = false;
       notifyListeners();
@@ -211,8 +228,11 @@ class EscolinhaProvider extends ChangeNotifier {
       await acao();
       _ultimaSincronizacao = DateTime.now();
       _ultimoErroNuvem = null;
+      notifyListeners();
     } catch (e) {
-      _ultimoErroNuvem = 'Sem conexão com a nuvem (salvo localmente): $e';
+      _temPendenciaLocal = true;
+      _ultimoErroNuvem =
+          'Salvo neste aparelho, mas falhou ao enviar para a nuvem: $e';
       notifyListeners();
     }
   }

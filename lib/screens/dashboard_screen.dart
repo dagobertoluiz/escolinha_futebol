@@ -74,6 +74,44 @@ class DashboardScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // Aviso visível caso haja erro de sincronização com a nuvem
+              if (provider.ultimoErroNuvem != null) ...[
+                Card(
+                  color: const Color(0xFFFFF3E0),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: AppTheme.laranjaAlerta),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.cloud_off,
+                          color: AppTheme.laranjaAlerta,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            provider.ultimoErroNuvem!,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.laranjaAlerta,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => provider.sincronizarComNuvem(),
+                          child: const Text('Sincronizar'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
               // Card do Tema Pedagógico do Mês Atual
               Container(
                 padding: const EdgeInsets.all(18),
