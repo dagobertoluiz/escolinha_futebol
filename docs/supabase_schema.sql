@@ -85,8 +85,14 @@ CREATE TABLE IF NOT EXISTS public.cronograma (
 );
 
 -- ============================================================================
--- SEGURANÇA (Row Level Security — somente monitores logados acessam os dados)
+-- SEGURANÇA (Permissões GRANT + Row Level Security — somente monitores logados)
 -- ============================================================================
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.alunos TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.encontros TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.frequencias TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.cronograma TO authenticated;
+
 ALTER TABLE public.alunos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.encontros ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.frequencias ENABLE ROW LEVEL SECURITY;

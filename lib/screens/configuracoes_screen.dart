@@ -289,7 +289,17 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
                             ElevatedButton.icon(
                               onPressed: provider.sincronizando
                                   ? null
-                                  : () => provider.sincronizarComNuvem(),
+                                  : () async {
+                                      await provider.sincronizarComNuvem();
+                                      if (context.mounted) {
+                                        final msg = provider.ultimoErroNuvem ??
+                                            'Sincronizado! ${provider.alunos.length} aluno(s) e ${provider.encontros.length} encontro(s).';
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(content: Text(msg)),
+                                        );
+                                      }
+                                    },
                               icon: const Icon(Icons.sync),
                               label: Text(
                                 provider.sincronizando
@@ -300,9 +310,19 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
                             OutlinedButton.icon(
                               onPressed: provider.sincronizando
                                   ? null
-                                  : () => provider.sincronizarComNuvem(
+                                  : () async {
+                                      await provider.sincronizarComNuvem(
                                         forcarEnvioLocais: true,
-                                      ),
+                                      );
+                                      if (context.mounted) {
+                                        final msg = provider.ultimoErroNuvem ??
+                                            'Dados enviados! ${provider.alunos.length} aluno(s) sincronizados na nuvem.';
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(content: Text(msg)),
+                                        );
+                                      }
+                                    },
                               icon: const Icon(Icons.cloud_upload_outlined),
                               label: const Text('Enviar Dados Locais'),
                             ),

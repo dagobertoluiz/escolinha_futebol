@@ -62,6 +62,11 @@ class EscolinhaProvider extends ChangeNotifier {
   Timer? _debounceRealtime;
   Timer? _timerAutoSync;
 
+  // IDs que já existiam na nuvem na última sincronização (evita apagar cadastros locais ainda não enviados)
+  Set<String> _alunosConhecidosNuvem = {};
+  Set<String> _encontrosConhecidosNuvem = {};
+  Set<String> _frequenciasConhecidasNuvem = {};
+
   List<Aluno> _alunos = [];
   List<Encontro> _encontros = [];
   List<RegistroFrequencia> _frequencias = [];
@@ -182,34 +187,74 @@ class EscolinhaProvider extends ChangeNotifier {
 
       final dadosNuvem = await _cloud.baixarTudoDaNuvem();
       if (dadosNuvem != null) {
-        final alunosNuvem = dadosNuvem['alunos'] as List<dynamic>? ?? [];
-        final encontrosNuvem = dadosNuvem['encontros'] as List<dynamic>? ?? [];
+        var alunosNuvem = dadosNuvem['alunos'] as List<dynamic>? ?? [];
+        var encontrosNuvem = dadosNuvem['encontros'] as List<dynamic>? ?? [];
+        var freqsNuvem = dadosNuvem['frequencias'] as List<dynamic>? ?? [];
         final cronNuvem = dadosNuvem['cronograma'] as List<dynamic>? ?? [];
 
-        final nuvemVazia = alunosNuvem.isEmpty && encontrosNuvem.isEmpty;
-        if (nuvemVazia &&
-            enviarLocaisSeNuvemVazia &&
-            (_alunos.isNotEmpty || _encontros.isNotEmpty)) {
-          // Primeira sincronização: envia os dados que já estavam no aparelho
+        final idsAlunosNuvem =
+            alunosNuvem.map((e) => (e as Map)['id'] as String).toSet();
+        final idsEncontrosNuvem =
+            encontrosNuvem.map((e) => (e as Map)['id'] as String).toSet();
+        final idsFreqsNuvem =
+            freqsNuvem.map((e) => (e as Map)['id'] as String).toSet();
+
+        // Detecta registros locais novos que nunca estiveram na nuvem para NÃO perdê-los
+        final alunosParaSubir = _alunos
+            .where(
+              (a) =>
+                  !idsAlunosNuvem.contains(a.id) &&
+                  !_alunosConhecidosNuvem.contains(a.id),
+            )
+            .toList();
+        final encontrosParaSubir = _encontros
+            .where(
+              (e) =>
+                  !idsEncontrosNuvem.contains(e.id) &&
+                  !_encontrosConhecidosNuvem.contains(e.id),
+            )
+            .toList();
+        final freqsParaSubir = _frequencias
+            .where(
+              (f) =>
+                  !idsFreqsNuvem.contains(f.id) &&
+                  !_frequenciasConhecidasNuvem.contains(f.id),
+            )
+            .toList();
+
+        final precisaSubirCron = cronNuvem.isEmpty && _cronograma.isNotEmpty;
+
+        if (alunosParaSubir.isNotEmpty ||
+            encontrosParaSubir.isNotEmpty ||
+            freqsParaSubir.isNotEmpty ||
+            precisaSubirCron) {
           await _cloud.enviarTudoParaNuvem(
-            alunos: _alunos,
-            encontros: _encontros,
-            frequencias: _frequencias,
-            cronograma: _cronograma,
+            alunos: alunosParaSubir,
+            encontros: encontrosParaSubir,
+            frequencias: freqsParaSubir,
+            cronograma: precisaSubirCron ? _cronograma : const [],
           );
-        } else {
-          // Se o cronograma na nuvem ainda está vazio, inicializa com os 12 meses
-          if (cronNuvem.isEmpty) {
-            await _cloud.enviarTudoParaNuvem(
-              alunos: const [],
-              encontros: const [],
-              frequencias: const [],
-              cronograma: _cronograma,
-            );
+          // Recarrega o estado completo já unificado na nuvem
+          final dadosAtualizados = await _cloud.baixarTudoDaNuvem();
+          if (dadosAtualizados != null) {
+            alunosNuvem = dadosAtualizados['alunos'] as List<dynamic>? ?? [];
+            encontrosNuvem =
+                dadosAtualizados['encontros'] as List<dynamic>? ?? [];
+            freqsNuvem =
+                dadosAtualizados['frequencias'] as List<dynamic>? ?? [];
+            await _repository.importarBackup(dadosAtualizados);
           }
+        } else {
           await _repository.importarBackup(dadosNuvem);
-          await _recarregarLocal();
         }
+
+        await _recarregarLocal();
+        _alunosConhecidosNuvem =
+            alunosNuvem.map((e) => (e as Map)['id'] as String).toSet();
+        _encontrosConhecidosNuvem =
+            encontrosNuvem.map((e) => (e as Map)['id'] as String).toSet();
+        _frequenciasConhecidasNuvem =
+            freqsNuvem.map((e) => (e as Map)['id'] as String).toSet();
       }
 
       _ultimaSincronizacao = DateTime.now();
@@ -266,13 +311,17 @@ class EscolinhaProvider extends ChangeNotifier {
           ),
     );
     notifyListeners();
-    await _executarNaNuvem(() => _cloud.upsertAluno(aluno));
+    await _executarNaNuvem(() async {
+      await _cloud.upsertAluno(aluno);
+      _alunosConhecidosNuvem.add(aluno.id);
+    });
   }
 
   Future<void> excluirAluno(String alunoId) async {
     await _repository.excluirAluno(alunoId);
     _alunos.removeWhere((a) => a.id == alunoId);
     _frequencias.removeWhere((f) => f.alunoId == alunoId);
+    _alunosConhecidosNuvem.remove(alunoId);
     notifyListeners();
     await _executarNaNuvem(() => _cloud.deleteAluno(alunoId));
   }
@@ -303,7 +352,10 @@ class EscolinhaProvider extends ChangeNotifier {
     }
     _encontros.sort((a, b) => b.data.compareTo(a.data));
     notifyListeners();
-    await _executarNaNuvem(() => _cloud.upsertEncontro(encontro));
+    await _executarNaNuvem(() async {
+      await _cloud.upsertEncontro(encontro);
+      _encontrosConhecidosNuvem.add(encontro.id);
+    });
     return encontro;
   }
 
@@ -311,6 +363,7 @@ class EscolinhaProvider extends ChangeNotifier {
     await _repository.excluirEncontro(encontroId);
     _encontros.removeWhere((e) => e.id == encontroId);
     _frequencias.removeWhere((f) => f.encontroId == encontroId);
+    _encontrosConhecidosNuvem.remove(encontroId);
     notifyListeners();
     await _executarNaNuvem(() => _cloud.deleteEncontro(encontroId));
   }
@@ -347,7 +400,10 @@ class EscolinhaProvider extends ChangeNotifier {
       _frequencias.add(novo);
     }
     notifyListeners();
-    await _executarNaNuvem(() => _cloud.upsertFrequencia(novo));
+    await _executarNaNuvem(() async {
+      await _cloud.upsertFrequencia(novo);
+      _frequenciasConhecidasNuvem.add(novo.id);
+    });
   }
 
   Future<void> alterarCartoesVerdes({
