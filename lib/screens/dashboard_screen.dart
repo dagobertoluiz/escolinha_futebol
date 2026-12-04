@@ -380,13 +380,12 @@ class _ResponsiveRow extends StatelessWidget {
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({required this.child, this.padding = 20});
+  const _Panel({required this.child});
   final Widget child;
-  final double padding;
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.all(padding),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
