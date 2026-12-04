@@ -79,13 +79,34 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
-                        'Futebol Educativo',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.verdeEscuro,
-                        ),
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.sports_soccer,
+                            size: 20,
+                            color: AppTheme.verdePrincipal,
+                          ),
+                          SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'FUTEBOL DA CRIANÇADA',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                color: AppTheme.verdeEscuro,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 6),
+                          Icon(
+                            Icons.sports_soccer,
+                            size: 20,
+                            color: AppTheme.verdePrincipal,
+                          ),
+                        ],
                       ),
                       const Text(
                         'Condomínio Flor do Ananin • Acesso dos Monitores',

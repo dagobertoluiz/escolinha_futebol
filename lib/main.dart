@@ -33,7 +33,7 @@ class EscolinhaFutebolApp extends StatelessWidget {
         context.select<EscolinhaProvider, bool>((p) => p.exigirLogin);
 
     return MaterialApp(
-      title: 'Futebol Educativo — Flor do Ananin',
+      title: 'Futebol da Criançada — Flor do Ananin',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       locale: const Locale('pt', 'BR'),

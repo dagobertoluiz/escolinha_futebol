@@ -144,53 +144,6 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
-    Future<void> editarNomeSaudacao() async {
-      final ctrl = TextEditingController(
-        text: provider.nomeMonitorPersonalizado,
-      );
-      final salvo = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Nome na saudação'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: ctrl,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Seu nome',
-                  hintText: 'Ex.: Dagoberto, Ana, Carlos...',
-                ),
-                onSubmitted: (v) => Navigator.pop(ctx, v),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Deixe em branco para usar o nome do e-mail logado ou apenas "Bom dia / Boa tarde / Boa noite".',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, ctrl.text),
-              child: const Text('Salvar'),
-            ),
-          ],
-        ),
-      );
-      ctrl.dispose();
-      if (salvo != null) {
-        await provider.salvarNomeMonitor(salvo);
-      }
-    }
-
     return Scaffold(
       backgroundColor: AppTheme.fundo,
       body: SafeArea(
@@ -212,10 +165,9 @@ class DashboardScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _Header(
-                          nomeExibicao: provider.nomeExibicaoMonitor,
+                          compacto: w < 560,
                           conectado: provider.nuvemConectada,
                           sincronizando: provider.sincronizando,
-                          onEditarNome: editarNomeSaudacao,
                           onSincronizar: provider.nuvemConectada
                               ? () => provider.sincronizarComNuvem()
                               : abrirConfiguracoes,
@@ -481,27 +433,18 @@ class _SectionTitle extends StatelessWidget {
 // ── Cabeçalho ────────────────────────────────────────────────
 class _Header extends StatelessWidget {
   const _Header({
-    required this.nomeExibicao,
+    required this.compacto,
     required this.conectado,
     required this.sincronizando,
-    this.onEditarNome,
     this.onSincronizar,
     this.onConfig,
   });
 
-  final String nomeExibicao;
+  final bool compacto;
   final bool conectado;
   final bool sincronizando;
-  final VoidCallback? onEditarNome;
   final VoidCallback? onSincronizar;
   final VoidCallback? onConfig;
-
-  String _saudacao() {
-    final h = DateTime.now().hour;
-    final base = h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
-    if (nomeExibicao.trim().isEmpty) return base;
-    return '$base, ${nomeExibicao.trim()}';
-  }
 
   String _dataHoje() {
     const dias = [
@@ -540,67 +483,108 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: onEditarNome,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(
-                      child: Text(
-                        _saudacao(),
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1A2414),
-                        ),
+                    const Icon(
+                      Icons.sports_soccer,
+                      color: AppTheme.verdePrincipal,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 7),
+                    const Text(
+                      'FUTEBOL DA CRIANÇADA',
+                      style: TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.4,
+                        color: AppTheme.verdeEscuro,
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 7),
                     const Icon(
-                      Icons.edit_outlined,
-                      size: 16,
-                      color: AppTheme.textoSec,
+                      Icons.sports_soccer,
+                      color: AppTheme.verdePrincipal,
+                      size: 24,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
-                '${_dataHoje()} · Flor do Ananin',
+                'Flor do Ananin · ${_dataHoje()}',
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppTheme.textoSec, fontSize: 13),
               ),
             ],
           ),
         ),
-        ActionChip(
-          onPressed: onSincronizar,
-          avatar: sincronizando
-              ? const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppTheme.verdePrincipal,
-                  ),
-                )
-              : Icon(
-                  conectado ? Icons.cloud_done : Icons.cloud_off,
-                  size: 18,
-                  color: conectado ? AppTheme.verdePrincipal : Colors.orange,
-                ),
-          label: Text(
-            sincronizando
+        const SizedBox(width: 8),
+        if (compacto)
+          Tooltip(
+            message: sincronizando
                 ? 'Sincronizando...'
-                : (conectado ? 'Sincronizado' : 'Offline'),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                : (conectado ? 'Sincronizado com a nuvem' : 'Offline'),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: onSincronizar,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color:
+                      conectado ? AppTheme.verdeClaro : const Color(0xFFFFF3E0),
+                  shape: BoxShape.circle,
+                ),
+                child: sincronizando
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.verdePrincipal,
+                        ),
+                      )
+                    : Icon(
+                        conectado ? Icons.cloud_done : Icons.cloud_off,
+                        size: 20,
+                        color:
+                            conectado ? AppTheme.verdePrincipal : Colors.orange,
+                      ),
+              ),
+            ),
+          )
+        else
+          ActionChip(
+            onPressed: onSincronizar,
+            avatar: sincronizando
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppTheme.verdePrincipal,
+                    ),
+                  )
+                : Icon(
+                    conectado ? Icons.cloud_done : Icons.cloud_off,
+                    size: 18,
+                    color: conectado ? AppTheme.verdePrincipal : Colors.orange,
+                  ),
+            label: Text(
+              sincronizando
+                  ? 'Sincronizando...'
+                  : (conectado ? 'Sincronizado' : 'Offline'),
+              style:
+                  const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+            backgroundColor:
+                conectado ? AppTheme.verdeClaro : const Color(0xFFFFF3E0),
+            side: BorderSide.none,
           ),
-          backgroundColor:
-              conectado ? AppTheme.verdeClaro : const Color(0xFFFFF3E0),
-          side: BorderSide.none,
-        ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 2),
         IconButton(
           tooltip: 'Configurações e Nuvem',
           onPressed: onConfig,

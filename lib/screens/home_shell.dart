@@ -155,15 +155,15 @@ class _Sidebar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Flor do Ananin',
+                        'Futebol da Criançada',
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                          fontSize: 14.5,
                         ),
                       ),
                       Text(
-                        'Futebol Educativo',
+                        'Flor do Ananin',
                         style: TextStyle(
                           color: AppTheme.verdeBarra,
                           fontSize: 12,
