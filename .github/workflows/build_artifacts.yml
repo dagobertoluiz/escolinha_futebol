@@ -71,11 +71,8 @@ jobs:
 
       - name: Generate custom app icons
         run: |
-          if command -v convert >/dev/null 2>&1; then
-            convert assets/images/app_icon.jpg PNG32:assets/images/app_icon.png
-          else
-            python3 -c "from PIL import Image; Image.open('assets/images/app_icon.jpg').convert('RGBA').save('assets/images/app_icon.png')"
-          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+          python3 -c "from PIL import Image; Image.open('assets/images/app_icon.jpg').convert('RGBA').save('assets/images/app_icon.png')"
           dart run flutter_launcher_icons
 
       - name: Build Android release APK
@@ -119,11 +116,8 @@ jobs:
 
       - name: Generate custom app icons
         run: |
-          if command -v convert >/dev/null 2>&1; then
-            convert assets/images/app_icon.jpg PNG32:assets/images/app_icon.png
-          else
-            python3 -c "from PIL import Image; Image.open('assets/images/app_icon.jpg').convert('RGBA').save('assets/images/app_icon.png')"
-          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+          python3 -c "from PIL import Image; Image.open('assets/images/app_icon.jpg').convert('RGBA').save('assets/images/app_icon.png')"
           dart run flutter_launcher_icons
 
       - name: Build Web release
