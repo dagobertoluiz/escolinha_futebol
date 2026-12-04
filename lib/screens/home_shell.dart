@@ -136,10 +136,14 @@ class _Sidebar extends StatelessWidget {
             mainAxisAlignment:
                 compact ? MainAxisAlignment.center : MainAxisAlignment.start,
             children: [
-              const CircleAvatar(
-                radius: 20,
-                backgroundColor: AppTheme.verdePrincipal,
-                child: Icon(Icons.sports_soccer, color: AppTheme.amarelo),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  'assets/images/app_icon.jpg',
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
+                ),
               ),
               if (!compact) ...[
                 const SizedBox(width: 10),

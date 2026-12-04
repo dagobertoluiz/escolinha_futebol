@@ -133,6 +133,53 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
+    Future<void> editarNomeSaudacao() async {
+      final ctrl = TextEditingController(
+        text: provider.nomeMonitorPersonalizado,
+      );
+      final salvo = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Nome na saudação'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Seu nome',
+                  hintText: 'Ex.: Dagoberto, Ana, Carlos...',
+                ),
+                onSubmitted: (v) => Navigator.pop(ctx, v),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Deixe em branco para usar o nome do e-mail logado ou apenas "Bom dia / Boa tarde / Boa noite".',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text),
+              child: const Text('Salvar'),
+            ),
+          ],
+        ),
+      );
+      ctrl.dispose();
+      if (salvo != null) {
+        await provider.salvarNomeMonitor(salvo);
+      }
+    }
+
     return Scaffold(
       backgroundColor: AppTheme.fundo,
       body: SafeArea(
@@ -154,8 +201,10 @@ class DashboardScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _Header(
+                          nomeExibicao: provider.nomeExibicaoMonitor,
                           conectado: provider.nuvemConectada,
                           sincronizando: provider.sincronizando,
+                          onEditarNome: editarNomeSaudacao,
                           onSincronizar: provider.nuvemConectada
                               ? () => provider.sincronizarComNuvem()
                               : abrirConfiguracoes,
@@ -416,22 +465,26 @@ class _SectionTitle extends StatelessWidget {
 // ── Cabeçalho ────────────────────────────────────────────────
 class _Header extends StatelessWidget {
   const _Header({
+    required this.nomeExibicao,
     required this.conectado,
     required this.sincronizando,
+    this.onEditarNome,
     this.onSincronizar,
     this.onConfig,
   });
 
+  final String nomeExibicao;
   final bool conectado;
   final bool sincronizando;
+  final VoidCallback? onEditarNome;
   final VoidCallback? onSincronizar;
   final VoidCallback? onConfig;
 
   String _saudacao() {
     final h = DateTime.now().hour;
-    if (h < 12) return 'Bom dia, professor';
-    if (h < 18) return 'Boa tarde, professor';
-    return 'Boa noite, professor';
+    final base = h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
+    if (nomeExibicao.trim().isEmpty) return base;
+    return '$base, ${nomeExibicao.trim()}';
   }
 
   String _dataHoje() {
@@ -471,12 +524,30 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                _saudacao(),
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A2414),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: onEditarNome,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        _saudacao(),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1A2414),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(
+                      Icons.edit_outlined,
+                      size: 16,
+                      color: AppTheme.textoSec,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 2),

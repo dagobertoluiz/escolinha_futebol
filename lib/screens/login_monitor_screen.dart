@@ -69,13 +69,13 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const CircleAvatar(
-                        radius: 34,
-                        backgroundColor: AppTheme.verdeEscuro,
-                        child: Icon(
-                          Icons.sports_soccer,
-                          size: 38,
-                          color: AppTheme.amarelo,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.asset(
+                          'assets/images/app_icon.jpg',
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.cover,
                         ),
                       ),
                       const SizedBox(height: 14),

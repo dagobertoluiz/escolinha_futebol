@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/cronograma_seed.dart';
 import '../data/repository/app_repository.dart';
@@ -52,6 +53,43 @@ class EscolinhaProvider extends ChangeNotifier {
   bool get exigirLogin =>
       _cloud.configurado && !_cloud.autenticado && !_ignorarTelaLogin;
 
+  static const String _kPrefNomeMonitor = 'flor_ananin_nome_monitor_v1';
+
+  String _nomeMonitorPersonalizado = '';
+  String get nomeMonitorPersonalizado => _nomeMonitorPersonalizado;
+
+  /// Retorna o nome salvo pelo monitor, ou o primeiro nome extraído do login,
+  /// ou vazio para exibir uma saudação genérica ("Bom dia", "Boa tarde", "Boa noite").
+  String get nomeExibicaoMonitor {
+    if (_nomeMonitorPersonalizado.trim().isNotEmpty) {
+      return _nomeMonitorPersonalizado.trim();
+    }
+    final meta = _cloud.nomeMonitorMetadados;
+    if (meta != null && meta.isNotEmpty) {
+      return meta.split(' ').first;
+    }
+    final email = _cloud.emailMonitor;
+    if (email != null && email.contains('@')) {
+      final antesArroba = email.split('@').first;
+      final primeiraParte =
+          antesArroba.split(RegExp(r'[._\-+]')).firstWhere(
+                (p) => p.trim().isNotEmpty,
+                orElse: () => '',
+              );
+      if (primeiraParte.length >= 2) {
+        return '${primeiraParte[0].toUpperCase()}${primeiraParte.substring(1).toLowerCase()}';
+      }
+    }
+    return '';
+  }
+
+  Future<void> salvarNomeMonitor(String nome) async {
+    _nomeMonitorPersonalizado = nome.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kPrefNomeMonitor, _nomeMonitorPersonalizado);
+    notifyListeners();
+  }
+
   bool get nuvemConfigurada => _cloud.configurado;
   bool get nuvemConfiguradaPorBuild => _cloud.configuradoPorBuild;
   bool get nuvemConectada => _cloud.autenticado;
@@ -94,6 +132,8 @@ class EscolinhaProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _repository.init();
+      final prefs = await SharedPreferences.getInstance();
+      _nomeMonitorPersonalizado = prefs.getString(_kPrefNomeMonitor) ?? '';
       await _cloud.inicializar();
       await _recarregarLocal();
 

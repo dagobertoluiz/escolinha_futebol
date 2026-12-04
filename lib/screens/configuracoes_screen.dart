@@ -16,6 +16,7 @@ class ConfiguracoesScreen extends StatefulWidget {
 }
 
 class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
+  final _nomeMonitorCtrl = TextEditingController();
   final _urlCtrl = TextEditingController();
   final _keyCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
@@ -26,12 +27,14 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
   void initState() {
     super.initState();
     final provider = context.read<EscolinhaProvider>();
+    _nomeMonitorCtrl.text = provider.nomeMonitorPersonalizado;
     _urlCtrl.text = provider.urlSupabase;
     _keyCtrl.text = provider.anonKeySupabase;
   }
 
   @override
   void dispose() {
+    _nomeMonitorCtrl.dispose();
     _urlCtrl.dispose();
     _keyCtrl.dispose();
     _emailCtrl.dispose();
@@ -196,6 +199,74 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // NOME DO MONITOR NA SAUDAÇÃO
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.person_outline,
+                            color: AppTheme.verdeEscuro,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Seu Nome na Tela Inicial',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.verdeEscuro,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Personalize como o app te cumprimenta (ex.: "Bom dia, Dagoberto"). Se deixar vazio, usa o nome do e-mail ou saudação genérica.',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _nomeMonitorCtrl,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: InputDecoration(
+                                labelText: 'Nome de exibição',
+                                hintText: provider.nomeExibicaoMonitor.isEmpty
+                                    ? 'Ex.: Dagoberto'
+                                    : provider.nomeExibicaoMonitor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          ElevatedButton(
+                            onPressed: () async {
+                              await provider.salvarNomeMonitor(
+                                _nomeMonitorCtrl.text,
+                              );
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Nome salvo com sucesso!'),
+                                  ),
+                                );
+                              }
+                            },
+                            child: const Text('Salvar'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
               // SINCRONIZAÇÃO EM NUVEM (EQUIPE DE MONITORES - SUPABASE)
               Card(
                 shape: RoundedRectangleBorder(

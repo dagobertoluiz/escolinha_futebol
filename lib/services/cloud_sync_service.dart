@@ -34,6 +34,16 @@ class CloudSyncService {
 
   String? get emailMonitor => _client?.auth.currentUser?.email;
 
+  String? get nomeMonitorMetadados {
+    final meta = _client?.auth.currentUser?.userMetadata;
+    if (meta == null) return null;
+    for (final key in ['nome', 'name', 'full_name', 'display_name']) {
+      final v = meta[key];
+      if (v is String && v.trim().isNotEmpty) return v.trim();
+    }
+    return null;
+  }
+
   Future<void> inicializar() async {
     final prefs = await SharedPreferences.getInstance();
     final urlPref = prefs.getString(_kPrefUrl) ?? '';

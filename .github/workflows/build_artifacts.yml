@@ -54,11 +54,9 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Ensure Android platform files exist
+      - name: Ensure platform files exist
         run: |
-          if [ ! -d "android" ]; then
-            flutter create . --platforms=android --org br.com.flordoananin --project-name escolinha_futebol
-          fi
+          flutter create . --platforms=android,web,windows --org br.com.flordoananin --project-name escolinha_futebol
 
       - name: Ensure Android INTERNET permissions in release manifest
         run: |
@@ -70,6 +68,15 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate custom app icons
+        run: |
+          if command -v convert >/dev/null 2>&1; then
+            convert assets/images/app_icon.jpg PNG32:assets/images/app_icon.png
+          else
+            python3 -c "from PIL import Image; Image.open('assets/images/app_icon.jpg').convert('RGBA').save('assets/images/app_icon.png')"
+          fi
+          dart run flutter_launcher_icons
 
       - name: Build Android release APK
         run: >
@@ -103,14 +110,21 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Ensure Web platform files exist
+      - name: Ensure platform files exist
         run: |
-          if [ ! -d "web" ]; then
-            flutter create . --platforms=web --org br.com.flordoananin --project-name escolinha_futebol
-          fi
+          flutter create . --platforms=android,web,windows --org br.com.flordoananin --project-name escolinha_futebol
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate custom app icons
+        run: |
+          if command -v convert >/dev/null 2>&1; then
+            convert assets/images/app_icon.jpg PNG32:assets/images/app_icon.png
+          else
+            python3 -c "from PIL import Image; Image.open('assets/images/app_icon.jpg').convert('RGBA').save('assets/images/app_icon.png')"
+          fi
+          dart run flutter_launcher_icons
 
       - name: Build Web release
         run: >
@@ -144,14 +158,22 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Ensure Windows platform files exist
+      - name: Ensure platform files exist
         run: |
-          if (-not (Test-Path "windows")) {
-            flutter create . --platforms=windows --org br.com.flordoananin --project-name escolinha_futebol
-          }
+          flutter create . --platforms=android,web,windows --org br.com.flordoananin --project-name escolinha_futebol
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate custom app icons (Windows .ico)
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $src = (Resolve-Path "assets/images/app_icon.jpg").Path
+          $dst = Join-Path (Get-Location) "assets/images/app_icon.png"
+          $img = [System.Drawing.Image]::FromFile($src)
+          $img.Save($dst, [System.Drawing.Imaging.ImageFormat]::Png)
+          $img.Dispose()
+          dart run flutter_launcher_icons
 
       - name: Build Windows release
         run: |
