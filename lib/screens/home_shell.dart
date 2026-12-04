@@ -20,6 +20,15 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _abaAtual = 0;
 
+  static const List<(IconData, IconData, String)> _menu = [
+    (Icons.dashboard_outlined, Icons.dashboard, 'Início'),
+    (Icons.groups_outlined, Icons.groups, 'Crianças'),
+    (Icons.fact_check_outlined, Icons.fact_check, 'Frequência'),
+    (Icons.timer_outlined, Icons.timer, 'Cronômetro'),
+    (Icons.calendar_month_outlined, Icons.calendar_month, 'Cronograma'),
+    (Icons.cloud_upload_outlined, Icons.cloud_done, 'Backup'),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -54,129 +63,177 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       const ConfiguracoesScreen(),
     ];
 
-    final largura = MediaQuery.of(context).size.width;
-    final telaLarga = largura >= 820;
+    final largura = MediaQuery.sizeOf(context).width;
+    final isMobile = largura < 700;
+    final isCompact = largura < 1100;
 
-    if (telaLarga) {
+    if (isMobile) {
+      final abaMobile = _abaAtual.clamp(0, 4);
       return Scaffold(
-        body: Row(
-          children: [
-            NavigationRail(
-              selectedIndex: _abaAtual,
-              onDestinationSelected: _irParaAba,
-              extended: largura >= 1100,
-              backgroundColor: Colors.white,
-              indicatorColor: AppTheme.verdeClaro,
-              selectedIconTheme:
-                  const IconThemeData(color: AppTheme.verdeEscuro),
-              selectedLabelTextStyle: const TextStyle(
-                color: AppTheme.verdeEscuro,
-                fontWeight: FontWeight.bold,
+        backgroundColor: AppTheme.fundo,
+        body: IndexedStack(index: abaMobile, children: telas.sublist(0, 5)),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: abaMobile,
+          onDestinationSelected: _irParaAba,
+          backgroundColor: Colors.white,
+          indicatorColor: AppTheme.verdeClaro,
+          destinations: [
+            for (final m in _menu.take(5))
+              NavigationDestination(
+                icon: Icon(m.$1),
+                selectedIcon: Icon(m.$2, color: AppTheme.verdeEscuro),
+                label: m.$3,
               ),
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: AppTheme.verdeEscuro,
-                      child: const Icon(
-                        Icons.sports_soccer,
-                        color: AppTheme.amarelo,
-                      ),
-                    ),
-                    if (largura >= 1100) ...[
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Flor do Ananin',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.verdeEscuro,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              destinations: const [
-                NavigationRailDestination(
-                  icon: Icon(Icons.dashboard_outlined),
-                  selectedIcon: Icon(Icons.dashboard),
-                  label: Text('Início'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.groups_outlined),
-                  selectedIcon: Icon(Icons.groups),
-                  label: Text('Crianças'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.fact_check_outlined),
-                  selectedIcon: Icon(Icons.fact_check),
-                  label: Text('Frequência'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.timer_outlined),
-                  selectedIcon: Icon(Icons.timer),
-                  label: Text('Cronômetro'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.calendar_month_outlined),
-                  selectedIcon: Icon(Icons.calendar_month),
-                  label: Text('Cronograma'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: Text('Backup'),
-                ),
-              ],
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(
-              child: IndexedStack(index: _abaAtual, children: telas),
-            ),
           ],
         ),
       );
     }
 
-    final abaMobile = _abaAtual > 4 ? 0 : _abaAtual;
-
     return Scaffold(
-      body: IndexedStack(index: abaMobile, children: telas.sublist(0, 5)),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: abaMobile,
-        onDestinationSelected: _irParaAba,
-        indicatorColor: AppTheme.verdeClaro,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard, color: AppTheme.verdeEscuro),
-            label: 'Início',
+      backgroundColor: AppTheme.fundo,
+      body: Row(
+        children: [
+          _Sidebar(
+            compact: isCompact,
+            items: _menu,
+            selected: _abaAtual,
+            onTap: _irParaAba,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups, color: AppTheme.verdeEscuro),
-            label: 'Crianças',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.fact_check_outlined),
-            selectedIcon: Icon(Icons.fact_check, color: AppTheme.verdeEscuro),
-            label: 'Chamada',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.timer_outlined),
-            selectedIcon: Icon(Icons.timer, color: AppTheme.verdeEscuro),
-            label: 'Partida',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon:
-                Icon(Icons.calendar_month, color: AppTheme.verdeEscuro),
-            label: 'Agenda',
+          Expanded(
+            child: IndexedStack(index: _abaAtual, children: telas),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.compact,
+    required this.items,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final bool compact;
+  final List<(IconData, IconData, String)> items;
+  final int selected;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      width: compact ? 76 : 232,
+      color: AppTheme.verdeSidebar,
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Logo Flor do Ananin
+          Row(
+            mainAxisAlignment:
+                compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+            children: [
+              const CircleAvatar(
+                radius: 20,
+                backgroundColor: AppTheme.verdePrincipal,
+                child: Icon(Icons.sports_soccer, color: AppTheme.amarelo),
+              ),
+              if (!compact) ...[
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Flor do Ananin',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                      Text(
+                        'Futebol Educativo',
+                        style: TextStyle(
+                          color: AppTheme.verdeBarra,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 28),
+          for (var i = 0; i < items.length; i++)
+            _SidebarItem(
+              icon: i == selected ? items[i].$2 : items[i].$1,
+              label: items[i].$3,
+              active: i == selected,
+              compact: compact,
+              onTap: () => onTap(i),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? Colors.white : const Color(0xFFC0DD97);
+    final tile = Material(
+      color: active ? AppTheme.verdePrincipal : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        hoverColor: Colors.white10,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            mainAxisAlignment:
+                compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+            children: [
+              Icon(icon, color: color, size: 22),
+              if (!compact) ...[
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: compact ? Tooltip(message: label, child: tile) : tile,
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/cronograma_mes.dart';
+import '../models/encontro.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/whatsapp_service.dart';
@@ -14,6 +16,78 @@ class DashboardScreen extends StatelessWidget {
 
   const DashboardScreen({super.key, required this.onNavegarAba});
 
+  List<int> _calcularPresencaSemana(EscolinhaProvider provider) {
+    // Seg..Sáb (6 barras para cobrir treinos de semana e sábado no condomínio)
+    final agora = DateTime.now();
+    final inicioSemana = DateTime(
+      agora.year,
+      agora.month,
+      agora.day,
+    ).subtract(Duration(days: agora.weekday - 1));
+    final fimSemana = inicioSemana.add(const Duration(days: 6));
+
+    final totais = List<int>.filled(6, 0);
+    final encontrosPorId = {for (final e in provider.encontros) e.id: e};
+
+    for (final reg in provider.frequencias) {
+      if (reg.status != StatusPresenca.presente) continue;
+      final enc = encontrosPorId[reg.encontroId];
+      if (enc == null) continue;
+      final data = DateTime(enc.data.year, enc.data.month, enc.data.day);
+      if (!data.isBefore(inicioSemana) && data.isBefore(fimSemana)) {
+        final idx = data.weekday - 1;
+        if (idx >= 0 && idx < 6) {
+          totais[idx]++;
+        }
+      }
+    }
+    return totais;
+  }
+
+  List<(IconData, String)> _montarAtividadesRecentes(
+    EscolinhaProvider provider,
+  ) {
+    final itens = <(IconData, String)>[];
+
+    // Últimas presenças registradas
+    final encontrosPorId = {for (final e in provider.encontros) e.id: e};
+    final presencas = provider.frequencias
+        .where((f) => f.status == StatusPresenca.presente)
+        .toList()
+        .reversed;
+    for (final reg in presencas.take(2)) {
+      final aluno = provider.buscarAlunoPorId(reg.alunoId);
+      final enc = encontrosPorId[reg.encontroId];
+      if (aluno != null) {
+        final turmaLabel = enc?.turma.label ?? aluno.turma.label;
+        itens.add((
+          Icons.check_circle_outline,
+          '${aluno.nomeCompleto.split(' ').first} marcou presença ($turmaLabel)',
+        ));
+      }
+    }
+
+    // Últimos alunos cadastrados
+    final alunosRecentes = List.of(provider.alunosAtivos)
+      ..sort((a, b) => b.criadoEm.compareTo(a.criadoEm));
+    for (final aluno in alunosRecentes.take(2)) {
+      itens.add((
+        Icons.person_add_alt_1,
+        'Atleta no ${aluno.turma.label}: ${aluno.nomeCompleto}',
+      ));
+    }
+
+    // Última sincronização com a nuvem
+    if (provider.ultimaSincronizacao != null) {
+      final t = provider.ultimaSincronizacao!;
+      final hh = t.hour.toString().padLeft(2, '0');
+      final mm = t.minute.toString().padLeft(2, '0');
+      itens.add((Icons.cloud_done_outlined, 'Sincronizado às $hh:$mm'));
+    }
+
+    return itens.take(5).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<EscolinhaProvider>();
@@ -26,368 +100,744 @@ class DashboardScreen extends StatelessWidget {
     final qtdAlertasSaude = ativos.where((a) => a.possuiAlertaSaude).length;
     final qtdSemFoto = ativos.where((a) => !a.autorizaFotosVideos).length;
 
+    final presencaSemana = _calcularPresencaSemana(provider);
+    final atividades = _montarAtividadesRecentes(provider);
+
+    final ultimoEncontro =
+        provider.encontros.isNotEmpty ? provider.encontros.first : null;
+    final proximoTreinoInfo = ultimoEncontro != null
+        ? '${ultimoEncontro.turma.label} · Quadra Flor do Ananin'
+        : 'Sub-7 / Sub-11 / Sub-14 · Quadra';
+
+    final larguraTela = MediaQuery.sizeOf(context).width;
+
+    void abrirConfiguracoes() {
+      if (larguraTela >= 700) {
+        onNavegarAba(5);
+      } else {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const ConfiguracoesScreen()),
+        );
+      }
+    }
+
+    void abrirQrPresenca() {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const QrPresencaScreen()),
+      );
+    }
+
+    void abrirCadastro() {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const AlunoFormScreen()),
+      );
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Futebol Educativo',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              'Condomínio Flor do Ananin',
-              style: TextStyle(fontSize: 12, color: AppTheme.amarelo),
-            ),
-          ],
-        ),
-        actions: [
-          if (provider.nuvemConectada)
-            IconButton(
-              tooltip: 'Nuvem conectada — toque para sincronizar agora',
-              icon: provider.sincronizando
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppTheme.amarelo,
-                      ),
-                    )
-                  : const Icon(Icons.cloud_done, color: Color(0xFF4ADE80)),
-              onPressed: () => provider.sincronizarComNuvem(),
-            ),
-          IconButton(
-            tooltip: 'Nuvem, Backup e Configurações',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ConfiguracoesScreen()),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // Aviso visível caso haja erro de sincronização com a nuvem
-              if (provider.ultimoErroNuvem != null) ...[
-                Card(
-                  color: const Color(0xFFFFF3E0),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: AppTheme.laranjaAlerta),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.cloud_off,
-                          color: AppTheme.laranjaAlerta,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            provider.ultimoErroNuvem!,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: AppTheme.laranjaAlerta,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => provider.sincronizarComNuvem(),
-                          child: const Text('Sincronizar'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
+      backgroundColor: AppTheme.fundo,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final wide = w >= 900;
+            final pad = w < 700 ? 16.0 : 28.0;
 
-              // Card do Tema Pedagógico do Mês Atual
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.verdeEscuro, AppTheme.verdePrincipal],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.amarelo,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'TEMA DE ${mesAtual.nomeMes.toUpperCase()}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11.5,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        const Icon(
-                          Icons.sports_soccer,
-                          color: Colors.white70,
-                          size: 26,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      mesAtual.temaGerador,
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Dinâmica: ${mesAtual.dinamicaTitulo} — ${mesAtual.dinamicaDescricao}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.amarelo,
-                            foregroundColor: Colors.black87,
-                          ),
-                          onPressed: () {
-                            final msg = WhatsAppService.montarMensagemTemaDoMes(
-                              mesAtual,
-                            );
-                            WhatsAppService.abrirConversa(
-                              telefone: '',
-                              mensagem: msg,
-                            );
-                          },
-                          icon: const Icon(Icons.share, size: 18),
-                          label: const Text('Enviar no WhatsApp dos Pais'),
-                        ),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white70),
-                          ),
-                          onPressed: () => onNavegarAba(4),
-                          icon: const Icon(Icons.calendar_month, size: 18),
-                          label: const Text('Ver Cronograma'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Resumo por Faixa Etária
-              const Text(
-                'Atletas por Faixa Etária',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.verdeEscuro,
-                ),
-              ),
-              const SizedBox(height: 10),
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount:
-                    MediaQuery.of(context).size.width > 680 ? 4 : 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 1.5,
-                children: [
-                  _ResumoTile(
-                    titulo: 'Total Ativos',
-                    valor: '${ativos.length}',
-                    subtitulo: 'Crianças cadastradas',
-                    cor: AppTheme.verdeEscuro,
-                    icone: Icons.groups,
-                    onTap: () => onNavegarAba(1),
-                  ),
-                  _ResumoTile(
-                    titulo: Turma.sub7.label,
-                    valor: '$qtdSub7',
-                    subtitulo: Turma.sub7.faixaEtaria,
-                    cor: Turma.sub7.cor,
-                    icone: Icons.child_care,
-                    onTap: () => onNavegarAba(1),
-                  ),
-                  _ResumoTile(
-                    titulo: Turma.sub11.label,
-                    valor: '$qtdSub11',
-                    subtitulo: Turma.sub11.faixaEtaria,
-                    cor: Turma.sub11.cor,
-                    icone: Icons.sports_soccer,
-                    onTap: () => onNavegarAba(1),
-                  ),
-                  _ResumoTile(
-                    titulo: Turma.sub14.label,
-                    valor: '$qtdSub14',
-                    subtitulo: Turma.sub14.faixaEtaria,
-                    cor: Turma.sub14.cor,
-                    icone: Icons.emoji_events,
-                    onTap: () => onNavegarAba(1),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-
-              // Alertas Importantes na Quadra
-              if (qtdAlertasSaude > 0 || qtdSemFoto > 0) ...[
-                Card(
-                  color: const Color(0xFFFFF8F6),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(
-                      color: AppTheme.vermelhoAlerta.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
+            return RefreshIndicator(
+              onRefresh: () => provider.sincronizarComNuvem(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.all(pad),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1400),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.health_and_safety,
-                              color: AppTheme.vermelhoAlerta,
+                        _Header(
+                          conectado: provider.nuvemConectada,
+                          sincronizando: provider.sincronizando,
+                          onSincronizar: provider.nuvemConectada
+                              ? () => provider.sincronizarComNuvem()
+                              : abrirConfiguracoes,
+                          onConfig: abrirConfiguracoes,
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Alerta de erro de nuvem (se houver)
+                        if (provider.ultimoErroNuvem != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF3E0),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppTheme.laranjaAlerta),
                             ),
-                            SizedBox(width: 8),
-                            Text(
-                              'Atenção na Quadra',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.vermelhoAlerta,
-                                fontSize: 15,
-                              ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.cloud_off,
+                                  color: AppTheme.laranjaAlerta,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    provider.ultimoErroNuvem!,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppTheme.laranjaAlerta,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      provider.sincronizarComNuvem(),
+                                  child: const Text('Sincronizar'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+
+                        // Linha 1: Banner do tema do mês (2/3) + Próximo treino (1/3)
+                        _ResponsiveRow(
+                          wide: wide,
+                          flexes: const [2, 1],
+                          children: [
+                            _ThemeBanner(
+                              mes: mesAtual,
+                              onWhatsApp: () {
+                                final msg =
+                                    WhatsAppService.montarMensagemTemaDoMes(
+                                  mesAtual,
+                                );
+                                WhatsAppService.abrirConversa(
+                                  telefone: '',
+                                  mensagem: msg,
+                                );
+                              },
+                              onCronograma: () => onNavegarAba(4),
+                            ),
+                            _NextTrainingCard(
+                              hora: '16:00',
+                              info: proximoTreinoInfo,
+                              onPresenca: abrirQrPresenca,
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        if (qtdAlertasSaude > 0)
-                          Text(
-                            '• $qtdAlertasSaude criança(s) com alerta de saúde / alergia / cuidado especial.',
+                        const SizedBox(height: 24),
+
+                        const _SectionTitle('Atletas por faixa etária'),
+                        _StatsGrid(
+                          total: ativos.length,
+                          sub7: qtdSub7,
+                          sub11: qtdSub11,
+                          sub14: qtdSub14,
+                          onTapCard: () => onNavegarAba(1),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Alertas de saúde / foto na quadra
+                        if (qtdAlertasSaude > 0 || qtdSemFoto > 0) ...[
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF5F5),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.vermelhoAlerta
+                                    .withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.health_and_safety,
+                                  color: AppTheme.vermelhoAlerta,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Atenção na Quadra',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.vermelhoAlerta,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        [
+                                          if (qtdAlertasSaude > 0)
+                                            '$qtdAlertasSaude criança(s) com alerta de saúde/alergia',
+                                          if (qtdSemFoto > 0)
+                                            '$qtdSemFoto criança(s) SEM autorização de foto/vídeo',
+                                        ].join(' • '),
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => onNavegarAba(1),
+                                  child: const Text('Ver lista'),
+                                ),
+                              ],
+                            ),
                           ),
-                        if (qtdSemFoto > 0)
-                          Text(
-                            '• $qtdSemFoto criança(s) SEM autorização para fotos e vídeos.',
-                          ),
+                          const SizedBox(height: 24),
+                        ],
+
+                        const _SectionTitle('Ações rápidas'),
+                        _QuickActions(
+                          actions: [
+                            (
+                              Icons.person_add_alt_1,
+                              'Cadastrar criança',
+                              abrirCadastro,
+                            ),
+                            (
+                              Icons.qr_code_scanner,
+                              'Presença via QR',
+                              abrirQrPresenca,
+                            ),
+                            (
+                              Icons.fact_check,
+                              'Chamada / Cartões',
+                              () => onNavegarAba(2),
+                            ),
+                            (
+                              Icons.timer,
+                              'Cronômetro',
+                              () => onNavegarAba(3),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Linha 3: Frequência da semana + Atividade recente
+                        _ResponsiveRow(
+                          wide: wide,
+                          flexes: const [1, 1],
+                          children: [
+                            _WeeklyAttendance(values: presencaSemana),
+                            _RecentActivity(items: atividades),
+                          ],
+                        ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
-              ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
 
-              // Atalhos rápidos
-              const Text(
-                'Ações Rápidas',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.verdeEscuro,
+// ── Helpers de layout ────────────────────────────────────────
+class _ResponsiveRow extends StatelessWidget {
+  const _ResponsiveRow({
+    required this.wide,
+    required this.children,
+    required this.flexes,
+  });
+  final bool wide;
+  final List<Widget> children;
+  final List<int> flexes;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(height: 16),
+            children[i],
+          ],
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(width: 16),
+            Expanded(flex: flexes[i], child: children[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child, this.padding = 20});
+  final Widget child;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: EdgeInsets.all(padding),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppTheme.borda),
+        ),
+        child: child,
+      );
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.verdeEscuro,
+          ),
+        ),
+      );
+}
+
+// ── Cabeçalho ────────────────────────────────────────────────
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.conectado,
+    required this.sincronizando,
+    this.onSincronizar,
+    this.onConfig,
+  });
+
+  final bool conectado;
+  final bool sincronizando;
+  final VoidCallback? onSincronizar;
+  final VoidCallback? onConfig;
+
+  String _saudacao() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Bom dia, professor';
+    if (h < 18) return 'Boa tarde, professor';
+    return 'Boa noite, professor';
+  }
+
+  String _dataHoje() {
+    const dias = [
+      'segunda',
+      'terça',
+      'quarta',
+      'quinta',
+      'sexta',
+      'sábado',
+      'domingo',
+    ];
+    const meses = [
+      'janeiro',
+      'fevereiro',
+      'março',
+      'abril',
+      'maio',
+      'junho',
+      'julho',
+      'agosto',
+      'setembro',
+      'outubro',
+      'novembro',
+      'dezembro',
+    ];
+    final d = DateTime.now();
+    final dia = dias[d.weekday - 1];
+    return '${dia[0].toUpperCase()}${dia.substring(1)}, ${d.day} de ${meses[d.month - 1]}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _saudacao(),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1A2414),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 2),
+              Text(
+                '${_dataHoje()} · Flor do Ananin',
+                style: const TextStyle(color: AppTheme.textoSec, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+        ActionChip(
+          onPressed: onSincronizar,
+          avatar: sincronizando
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppTheme.verdePrincipal,
+                  ),
+                )
+              : Icon(
+                  conectado ? Icons.cloud_done : Icons.cloud_off,
+                  size: 18,
+                  color: conectado ? AppTheme.verdePrincipal : Colors.orange,
+                ),
+          label: Text(
+            sincronizando
+                ? 'Sincronizando...'
+                : (conectado ? 'Sincronizado' : 'Offline'),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          backgroundColor:
+              conectado ? AppTheme.verdeClaro : const Color(0xFFFFF3E0),
+          side: BorderSide.none,
+        ),
+        const SizedBox(width: 6),
+        IconButton(
+          tooltip: 'Configurações e Nuvem',
+          onPressed: onConfig,
+          icon: const Icon(Icons.settings_outlined),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Banner do tema do mês ────────────────────────────────────
+class _ThemeBanner extends StatelessWidget {
+  const _ThemeBanner({
+    required this.mes,
+    this.onWhatsApp,
+    this.onCronograma,
+  });
+
+  final CronogramaMes mes;
+  final VoidCallback? onWhatsApp;
+  final VoidCallback? onCronograma;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [AppTheme.verdeEscuro, AppTheme.verdePrincipal],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Stack(
+        children: [
+          const Positioned(
+            right: -20,
+            bottom: -30,
+            child: Icon(Icons.sports_soccer, size: 140, color: Colors.white10),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.amarelo,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'TEMA DE ${mes.nomeMes.toUpperCase()}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.amareloTexto,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                mes.temaGerador,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${mes.dinamicaTitulo} — ${mes.dinamicaDescricao}',
+                style: const TextStyle(color: Color(0xFFD9EBC4), height: 1.4),
+              ),
+              const SizedBox(height: 18),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const AlunoFormScreen(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.person_add),
-                    label: const Text('Cadastrar Criança'),
-                  ),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.verdeEscuro,
-                      foregroundColor: AppTheme.amarelo,
+                  FilledButton.icon(
+                    onPressed: onWhatsApp,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.amarelo,
+                      foregroundColor: AppTheme.amareloTexto,
                     ),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const QrPresencaScreen(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: const Text('Presença via QR Code'),
+                    icon: const Icon(Icons.share, size: 18),
+                    label: const Text('Enviar no WhatsApp dos pais'),
                   ),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.azulMarinho,
+                  OutlinedButton.icon(
+                    onPressed: onCronograma,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54),
                     ),
-                    onPressed: () => onNavegarAba(2),
-                    icon: const Icon(Icons.fact_check),
-                    label: const Text('Fazer Chamada / Cartões Verdes'),
+                    icon: const Icon(Icons.calendar_month, size: 18),
+                    label: const Text('Ver cronograma'),
                   ),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0A1F14),
-                      foregroundColor: AppTheme.amarelo,
-                    ),
-                    onPressed: () => onNavegarAba(3),
-                    icon: const Icon(Icons.timer),
-                    label: const Text('Cronômetro da Partida'),
-                  ),
-                  if (ativos.isEmpty)
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        await provider.carregarDadosDemonstracao();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                '3 alunos de demonstração carregados (Sub-7, Sub-11 e Sub-14)!',
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.auto_fix_high),
-                      label: const Text('Carregar Alunos de Exemplo'),
-                    ),
                 ],
               ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Próximo treino ───────────────────────────────────────────
+class _NextTrainingCard extends StatelessWidget {
+  const _NextTrainingCard({
+    required this.hora,
+    required this.info,
+    this.onPresenca,
+  });
+
+  final String hora;
+  final String info;
+  final VoidCallback? onPresenca;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.event_available, color: AppTheme.verdePrincipal),
+              SizedBox(width: 8),
+              Text(
+                'Próximo treino',
+                style: TextStyle(color: AppTheme.textoSec),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            hora,
+            style: const TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1A2414),
+            ),
+          ),
+          Text(info, style: const TextStyle(color: AppTheme.textoSec)),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onPresenca,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.verdePrincipal,
+              ),
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text('Abrir presença'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── KPIs por faixa etária ────────────────────────────────────
+class _StatsGrid extends StatelessWidget {
+  const _StatsGrid({
+    required this.total,
+    required this.sub7,
+    required this.sub11,
+    required this.sub14,
+    this.onTapCard,
+  });
+
+  final int total;
+  final int sub7;
+  final int sub11;
+  final int sub14;
+  final VoidCallback? onTapCard;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = total == 0 ? 1 : total;
+    final cards = [
+      _StatCard(
+        icon: Icons.groups,
+        label: 'Total ativos',
+        value: total,
+        sub: 'Crianças cadastradas',
+        color: AppTheme.verdeEscuro,
+        percent: null,
+        onTap: onTapCard,
+      ),
+      _StatCard(
+        icon: Icons.child_care,
+        label: 'Sub-7',
+        value: sub7,
+        sub: 'Até 7 anos',
+        color: AppTheme.verdePrincipal,
+        percent: sub7 / t,
+        onTap: onTapCard,
+      ),
+      _StatCard(
+        icon: Icons.sports_soccer,
+        label: 'Sub-11',
+        value: sub11,
+        sub: '8 a 11 anos',
+        color: AppTheme.azulMarinho,
+        percent: sub11 / t,
+        onTap: onTapCard,
+      ),
+      _StatCard(
+        icon: Icons.emoji_events,
+        label: 'Sub-14',
+        value: sub14,
+        sub: '12 a 14 anos',
+        color: AppTheme.dourado,
+        percent: sub14 / t,
+        onTap: onTapCard,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = c.maxWidth >= 900 ? 4 : 2;
+        const gap = 16.0;
+        final itemW = (c.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final card in cards) SizedBox(width: itemW, child: card),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.sub,
+    required this.color,
+    required this.percent,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String sub;
+  final int value;
+  final Color color;
+  final double? percent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppTheme.borda),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        hoverColor: AppTheme.verdeClaro.withValues(alpha: 0.4),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+              Text(
+                sub,
+                style: const TextStyle(color: AppTheme.textoSec, fontSize: 12),
+              ),
+              if (percent != null) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: percent,
+                    minHeight: 6,
+                    color: color,
+                    backgroundColor: color.withValues(alpha: 0.12),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -396,67 +846,172 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
-class _ResumoTile extends StatelessWidget {
-  final String titulo;
-  final String valor;
-  final String subtitulo;
-  final Color cor;
-  final IconData icone;
-  final VoidCallback onTap;
-
-  const _ResumoTile({
-    required this.titulo,
-    required this.valor,
-    required this.subtitulo,
-    required this.cor,
-    required this.icone,
-    required this.onTap,
-  });
+// ── Ações rápidas (tiles grandes, fáceis de tocar) ──────────
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.actions});
+  final List<(IconData, String, VoidCallback?)> actions;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(icone, color: cor, size: 22),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      titulo,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: cor,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = c.maxWidth >= 700 ? 4 : 2;
+        const gap = 16.0;
+        final itemW = (c.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final a in actions)
+              SizedBox(
+                width: itemW,
+                height: 96,
+                child: Material(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: AppTheme.borda),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: a.$3,
+                    hoverColor: AppTheme.verdeClaro,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(a.$1, size: 30, color: AppTheme.verdePrincipal),
+                        const SizedBox(height: 8),
+                        Text(
+                          a.$2,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-              Text(
-                valor,
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: cor,
                 ),
               ),
-              Text(
-                subtitulo,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+// ── Frequência da semana (gráfico de barras puro Flutter) ───
+class _WeeklyAttendance extends StatelessWidget {
+  const _WeeklyAttendance({required this.values});
+  final List<int> values;
+
+  @override
+  Widget build(BuildContext context) {
+    const dias = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    final max = values.fold<int>(1, (m, v) => v > m ? v : m);
+    final hoje = DateTime.now().weekday - 1;
+
+    return _Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Frequência da semana',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
           ),
-        ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 140,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < dias.length; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${i < values.length ? values[i] : 0}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textoSec,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 400),
+                            height: 100 *
+                                ((i < values.length ? values[i] : 0) / max)
+                                    .clamp(0.05, 1.0),
+                            decoration: BoxDecoration(
+                              color: i == hoje
+                                  ? AppTheme.verdePrincipal
+                                  : AppTheme.verdeBarra,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(dias[i], style: const TextStyle(fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Atividade recente ────────────────────────────────────────
+class _RecentActivity extends StatelessWidget {
+  const _RecentActivity({required this.items});
+  final List<(IconData, String)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Atividade recente',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          ),
+          const SizedBox(height: 8),
+          if (items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text(
+                  'As presenças e cadastros do dia aparecem aqui.',
+                  style: TextStyle(color: AppTheme.textoSec),
+                ),
+              ),
+            )
+          else
+            for (final it in items.take(5))
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: AppTheme.verdeClaro,
+                  child: Icon(
+                    it.$1,
+                    size: 16,
+                    color: AppTheme.verdePrincipal,
+                  ),
+                ),
+                title: Text(
+                  it.$2,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+        ],
       ),
     );
   }

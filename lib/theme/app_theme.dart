@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Paleta oficial inspirada nos documentos do Projeto Futebol Educativo - Flor do Ananin
-  static const Color verdeEscuro = Color(0xFF146C2E);
-  static const Color verdePrincipal = Color(0xFF1B873F);
-  static const Color verdeClaro = Color(0xFFE8F5E9);
-  static const Color amarelo = Color(0xFFF6C90E);
-  static const Color amareloClaro = Color(0xFFFFF8DC);
-  static const Color azulMarinho = Color(0xFF0F4C75);
+  // Nova paleta refinada — Escolinha Futebol Educativo (Flor do Ananin)
+  static const Color verdeSidebar = Color(0xFF173404);
+  static const Color verdeEscuro = Color(0xFF27500A);
+  static const Color verdePrincipal = Color(0xFF3B6D11);
+  static const Color verdeBarra = Color(0xFF97C459);
+  static const Color verdeClaro = Color(0xFFEAF3DE);
+  static const Color amarelo = Color(0xFFFAC775);
+  static const Color amareloTexto = Color(0xFF412402);
+  static const Color amareloClaro = Color(0xFFFFF8E6);
+  static const Color azulMarinho = Color(0xFF185FA5);
   static const Color azulClaro = Color(0xFFE3F2FD);
+  static const Color dourado = Color(0xFFBA7517);
   static const Color vermelhoAlerta = Color(0xFFC62828);
   static const Color laranjaAlerta = Color(0xFFE65100);
-  static const Color fundo = Color(0xFFF5F8F6);
+  static const Color fundo = Color(0xFFF5F6F3);
+  static const Color borda = Color(0x14000000);
+  static const Color textoSec = Color(0xFF6B6B66);
 
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: verdePrincipal,
+      seedColor: verdeEscuro,
       primary: verdePrincipal,
       secondary: azulMarinho,
       tertiary: amarelo,
@@ -36,11 +42,10 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
-        elevation: 1.5,
-        shadowColor: Colors.black12,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: Colors.grey.shade200),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: borda),
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -52,15 +57,15 @@ class AppTheme {
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.grey.shade300),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.grey.shade300),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: verdePrincipal, width: 2),
         ),
       ),
@@ -72,7 +77,15 @@ class AppTheme {
           backgroundColor: verdePrincipal,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: verdePrincipal,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     );
