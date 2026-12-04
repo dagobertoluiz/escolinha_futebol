@@ -1,5 +1,6 @@
 import '../models/aluno.dart';
 import '../models/encontro.dart';
+import '../models/material_item.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 import 'file_saver.dart';
@@ -73,6 +74,40 @@ class PlanilhaService {
 
     final nomeArquivo =
         'Planilha_Frequencia_${turma.label}_${nomeMes}_$ano.csv';
+    return salvarArquivoTexto(
+      nomeArquivo: nomeArquivo,
+      conteudo: buffer.toString(),
+    );
+  }
+
+  /// Exporta o inventário de materiais da escola em planilha Excel (.csv).
+  static Future<String?> exportarMateriaisCsv(
+    List<MaterialItem> materiais,
+  ) async {
+    final buffer = StringBuffer();
+    buffer.write('\uFEFF');
+    buffer.writeln(
+      'Categoria;Material;Qtd Total;Em Uso;Disponível;Estado;Cor / Tamanho;Local / Guarda;Observações',
+    );
+
+    for (final item in materiais) {
+      final linha = [
+        item.categoria.label,
+        item.nome,
+        '${item.quantidadeTotal}',
+        '${item.quantidadeEmUso}',
+        '${item.quantidadeDisponivel}',
+        item.estado.label,
+        item.corTamanho,
+        item.localGuarda,
+        item.observacao,
+      ].map(_escaparCsv).join(';');
+      buffer.writeln(linha);
+    }
+
+    final hoje = DateTime.now();
+    final nomeArquivo =
+        'Planilha_Materiais_Flor_do_Ananin_${hoje.year}${hoje.month.toString().padLeft(2, '0')}${hoje.day.toString().padLeft(2, '0')}.csv';
     return salvarArquivoTexto(
       nomeArquivo: nomeArquivo,
       conteudo: buffer.toString(),

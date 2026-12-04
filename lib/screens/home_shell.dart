@@ -9,6 +9,7 @@ import 'cronograma_screen.dart';
 import 'cronometro_screen.dart';
 import 'dashboard_screen.dart';
 import 'frequencia_screen.dart';
+import 'materiais_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -26,6 +27,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     (Icons.fact_check_outlined, Icons.fact_check, 'Frequência'),
     (Icons.timer_outlined, Icons.timer, 'Cronômetro'),
     (Icons.calendar_month_outlined, Icons.calendar_month, 'Cronograma'),
+    (Icons.inventory_2_outlined, Icons.inventory_2, 'Materiais'),
     (Icons.cloud_upload_outlined, Icons.cloud_done, 'Backup'),
   ];
 
@@ -60,6 +62,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       const FrequenciaScreen(),
       const CronometroScreen(),
       const CronogramaScreen(),
+      const MateriaisScreen(),
       const ConfiguracoesScreen(),
     ];
 

@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../models/aluno.dart';
 import '../../models/cronograma_mes.dart';
 import '../../models/encontro.dart';
+import '../../models/material_item.dart';
 import '../cronograma_seed.dart';
 import 'app_repository.dart';
 
@@ -27,7 +28,7 @@ class SqliteRepository implements AppRepository {
 
     _db = await openDatabase(
       dbPath,
-      version: 3,
+      version: 4,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute(
@@ -41,6 +42,22 @@ class SqliteRepository implements AppRepository {
           await db.execute(
             'ALTER TABLE frequencias ADD COLUMN hora_saida TEXT',
           );
+        }
+        if (oldVersion < 4) {
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS materiais (
+              id TEXT PRIMARY KEY,
+              nome TEXT NOT NULL,
+              categoria TEXT NOT NULL,
+              quantidade_total INTEGER DEFAULT 0,
+              quantidade_em_uso INTEGER DEFAULT 0,
+              estado TEXT DEFAULT 'bom',
+              cor_tamanho TEXT,
+              local_guarda TEXT,
+              observacao TEXT,
+              atualizado_em TEXT NOT NULL
+            )
+          ''');
         }
       },
       onCreate: (db, version) async {
@@ -123,6 +140,21 @@ class SqliteRepository implements AppRepository {
             dinamica_descricao TEXT NOT NULL,
             concluido INTEGER DEFAULT 0,
             anotacoes_monitor TEXT
+          )
+        ''');
+
+        await db.execute('''
+          CREATE TABLE materiais (
+            id TEXT PRIMARY KEY,
+            nome TEXT NOT NULL,
+            categoria TEXT NOT NULL,
+            quantidade_total INTEGER DEFAULT 0,
+            quantidade_em_uso INTEGER DEFAULT 0,
+            estado TEXT DEFAULT 'bom',
+            cor_tamanho TEXT,
+            local_guarda TEXT,
+            observacao TEXT,
+            atualizado_em TEXT NOT NULL
           )
         ''');
 
@@ -236,20 +268,49 @@ class SqliteRepository implements AppRepository {
   }
 
   @override
+  Future<List<MaterialItem>> listarMateriais() async {
+    final rows = await _database.query(
+      'materiais',
+      orderBy: 'categoria ASC, nome COLLATE NOCASE ASC',
+    );
+    return rows.map(MaterialItem.fromMap).toList();
+  }
+
+  @override
+  Future<void> salvarMaterial(MaterialItem item) async {
+    await _database.insert(
+      'materiais',
+      item.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<void> excluirMaterial(String materialId) async {
+    await _database.delete(
+      'materiais',
+      where: 'id = ?',
+      whereArgs: [materialId],
+    );
+  }
+
+  @override
   Future<Map<String, dynamic>> exportarBackup() async {
     final alunos = await listarAlunos();
     final encontros = await listarEncontros();
     final frequencias = await listarFrequencias();
     final cronograma = await listarCronograma();
+    final materiais = await listarMateriais();
 
     return {
-      'versao': 1,
+      'versao': 2,
       'projeto': 'Projeto Futebol Educativo - Condomínio Flor do Ananin',
       'exportado_em': DateTime.now().toIso8601String(),
       'alunos': alunos.map((e) => e.toMap()).toList(),
       'encontros': encontros.map((e) => e.toMap()).toList(),
       'frequencias': frequencias.map((e) => e.toMap()).toList(),
       'cronograma': cronograma.map((e) => e.toMap()).toList(),
+      'materiais': materiais.map((e) => e.toMap()).toList(),
     };
   }
 
@@ -260,6 +321,9 @@ class SqliteRepository implements AppRepository {
       await txn.delete('encontros');
       await txn.delete('alunos');
       await txn.delete('cronograma');
+      if (dados.containsKey('materiais')) {
+        await txn.delete('materiais');
+      }
 
       final alunosList = (dados['alunos'] as List<dynamic>? ?? []);
       for (final item in alunosList) {
@@ -299,6 +363,18 @@ class SqliteRepository implements AppRepository {
           await txn.insert(
             'cronograma',
             CronogramaMes.fromMap(Map<String, dynamic>.from(item as Map)).toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      }
+
+      if (dados.containsKey('materiais')) {
+        final matList = (dados['materiais'] as List<dynamic>? ?? []);
+        for (final item in matList) {
+          await txn.insert(
+            'materiais',
+            MaterialItem.fromMap(Map<String, dynamic>.from(item as Map))
+                .toMap(),
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
         }

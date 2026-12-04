@@ -9,6 +9,7 @@ import '../services/whatsapp_service.dart';
 import '../theme/app_theme.dart';
 import 'aluno_form_screen.dart';
 import 'configuracoes_screen.dart';
+import 'materiais_screen.dart';
 import 'qr_presenca_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -113,10 +114,20 @@ class DashboardScreen extends StatelessWidget {
 
     void abrirConfiguracoes() {
       if (larguraTela >= 700) {
-        onNavegarAba(5);
+        onNavegarAba(6);
       } else {
         Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const ConfiguracoesScreen()),
+        );
+      }
+    }
+
+    void abrirMateriais() {
+      if (larguraTela >= 700) {
+        onNavegarAba(5);
+      } else {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const MateriaisScreen()),
         );
       }
     }
@@ -363,6 +374,11 @@ class DashboardScreen extends StatelessWidget {
                               Icons.timer,
                               'Cronômetro',
                               () => onNavegarAba(3),
+                            ),
+                            (
+                              Icons.inventory_2_outlined,
+                              'Materiais',
+                              abrirMateriais,
                             ),
                           ],
                         ),
@@ -925,8 +941,8 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final cols = c.maxWidth >= 700 ? 4 : 2;
-        const gap = 16.0;
+        final cols = c.maxWidth >= 900 ? 5 : (c.maxWidth >= 600 ? 3 : 2);
+        const gap = 14.0;
         final itemW = (c.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(
           spacing: gap,

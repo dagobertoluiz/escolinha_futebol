@@ -1,6 +1,7 @@
 import '../../models/aluno.dart';
 import '../../models/cronograma_mes.dart';
 import '../../models/encontro.dart';
+import '../../models/material_item.dart';
 
 abstract class AppRepository {
   Future<void> init();
@@ -23,6 +24,11 @@ abstract class AppRepository {
   // Cronograma
   Future<List<CronogramaMes>> listarCronograma();
   Future<void> salvarCronogramaMes(CronogramaMes mes);
+
+  // Materiais da Escola
+  Future<List<MaterialItem>> listarMateriais();
+  Future<void> salvarMaterial(MaterialItem item);
+  Future<void> excluirMaterial(String materialId);
 
   // Backup / Restauração completa
   Future<Map<String, dynamic>> exportarBackup();

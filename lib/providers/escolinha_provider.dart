@@ -8,6 +8,7 @@ import '../data/repository/app_repository.dart';
 import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
+import '../models/material_item.dart';
 import '../models/turma.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/qr_presenca_service.dart';
@@ -108,6 +109,7 @@ class EscolinhaProvider extends ChangeNotifier {
   Set<String> _alunosConhecidosNuvem = {};
   Set<String> _encontrosConhecidosNuvem = {};
   Set<String> _frequenciasConhecidasNuvem = {};
+  Set<String> _materiaisConhecidosNuvem = {};
 
   List<Aluno> _alunos = [];
   List<Encontro> _encontros = [];
@@ -115,6 +117,7 @@ class EscolinhaProvider extends ChangeNotifier {
   List<CronogramaMes> _cronograma = List<CronogramaMes>.from(
     kCronogramaAnualPadrao,
   );
+  List<MaterialItem> _materiais = [];
 
   List<Aluno> get alunos => List.unmodifiable(_alunos);
   List<Aluno> get alunosAtivos =>
@@ -122,6 +125,7 @@ class EscolinhaProvider extends ChangeNotifier {
   List<Encontro> get encontros => List.unmodifiable(_encontros);
   List<RegistroFrequencia> get frequencias => List.unmodifiable(_frequencias);
   List<CronogramaMes> get cronograma => List.unmodifiable(_cronograma);
+  List<MaterialItem> get materiais => List.unmodifiable(_materiais);
 
   @override
   void dispose() {
@@ -156,6 +160,7 @@ class EscolinhaProvider extends ChangeNotifier {
     _encontros = await _repository.listarEncontros();
     _frequencias = await _repository.listarFrequencias();
     _cronograma = await _repository.listarCronograma();
+    _materiais = await _repository.listarMateriais();
   }
 
   void continuarOfflineSemLogin() {
@@ -225,6 +230,7 @@ class EscolinhaProvider extends ChangeNotifier {
           encontros: _encontros,
           frequencias: _frequencias,
           cronograma: _cronograma,
+          materiais: _materiais,
         );
         _temPendenciaLocal = false;
       }
@@ -235,6 +241,8 @@ class EscolinhaProvider extends ChangeNotifier {
         var encontrosNuvem = dadosNuvem['encontros'] as List<dynamic>? ?? [];
         var freqsNuvem = dadosNuvem['frequencias'] as List<dynamic>? ?? [];
         final cronNuvem = dadosNuvem['cronograma'] as List<dynamic>? ?? [];
+        final temMateriaisNuvem = dadosNuvem.containsKey('materiais');
+        var matsNuvem = dadosNuvem['materiais'] as List<dynamic>? ?? [];
 
         final idsAlunosNuvem =
             alunosNuvem.map((e) => (e as Map)['id'] as String).toSet();
@@ -242,6 +250,8 @@ class EscolinhaProvider extends ChangeNotifier {
             encontrosNuvem.map((e) => (e as Map)['id'] as String).toSet();
         final idsFreqsNuvem =
             freqsNuvem.map((e) => (e as Map)['id'] as String).toSet();
+        final idsMatsNuvem =
+            matsNuvem.map((e) => (e as Map)['id'] as String).toSet();
 
         // Detecta registros locais novos que nunca estiveram na nuvem para NÃO perdê-los
         final alunosParaSubir = _alunos
@@ -265,18 +275,29 @@ class EscolinhaProvider extends ChangeNotifier {
                   !_frequenciasConhecidasNuvem.contains(f.id),
             )
             .toList();
+        final matsParaSubir = temMateriaisNuvem
+            ? _materiais
+                .where(
+                  (m) =>
+                      !idsMatsNuvem.contains(m.id) &&
+                      !_materiaisConhecidosNuvem.contains(m.id),
+                )
+                .toList()
+            : <MaterialItem>[];
 
         final precisaSubirCron = cronNuvem.isEmpty && _cronograma.isNotEmpty;
 
         if (alunosParaSubir.isNotEmpty ||
             encontrosParaSubir.isNotEmpty ||
             freqsParaSubir.isNotEmpty ||
+            matsParaSubir.isNotEmpty ||
             precisaSubirCron) {
           await _cloud.enviarTudoParaNuvem(
             alunos: alunosParaSubir,
             encontros: encontrosParaSubir,
             frequencias: freqsParaSubir,
             cronograma: precisaSubirCron ? _cronograma : const [],
+            materiais: matsParaSubir,
           );
           // Recarrega o estado completo já unificado na nuvem
           final dadosAtualizados = await _cloud.baixarTudoDaNuvem();
@@ -286,6 +307,8 @@ class EscolinhaProvider extends ChangeNotifier {
                 dadosAtualizados['encontros'] as List<dynamic>? ?? [];
             freqsNuvem =
                 dadosAtualizados['frequencias'] as List<dynamic>? ?? [];
+            matsNuvem =
+                dadosAtualizados['materiais'] as List<dynamic>? ?? [];
             await _repository.importarBackup(dadosAtualizados);
           }
         } else {
@@ -299,6 +322,10 @@ class EscolinhaProvider extends ChangeNotifier {
             encontrosNuvem.map((e) => (e as Map)['id'] as String).toSet();
         _frequenciasConhecidasNuvem =
             freqsNuvem.map((e) => (e as Map)['id'] as String).toSet();
+        if (temMateriaisNuvem) {
+          _materiaisConhecidosNuvem =
+              matsNuvem.map((e) => (e as Map)['id'] as String).toSet();
+        }
       }
 
       _ultimaSincronizacao = DateTime.now();
@@ -693,6 +720,123 @@ class EscolinhaProvider extends ChangeNotifier {
     _cronograma.sort((a, b) => a.mes.compareTo(b.mes));
     notifyListeners();
     await _executarNaNuvem(() => _cloud.upsertCronogramaMes(item));
+  }
+
+  // --- Materiais da Escola (Bolas, Coletes, Redes, Cones) ---
+
+  Future<void> salvarMaterial(MaterialItem item) async {
+    final atualizado = item.copyWith(atualizadoEm: DateTime.now());
+    await _repository.salvarMaterial(atualizado);
+    final idx = _materiais.indexWhere((m) => m.id == atualizado.id);
+    if (idx >= 0) {
+      _materiais[idx] = atualizado;
+    } else {
+      _materiais.add(atualizado);
+    }
+    _materiais.sort((a, b) {
+      final cmpCat = a.categoria.codigo.compareTo(b.categoria.codigo);
+      if (cmpCat != 0) return cmpCat;
+      return a.nome.toLowerCase().compareTo(b.nome.toLowerCase());
+    });
+    notifyListeners();
+    await _executarNaNuvem(() async {
+      await _cloud.upsertMaterial(atualizado);
+      _materiaisConhecidosNuvem.add(atualizado.id);
+    });
+  }
+
+  Future<void> excluirMaterial(String materialId) async {
+    await _repository.excluirMaterial(materialId);
+    _materiais.removeWhere((m) => m.id == materialId);
+    _materiaisConhecidosNuvem.remove(materialId);
+    notifyListeners();
+    await _executarNaNuvem(() => _cloud.deleteMaterial(materialId));
+  }
+
+  Future<void> alterarUsoMaterial(MaterialItem item, int delta) async {
+    final novoEmUso = (item.quantidadeEmUso + delta).clamp(
+      0,
+      item.quantidadeTotal,
+    );
+    if (novoEmUso == item.quantidadeEmUso) return;
+    await salvarMaterial(item.copyWith(quantidadeEmUso: novoEmUso));
+  }
+
+  Future<void> devolverTodosMateriais() async {
+    final emUso = _materiais.where((m) => m.quantidadeEmUso > 0).toList();
+    for (final item in emUso) {
+      await salvarMaterial(item.copyWith(quantidadeEmUso: 0));
+    }
+  }
+
+  Future<void> carregarKitPadraoMateriais() async {
+    final agora = DateTime.now();
+    final kit = [
+      MaterialItem(
+        id: 'mat_bola_sub7',
+        nome: 'Bolas de Futebol Infantil',
+        categoria: CategoriaMaterial.bolas,
+        quantidadeTotal: 6,
+        corTamanho: 'Tamanho Nº 4 / Futsal',
+        localGuarda: 'Armário da Quadra',
+        estado: EstadoMaterial.bom,
+        atualizadoEm: agora,
+      ),
+      MaterialItem(
+        id: 'mat_colete_verde',
+        nome: 'Coletes Verdes',
+        categoria: CategoriaMaterial.coletes,
+        quantidadeTotal: 12,
+        corTamanho: 'Verde — Infantil/Juvenil',
+        localGuarda: 'Armário da Quadra',
+        estado: EstadoMaterial.bom,
+        atualizadoEm: agora,
+      ),
+      MaterialItem(
+        id: 'mat_colete_amarelo',
+        nome: 'Coletes Amarelos',
+        categoria: CategoriaMaterial.coletes,
+        quantidadeTotal: 12,
+        corTamanho: 'Amarelo — Infantil/Juvenil',
+        localGuarda: 'Armário da Quadra',
+        estado: EstadoMaterial.bom,
+        atualizadoEm: agora,
+      ),
+      MaterialItem(
+        id: 'mat_redes',
+        nome: 'Redes das Traves',
+        categoria: CategoriaMaterial.redes,
+        quantidadeTotal: 2,
+        corTamanho: 'Par Trave Futsal / Society',
+        localGuarda: 'Instaladas na Quadra',
+        estado: EstadoMaterial.bom,
+        atualizadoEm: agora,
+      ),
+      MaterialItem(
+        id: 'mat_cones',
+        nome: 'Cones e Pratinhos de Treino',
+        categoria: CategoriaMaterial.cones,
+        quantidadeTotal: 20,
+        corTamanho: 'Coloridos',
+        localGuarda: 'Armário da Quadra',
+        estado: EstadoMaterial.bom,
+        atualizadoEm: agora,
+      ),
+      MaterialItem(
+        id: 'mat_bomba',
+        nome: 'Bomba de Encher Bola + Agulhas',
+        categoria: CategoriaMaterial.outros,
+        quantidadeTotal: 1,
+        corTamanho: 'Manual',
+        localGuarda: 'Mochila do Monitor',
+        estado: EstadoMaterial.bom,
+        atualizadoEm: agora,
+      ),
+    ];
+
+    for (final item in kit) {
+      await salvarMaterial(item);
+    }
   }
 
   // --- Backup / Restauração ---

@@ -90,6 +90,21 @@ CREATE TABLE IF NOT EXISTS public.cronograma (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 5. TABELA DE MATERIAIS DA ESCOLA (BOLAS, COLETES, REDES, CONES)
+CREATE TABLE IF NOT EXISTS public.materiais (
+  id TEXT PRIMARY KEY,
+  nome TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  quantidade_total INTEGER DEFAULT 0,
+  quantidade_em_uso INTEGER DEFAULT 0,
+  estado TEXT DEFAULT 'bom',
+  cor_tamanho TEXT DEFAULT '',
+  local_guarda TEXT DEFAULT '',
+  observacao TEXT DEFAULT '',
+  atualizado_em TEXT NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- ============================================================================
 -- SEGURANÇA (Permissões GRANT + Row Level Security — somente monitores logados)
 -- ============================================================================
@@ -98,11 +113,13 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.alunos TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.encontros TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.frequencias TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.cronograma TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.materiais TO authenticated;
 
 ALTER TABLE public.alunos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.encontros ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.frequencias ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cronograma ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.materiais ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "monitores_alunos_all" ON public.alunos;
 CREATE POLICY "monitores_alunos_all" ON public.alunos
@@ -120,6 +137,10 @@ DROP POLICY IF EXISTS "monitores_cronograma_all" ON public.cronograma;
 CREATE POLICY "monitores_cronograma_all" ON public.cronograma
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "monitores_materiais_all" ON public.materiais;
+CREATE POLICY "monitores_materiais_all" ON public.materiais
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
 -- ============================================================================
 -- REALTIME (Sincronização automática em tempo real entre celulares)
 -- ============================================================================
@@ -127,6 +148,7 @@ ALTER TABLE public.alunos REPLICA IDENTITY FULL;
 ALTER TABLE public.encontros REPLICA IDENTITY FULL;
 ALTER TABLE public.frequencias REPLICA IDENTITY FULL;
 ALTER TABLE public.cronograma REPLICA IDENTITY FULL;
+ALTER TABLE public.materiais REPLICA IDENTITY FULL;
 
 DO $$
 BEGIN
@@ -153,5 +175,11 @@ BEGIN
     WHERE pubname = 'supabase_realtime' AND tablename = 'cronograma'
   ) THEN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.cronograma;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND tablename = 'materiais'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.materiais;
   END IF;
 END $$;

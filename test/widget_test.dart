@@ -1,6 +1,7 @@
 import 'package:escolinha_futebol/models/aluno.dart';
 import 'package:escolinha_futebol/models/encontro.dart';
 import 'package:escolinha_futebol/models/estilo_foto.dart';
+import 'package:escolinha_futebol/models/material_item.dart';
 import 'package:escolinha_futebol/models/turma.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,5 +43,18 @@ void main() {
       '16:05',
     );
     expect(RegistroFrequencia.formatarHora(null), isNull);
+  });
+
+  test('Calcula quantidade disponível de material corretamente', () {
+    final coletes = MaterialItem(
+      id: 'mat_1',
+      nome: 'Coletes Verdes',
+      categoria: CategoriaMaterial.coletes,
+      quantidadeTotal: 12,
+      quantidadeEmUso: 5,
+      atualizadoEm: DateTime(2026, 12, 4),
+    );
+    expect(coletes.quantidadeDisponivel, 7);
+    expect(coletes.copyWith(quantidadeEmUso: 20).quantidadeEmUso, 12);
   });
 }

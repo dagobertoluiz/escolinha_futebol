@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
+import '../models/material_item.dart';
 
 class CloudSyncService {
   static const String _envUrl = String.fromEnvironment('SUPABASE_URL');
@@ -113,7 +114,13 @@ class CloudSyncService {
     if (_canalRealtime != null) return;
 
     final canal = client.channel('flor_ananin_realtime_v1');
-    for (final tabela in ['alunos', 'encontros', 'frequencias', 'cronograma']) {
+    for (final tabela in [
+      'alunos',
+      'encontros',
+      'frequencias',
+      'cronograma',
+      'materiais',
+    ]) {
       canal.onPostgresChanges(
         event: PostgresChangeEvent.all,
         schema: 'public',
@@ -145,12 +152,22 @@ class CloudSyncService {
     final frequencias = await client.from('frequencias').select();
     final cronograma = await client.from('cronograma').select();
 
-    return {
+    final resultado = <String, dynamic>{
       'alunos': alunos,
       'encontros': encontros,
       'frequencias': frequencias,
       'cronograma': cronograma,
     };
+
+    // Busca materiais de forma segura (não quebra o resto se a tabela ainda não foi criada)
+    try {
+      final materiais = await client.from('materiais').select();
+      resultado['materiais'] = materiais;
+    } catch (e) {
+      debugPrint('Tabela materiais ainda não disponível na nuvem: $e');
+    }
+
+    return resultado;
   }
 
   Future<void> enviarTudoParaNuvem({
@@ -158,6 +175,7 @@ class CloudSyncService {
     required List<Encontro> encontros,
     required List<RegistroFrequencia> frequencias,
     required List<CronogramaMes> cronograma,
+    List<MaterialItem> materiais = const [],
   }) async {
     final client = _client;
     if (client == null || !autenticado) return;
@@ -181,6 +199,11 @@ class CloudSyncService {
       await client
           .from('cronograma')
           .upsert(cronograma.map((e) => e.toMap()).toList());
+    }
+    if (materiais.isNotEmpty) {
+      await client
+          .from('materiais')
+          .upsert(materiais.map((e) => e.toMap()).toList());
     }
   }
 
@@ -220,5 +243,17 @@ class CloudSyncService {
     final client = _client;
     if (client == null || !autenticado) return;
     await client.from('cronograma').upsert(mes.toMap());
+  }
+
+  Future<void> upsertMaterial(MaterialItem item) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await client.from('materiais').upsert(item.toMap());
+  }
+
+  Future<void> deleteMaterial(String materialId) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await client.from('materiais').delete().eq('id', materialId);
   }
 }

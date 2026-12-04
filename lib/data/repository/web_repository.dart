@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/aluno.dart';
 import '../../models/cronograma_mes.dart';
 import '../../models/encontro.dart';
+import '../../models/material_item.dart';
 import '../cronograma_seed.dart';
 import 'app_repository.dart';
 
@@ -13,6 +14,7 @@ class WebRepository implements AppRepository {
   static const _kEncontros = 'flor_ananin_encontros_v1';
   static const _kFrequencias = 'flor_ananin_frequencias_v1';
   static const _kCronograma = 'flor_ananin_cronograma_v1';
+  static const _kMateriais = 'flor_ananin_materiais_v1';
 
   SharedPreferences? _prefs;
 
@@ -156,20 +158,52 @@ class WebRepository implements AppRepository {
   }
 
   @override
+  Future<List<MaterialItem>> listarMateriais() async {
+    final list = _lerLista(_kMateriais).map(MaterialItem.fromMap).toList();
+    list.sort((a, b) {
+      final cmpCat = a.categoria.codigo.compareTo(b.categoria.codigo);
+      if (cmpCat != 0) return cmpCat;
+      return a.nome.toLowerCase().compareTo(b.nome.toLowerCase());
+    });
+    return list;
+  }
+
+  @override
+  Future<void> salvarMaterial(MaterialItem item) async {
+    final list = _lerLista(_kMateriais);
+    final idx = list.indexWhere((e) => e['id'] == item.id);
+    if (idx >= 0) {
+      list[idx] = item.toMap();
+    } else {
+      list.add(item.toMap());
+    }
+    await _salvarLista(_kMateriais, list);
+  }
+
+  @override
+  Future<void> excluirMaterial(String materialId) async {
+    final list = _lerLista(_kMateriais)
+      ..removeWhere((e) => e['id'] == materialId);
+    await _salvarLista(_kMateriais, list);
+  }
+
+  @override
   Future<Map<String, dynamic>> exportarBackup() async {
     final alunos = await listarAlunos();
     final encontros = await listarEncontros();
     final frequencias = await listarFrequencias();
     final cronograma = await listarCronograma();
+    final materiais = await listarMateriais();
 
     return {
-      'versao': 1,
+      'versao': 2,
       'projeto': 'Projeto Futebol Educativo - Condomínio Flor do Ananin',
       'exportado_em': DateTime.now().toIso8601String(),
       'alunos': alunos.map((e) => e.toMap()).toList(),
       'encontros': encontros.map((e) => e.toMap()).toList(),
       'frequencias': frequencias.map((e) => e.toMap()).toList(),
       'cronograma': cronograma.map((e) => e.toMap()).toList(),
+      'materiais': materiais.map((e) => e.toMap()).toList(),
     };
   }
 
@@ -205,5 +239,16 @@ class WebRepository implements AppRepository {
     await _salvarLista(_kEncontros, encontros);
     await _salvarLista(_kFrequencias, frequencias);
     await _salvarLista(_kCronograma, cronograma);
+
+    if (dados.containsKey('materiais')) {
+      final materiais = (dados['materiais'] as List<dynamic>? ?? [])
+          .map(
+            (e) => MaterialItem.fromMap(
+              Map<String, dynamic>.from(e as Map),
+            ).toMap(),
+          )
+          .toList();
+      await _salvarLista(_kMateriais, materiais);
+    }
   }
 }
