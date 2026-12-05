@@ -4,6 +4,7 @@ import 'package:escolinha_futebol/models/aluno.dart';
 import 'package:escolinha_futebol/models/encontro.dart';
 import 'package:escolinha_futebol/models/estilo_foto.dart';
 import 'package:escolinha_futebol/models/material_item.dart';
+import 'package:escolinha_futebol/models/papel_usuario.dart';
 import 'package:escolinha_futebol/models/proximo_treino.dart';
 import 'package:escolinha_futebol/models/turma.dart';
 import 'package:escolinha_futebol/services/cloud_sync_service.dart';
@@ -130,5 +131,35 @@ void main() {
       ),
       contains('Sem conexão com a internet'),
     );
+    expect(
+      CloudSyncService.descreverErroAutenticacao(
+        const AuthException('User already registered', statusCode: '422'),
+      ),
+      contains('já possui conta'),
+    );
+  });
+
+  test('Resolve papéis de acesso e serializa vínculo do responsável no Aluno', () {
+    expect(PapelUsuario.fromCodigo('monitor'), PapelUsuario.monitor);
+    expect(PapelUsuario.fromCodigo('admin'), PapelUsuario.monitor);
+    expect(PapelUsuario.fromCodigo('responsavel'), PapelUsuario.responsavel);
+    expect(PapelUsuario.fromCodigo(null), PapelUsuario.responsavel);
+
+    final aluno = Aluno(
+      id: 'aluno_pai_1',
+      nomeCompleto: 'Pedro Silva',
+      dataNascimento: DateTime(2017, 3, 15),
+      turma: Turma.sub11,
+      criadoEm: DateTime(2026, 12, 5),
+      responsavelUserId: 'uuid-pai-123',
+      autorizacaoAssinadaEm: '2026-12-05T06:00:00.000',
+    );
+    final cloud = aluno.toCloudMap();
+    expect(cloud['responsavel_user_id'], 'uuid-pai-123');
+    expect(cloud['autorizacao_assinada_em'], '2026-12-05T06:00:00.000');
+
+    final restaurado = Aluno.fromMap(cloud);
+    expect(restaurado.responsavelUserId, 'uuid-pai-123');
+    expect(restaurado.autorizacaoAssinadaEm, '2026-12-05T06:00:00.000');
   });
 }

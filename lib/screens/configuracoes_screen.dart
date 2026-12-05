@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../models/papel_usuario.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/file_saver.dart';
@@ -24,6 +25,9 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
   final _emailCtrl = TextEditingController();
   final _senhaCtrl = TextEditingController();
   bool _ocupadoNuvem = false;
+  bool _carregandoPerfis = false;
+  List<PerfilUsuario>? _perfis;
+  String? _erroPerfis;
 
   @override
   void initState() {
@@ -94,6 +98,62 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
       }
     } finally {
       if (mounted) setState(() => _ocupadoNuvem = false);
+    }
+  }
+
+  Future<void> _carregarPerfis() async {
+    final provider = context.read<EscolinhaProvider>();
+    setState(() {
+      _carregandoPerfis = true;
+      _erroPerfis = null;
+    });
+    try {
+      final lista = await provider.listarPerfisAcesso();
+      if (!mounted) return;
+      setState(() => _perfis = lista);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _erroPerfis =
+            'Não foi possível carregar os perfis (verifique se o SQL de perfis foi executado no Supabase): $e';
+      });
+    } finally {
+      if (mounted) setState(() => _carregandoPerfis = false);
+    }
+  }
+
+  Future<void> _alterarPapel(PerfilUsuario perfil, PapelUsuario novoPapel) async {
+    final provider = context.read<EscolinhaProvider>();
+    if (perfil.userId == provider.usuarioId &&
+        novoPapel != PapelUsuario.monitor) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Você não pode remover o seu próprio acesso de Monitor.',
+          ),
+        ),
+      );
+      return;
+    }
+    try {
+      await provider.alterarPapelUsuario(
+        userId: perfil.userId,
+        papel: novoPapel,
+      );
+      await _carregarPerfis();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${perfil.email} agora é ${novoPapel.label}.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erro ao atualizar nível de acesso: $e')),
+      );
     }
   }
 
@@ -538,6 +598,146 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+
+              // NÍVEIS DE ACESSO (EQUIPE / PAIS)
+              if (provider.nuvemConectada && provider.ehMonitor) ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.admin_panel_settings_outlined,
+                              color: AppTheme.verdeEscuro,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Níveis de Acesso (Equipe e Pais)',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.verdeEscuro,
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed:
+                                  _carregandoPerfis ? null : _carregarPerfis,
+                              icon: _carregandoPerfis
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.refresh, size: 18),
+                              label: Text(
+                                _perfis == null ? 'Carregar contas' : 'Atualizar',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Novos cadastros feitos pelo site entram automaticamente como "Pai / Responsável" (Portal dos Pais). Aqui você pode promover alguém para "Monitor / Equipe".',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        if (_erroPerfis != null) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            _erroPerfis!,
+                            style: const TextStyle(
+                              color: AppTheme.vermelhoAlerta,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                        if (_perfis != null) ...[
+                          const SizedBox(height: 12),
+                          if (_perfis!.isEmpty)
+                            const Text(
+                              'Nenhuma conta encontrada ainda.',
+                              style: TextStyle(color: AppTheme.textoSec),
+                            )
+                          else
+                            ..._perfis!.map((perfil) {
+                              final ehProprio =
+                                  perfil.userId == provider.usuarioId;
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF6FAF2),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: AppTheme.borda,
+                                  ),
+                                ),
+                                child: Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 10,
+                                  runSpacing: 8,
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          perfil.nome.trim().isNotEmpty
+                                              ? perfil.nome
+                                              : perfil.email,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        if (perfil.email.isNotEmpty)
+                                          Text(
+                                            ehProprio
+                                                ? '${perfil.email} (você)'
+                                                : perfil.email,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.textoSec,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    SegmentedButton<PapelUsuario>(
+                                      segments: const [
+                                        ButtonSegment<PapelUsuario>(
+                                          value: PapelUsuario.monitor,
+                                          label: Text('Monitor'),
+                                        ),
+                                        ButtonSegment<PapelUsuario>(
+                                          value: PapelUsuario.responsavel,
+                                          label: Text('Pais'),
+                                        ),
+                                      ],
+                                      selected: {perfil.papel},
+                                      onSelectionChanged: ehProprio
+                                          ? null
+                                          : (sel) => _alterarPapel(
+                                                perfil,
+                                                sel.first,
+                                              ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
 
               // BACKUP JSON LOCAL
               Card(

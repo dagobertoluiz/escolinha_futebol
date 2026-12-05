@@ -12,8 +12,13 @@ import '../widgets/foto_atleta_animada.dart';
 
 class AlunoFormScreen extends StatefulWidget {
   final Aluno? alunoExistente;
+  final bool modoResponsavel;
 
-  const AlunoFormScreen({super.key, this.alunoExistente});
+  const AlunoFormScreen({
+    super.key,
+    this.alunoExistente,
+    this.modoResponsavel = false,
+  });
 
   @override
   State<AlunoFormScreen> createState() => _AlunoFormScreenState();
@@ -66,6 +71,7 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
   late final TextEditingController _emergNomeCtrl;
   late final TextEditingController _emergTelCtrl;
   late bool _ativo;
+  late bool _termoAceito;
 
   bool _salvando = false;
 
@@ -124,6 +130,14 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
     _emergNomeCtrl = TextEditingController(text: a?.emergenciaNome ?? '');
     _emergTelCtrl = TextEditingController(text: a?.emergenciaTelefone ?? '');
     _ativo = a?.ativo ?? true;
+    _termoAceito = a != null && a.autorizacaoAssinadaEm.isNotEmpty;
+
+    if (widget.modoResponsavel && _respNomeCtrl.text.trim().isEmpty) {
+      final nomeLogado = context.read<EscolinhaProvider>().nomeExibicaoMonitor;
+      if (nomeLogado.isNotEmpty) {
+        _respNomeCtrl.text = nomeLogado;
+      }
+    }
   }
 
   @override
@@ -241,6 +255,16 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
 
   Future<void> _salvar() async {
     if (!_formKey.currentState!.validate()) return;
+    if (widget.modoResponsavel && !_termoAceito) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Marque o Termo de Autorização e Ciência antes de enviar a ficha.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _salvando = true);
 
     try {
@@ -289,13 +313,25 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
         emergenciaNome: _emergNomeCtrl.text.trim(),
         emergenciaTelefone: _emergTelCtrl.text.trim(),
         estrelasCarteirinhaManual: existente?.estrelasCarteirinhaManual ?? -1,
-        ativo: _ativo,
+        ativo: widget.modoResponsavel ? true : _ativo,
         criadoEm: existente?.criadoEm ?? DateTime.now(),
+        responsavelUserId: existente?.responsavelUserId ??
+            (widget.modoResponsavel ? provider.usuarioId : null),
+        autorizacaoAssinadaEm: widget.modoResponsavel
+            ? DateTime.now().toIso8601String()
+            : (existente?.autorizacaoAssinadaEm ?? ''),
       );
 
       await provider.salvarAluno(aluno);
       if (!mounted) return;
       Navigator.of(context).pop(aluno);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Não foi possível salvar a ficha agora: $e'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
@@ -308,7 +344,13 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(editando ? 'Editar Ficha do Aluno' : 'Nova Ficha de Cadastro'),
+        title: Text(
+          widget.modoResponsavel
+              ? (editando
+                  ? 'Editar Ficha de Autorização'
+                  : 'Ficha de Inscrição e Autorização')
+              : (editando ? 'Editar Ficha do Aluno' : 'Nova Ficha de Cadastro'),
+        ),
         actions: [
           TextButton.icon(
             onPressed: _salvando ? null : _salvar,
@@ -799,7 +841,7 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
                           ),
                         ],
                       ),
-                      if (editando) ...[
+                      if (editando && !widget.modoResponsavel) ...[
                         const SizedBox(height: 10),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
@@ -811,6 +853,31 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
                     ],
                   ),
                 ),
+                if (widget.modoResponsavel) ...[
+                  const SizedBox(height: 14),
+                  _SecaoCard(
+                    titulo: '5. Termo de Autorização e Ciência',
+                    icone: Icons.fact_check_outlined,
+                    corCabecalho: AppTheme.verdePrincipal,
+                    child: CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _termoAceito,
+                      onChanged: (v) =>
+                          setState(() => _termoAceito = v ?? false),
+                      title: const Text(
+                        'Declaro que sou responsável legal pela criança e confirmo todas as informações acima.',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Autorizo a participação nas atividades do Futebol da Criançada — Condomínio Flor do Ananin conforme as opções de treinos, saúde e fotos/vídeos assinaladas nesta ficha.',
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 SizedBox(
                   height: 48,
@@ -818,9 +885,13 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
                     onPressed: _salvando ? null : _salvar,
                     icon: const Icon(Icons.save),
                     label: Text(
-                      editando
-                          ? 'Salvar Alterações da Ficha'
-                          : 'Cadastrar Criança na Escolinha',
+                      widget.modoResponsavel
+                          ? (editando
+                              ? 'Atualizar Ficha e Autorização'
+                              : 'Enviar Ficha e Autorização')
+                          : (editando
+                              ? 'Salvar Alterações da Ficha'
+                              : 'Cadastrar Criança na Escolinha'),
                       style: const TextStyle(fontSize: 16),
                     ),
                   ),

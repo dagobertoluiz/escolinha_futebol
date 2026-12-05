@@ -103,77 +103,79 @@ class _CarteirinhaScreenState extends State<CarteirinhaScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Controle das 5 estrelas
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Estrelas da Carteirinha (Atleta da Cooperação)',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.verdeEscuro,
+                // Controle das 5 estrelas (exclusivo de Monitores)
+                if (provider.ehMonitor) ...[
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Estrelas da Carteirinha (Atleta da Cooperação)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.verdeEscuro,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          usandoManual
-                              ? 'Modo manual: $estrelas de 5 estrelas (Cartões Verdes na chamada: $totalCartoes).'
-                              : 'Automático pelos Cartões Verdes da chamada ($totalCartoes conquistados → $estrelas/5 ★).',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: Colors.grey.shade700,
+                          const SizedBox(height: 6),
+                          Text(
+                            usandoManual
+                                ? 'Modo manual: $estrelas de 5 estrelas (Cartões Verdes na chamada: $totalCartoes).'
+                                : 'Automático pelos Cartões Verdes da chamada ($totalCartoes conquistados → $estrelas/5 ★).',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.grey.shade700,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (int i = 1; i <= 5; i++)
-                              IconButton(
-                                icon: Icon(
-                                  i <= estrelas
-                                      ? Icons.star
-                                      : Icons.star_border,
-                                  size: 32,
-                                  color: i <= estrelas
-                                      ? AppTheme.amarelo
-                                      : AppTheme.verdePrincipal,
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (int i = 1; i <= 5; i++)
+                                IconButton(
+                                  icon: Icon(
+                                    i <= estrelas
+                                        ? Icons.star
+                                        : Icons.star_border,
+                                    size: 32,
+                                    color: i <= estrelas
+                                        ? AppTheme.amarelo
+                                        : AppTheme.verdePrincipal,
+                                  ),
+                                  onPressed: () {
+                                    provider.salvarAluno(
+                                      aluno.copyWith(
+                                        estrelasCarteirinhaManual: i,
+                                      ),
+                                    );
+                                  },
                                 ),
-                                onPressed: () {
-                                  provider.salvarAluno(
-                                    aluno.copyWith(
-                                      estrelasCarteirinhaManual: i,
-                                    ),
-                                  );
-                                },
+                            ],
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              TextButton(
+                                onPressed: () => provider.salvarAluno(
+                                  aluno.copyWith(estrelasCarteirinhaManual: 0),
+                                ),
+                                child: const Text('Zerar (0 ★)'),
                               ),
-                          ],
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            TextButton(
-                              onPressed: () => provider.salvarAluno(
-                                aluno.copyWith(estrelasCarteirinhaManual: 0),
+                              TextButton(
+                                onPressed: () => provider.salvarAluno(
+                                  aluno.copyWith(estrelasCarteirinhaManual: -1),
+                                ),
+                                child: const Text('Usar Automático'),
                               ),
-                              child: const Text('Zerar (0 ★)'),
-                            ),
-                            TextButton(
-                              onPressed: () => provider.salvarAluno(
-                                aluno.copyWith(estrelasCarteirinhaManual: -1),
-                              ),
-                              child: const Text('Usar Automático'),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
+                ],
 
                 // Trocar estilo animado direto na Carteirinha
                 Card(

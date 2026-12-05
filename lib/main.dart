@@ -6,6 +6,7 @@ import 'data/repository/repository_factory.dart';
 import 'providers/escolinha_provider.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_monitor_screen.dart';
+import 'screens/portal_pais_screen.dart';
 import 'services/cloud_sync_service.dart';
 import 'theme/app_theme.dart';
 
@@ -31,6 +32,8 @@ class EscolinhaFutebolApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final exigirLogin =
         context.select<EscolinhaProvider, bool>((p) => p.exigirLogin);
+    final ehResponsavel =
+        context.select<EscolinhaProvider, bool>((p) => p.ehResponsavel);
 
     return MaterialApp(
       title: 'Futebol da Criançada — Flor do Ananin',
@@ -45,7 +48,9 @@ class EscolinhaFutebolApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: exigirLogin ? const LoginMonitorScreen() : const HomeShell(),
+      home: exigirLogin
+          ? const LoginMonitorScreen()
+          : (ehResponsavel ? const PortalPaisScreen() : const HomeShell()),
     );
   }
 }

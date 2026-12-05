@@ -8,6 +8,7 @@ import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
 import '../models/material_item.dart';
+import '../models/papel_usuario.dart';
 
 class CloudSyncService {
   static const String _envUrl = String.fromEnvironment('SUPABASE_URL');
@@ -77,6 +78,22 @@ class CloudSyncService {
       return 'Usuário não encontrado. Verifique se o e-mail está cadastrado no Supabase.';
     }
 
+    if (lower.contains('already registered') ||
+        lower.contains('user_already_exists') ||
+        lower.contains('already exists')) {
+      return 'Este e-mail já possui conta cadastrada. Use a aba "Entrar" para acessar.';
+    }
+
+    if (lower.contains('password should be at least') ||
+        lower.contains('weak_password')) {
+      return 'A senha precisa ter pelo menos 6 caracteres.';
+    }
+
+    if (lower.contains('signups not allowed') ||
+        lower.contains('signup_disabled')) {
+      return 'O cadastro de novas contas está desativado no Supabase. Peça ao administrador para habilitar "Allow new users to sign up".';
+    }
+
     if (lower.contains('invalid api key') ||
         lower.contains('no api key') ||
         lower.contains('apikey') ||
@@ -114,6 +131,8 @@ class CloudSyncService {
       _inicializado ? Supabase.instance.client : null;
 
   bool get autenticado => _client?.auth.currentUser != null;
+
+  String? get userId => _client?.auth.currentUser?.id;
 
   String? get emailMonitor => _client?.auth.currentUser?.email;
 
@@ -189,6 +208,97 @@ class CloudSyncService {
         .timeout(const Duration(seconds: 15));
   }
 
+  /// Cria conta própria de Pai/Responsável.
+  /// Retorna `true` se o usuário já entrou com sessão ativa imediata, ou `false`
+  /// se o Supabase exigiu confirmação do e-mail antes do primeiro login.
+  Future<bool> cadastrarResponsavel({
+    required String nome,
+    required String email,
+    required String senha,
+  }) async {
+    final client = _client;
+    if (client == null) {
+      throw StateError(
+        'Nuvem não configurada. Informe a URL e a Anon Key do Supabase.',
+      );
+    }
+    final res = await client.auth
+        .signUp(
+          email: email.trim(),
+          password: senha,
+          data: {'nome': nome.trim()},
+        )
+        .timeout(const Duration(seconds: 15));
+    return res.session != null;
+  }
+
+  /// Consulta o nível de acesso (`monitor` ou `responsavel`) do usuário logado.
+  Future<PapelUsuario> buscarPapelUsuario() async {
+    final client = _client;
+    final uid = userId;
+    if (client == null || uid == null) return PapelUsuario.monitor;
+
+    try {
+      await garantirSessaoValida();
+      final row = await client
+          .from('perfis')
+          .select('papel')
+          .eq('user_id', uid)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 12));
+
+      if (row != null) {
+        return PapelUsuario.fromCodigo(row['papel'] as String?);
+      }
+
+      // Garante registro padrão como 'responsavel' se a trigger ainda não criou
+      try {
+        await client.from('perfis').insert({
+          'user_id': uid,
+          'email': emailMonitor ?? '',
+          'nome': nomeMonitorMetadados ?? '',
+          'papel': PapelUsuario.responsavel.codigo,
+        });
+      } catch (_) {}
+      return PapelUsuario.responsavel;
+    } catch (e) {
+      final msg = e.toString().toLowerCase();
+      // Compatibilidade: se a tabela perfis ainda não foi criada no Supabase,
+      // mantém os monitores atuais funcionando sem travar o app.
+      if (msg.contains('42p01') ||
+          msg.contains('could not find the table') ||
+          msg.contains('does not exist')) {
+        debugPrint('Tabela perfis ainda não criada no Supabase: $e');
+        return PapelUsuario.monitor;
+      }
+      debugPrint('Erro ao consultar papel do usuário: $e');
+      return PapelUsuario.responsavel;
+    }
+  }
+
+  Future<List<PerfilUsuario>> listarPerfis() async {
+    final client = _client;
+    if (client == null || !autenticado) return const [];
+    final rows = await _comRetry<List<Map<String, dynamic>>>(
+      () => client.from('perfis').select().order('created_at'),
+    );
+    return rows.map(PerfilUsuario.fromMap).toList();
+  }
+
+  Future<void> atualizarPapelUsuario({
+    required String userId,
+    required PapelUsuario papel,
+  }) async {
+    final client = _client;
+    if (client == null || !autenticado) return;
+    await _comRetry(
+      () => client
+          .from('perfis')
+          .update({'papel': papel.codigo})
+          .eq('user_id', userId),
+    );
+  }
+
   Future<void> sair() async {
     await pararRealtime();
     await _client?.auth.signOut();
@@ -237,8 +347,14 @@ class CloudSyncService {
     }
   }
 
-  void iniciarRealtime(VoidCallback onMudancaRemota) {
+  bool _ultimoRealtimeMonitor = true;
+
+  void iniciarRealtime(
+    VoidCallback onMudancaRemota, {
+    bool ehMonitor = true,
+  }) {
     _onMudancaRemota = onMudancaRemota;
+    _ultimoRealtimeMonitor = ehMonitor;
     final client = _client;
     if (client == null || !autenticado) return;
     if (_canalRealtime != null && _realtimeConectado) return;
@@ -255,14 +371,21 @@ class CloudSyncService {
     final canal = client.channel(
       'flor_ananin_realtime_${DateTime.now().millisecondsSinceEpoch}',
     );
-    for (final tabela in [
-      'alunos',
-      'encontros',
-      'frequencias',
-      'cronograma',
-      'materiais',
-      'configuracoes',
-    ]) {
+    final tabelas = ehMonitor
+        ? const [
+            'alunos',
+            'encontros',
+            'frequencias',
+            'cronograma',
+            'materiais',
+            'configuracoes',
+          ]
+        : const [
+            'alunos',
+            'cronograma',
+            'configuracoes',
+          ];
+    for (final tabela in tabelas) {
       canal.onPostgresChanges(
         event: PostgresChangeEvent.all,
         schema: 'public',
@@ -285,7 +408,7 @@ class CloudSyncService {
   void garantirRealtimeAtivo() {
     final cb = _onMudancaRemota;
     if (cb != null && autenticado && !_realtimeConectado) {
-      iniciarRealtime(cb);
+      iniciarRealtime(cb, ehMonitor: _ultimoRealtimeMonitor);
     }
   }
 
@@ -301,32 +424,44 @@ class CloudSyncService {
     }
   }
 
-  Future<Map<String, dynamic>?> baixarTudoDaNuvem() async {
+  Future<Map<String, dynamic>?> baixarTudoDaNuvem({
+    bool ehMonitor = true,
+  }) async {
     final client = _client;
     if (client == null || !autenticado) return null;
 
     return _comRetry(() async {
-      // Executa as consultas principais em paralelo (muito mais rápido no 4G)
-      final resultados = await Future.wait<List<Map<String, dynamic>>>([
-        client.from('alunos').select(),
-        client.from('encontros').select(),
-        client.from('frequencias').select(),
-        client.from('cronograma').select(),
-      ]);
+      final resultado = <String, dynamic>{};
 
-      final resultado = <String, dynamic>{
-        'alunos': resultados[0],
-        'encontros': resultados[1],
-        'frequencias': resultados[2],
-        'cronograma': resultados[3],
-      };
+      if (ehMonitor) {
+        // Executa as consultas principais em paralelo (muito mais rápido no 4G)
+        final resultados = await Future.wait<List<Map<String, dynamic>>>([
+          client.from('alunos').select(),
+          client.from('encontros').select(),
+          client.from('frequencias').select(),
+          client.from('cronograma').select(),
+        ]);
 
-      // Busca materiais de forma segura (não quebra o resto se a tabela ainda não foi criada)
-      try {
-        final materiais = await client.from('materiais').select();
-        resultado['materiais'] = materiais;
-      } catch (e) {
-        debugPrint('Tabela materiais ainda não disponível na nuvem: $e');
+        resultado['alunos'] = resultados[0];
+        resultado['encontros'] = resultados[1];
+        resultado['frequencias'] = resultados[2];
+        resultado['cronograma'] = resultados[3];
+
+        // Busca materiais de forma segura (não quebra o resto se a tabela ainda não foi criada)
+        try {
+          final materiais = await client.from('materiais').select();
+          resultado['materiais'] = materiais;
+        } catch (e) {
+          debugPrint('Tabela materiais ainda não disponível na nuvem: $e');
+        }
+      } else {
+        // Portal dos Pais: busca somente seus filhos (filtrado por RLS) + cronograma
+        final resultados = await Future.wait<List<Map<String, dynamic>>>([
+          client.from('alunos').select(),
+          client.from('cronograma').select(),
+        ]);
+        resultado['alunos'] = resultados[0];
+        resultado['cronograma'] = resultados[1];
       }
 
       // Busca configurações compartilhadas (ex.: próximo treino) de forma segura
@@ -355,7 +490,7 @@ class CloudSyncService {
       if (alunos.isNotEmpty) {
         await client
             .from('alunos')
-            .upsert(alunos.map((e) => e.toMap()).toList());
+            .upsert(alunos.map((e) => e.toCloudMap()).toList());
       }
       if (encontros.isNotEmpty) {
         await client
@@ -383,7 +518,7 @@ class CloudSyncService {
   Future<void> upsertAluno(Aluno aluno) async {
     final client = _client;
     if (client == null || !autenticado) return;
-    await _comRetry(() => client.from('alunos').upsert(aluno.toMap()));
+    await _comRetry(() => client.from('alunos').upsert(aluno.toCloudMap()));
   }
 
   Future<void> deleteAluno(String alunoId) async {

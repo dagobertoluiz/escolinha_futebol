@@ -15,31 +15,58 @@ class LoginMonitorScreen extends StatefulWidget {
 
 class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _nomeCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _senhaCtrl = TextEditingController();
+  final _confirmarSenhaCtrl = TextEditingController();
+
+  bool _modoCadastroPais = false;
   bool _ocultarSenha = true;
   bool _entrando = false;
   String? _erro;
+  String? _avisoSucesso;
 
   @override
   void dispose() {
+    _nomeCtrl.dispose();
     _emailCtrl.dispose();
     _senhaCtrl.dispose();
+    _confirmarSenhaCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _fazerLogin() async {
+  Future<void> _enviarFormulario() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _entrando = true;
       _erro = null;
+      _avisoSucesso = null;
     });
 
     try {
-      await context.read<EscolinhaProvider>().entrarNaNuvem(
-            email: _emailCtrl.text.trim(),
-            senha: _senhaCtrl.text,
-          );
+      final provider = context.read<EscolinhaProvider>();
+      if (_modoCadastroPais) {
+        final entrouAgora = await provider.cadastrarResponsavelNaNuvem(
+          nome: _nomeCtrl.text.trim(),
+          email: _emailCtrl.text.trim(),
+          senha: _senhaCtrl.text,
+        );
+        if (!mounted) return;
+        if (!entrouAgora) {
+          setState(() {
+            _modoCadastroPais = false;
+            _senhaCtrl.clear();
+            _confirmarSenhaCtrl.clear();
+            _avisoSucesso =
+                'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme lá e volte aqui para entrar.';
+          });
+        }
+      } else {
+        await provider.entrarNaNuvem(
+          email: _emailCtrl.text.trim(),
+          senha: _senhaCtrl.text,
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -57,182 +84,317 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: Image.asset(
-                          'assets/images/app_icon.jpg',
-                          width: 72,
-                          height: 72,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.sports_soccer,
-                            size: 20,
-                            color: AppTheme.verdePrincipal,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Image.asset(
+                            'assets/images/app_icon.jpg',
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.cover,
                           ),
-                          SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'FUTEBOL DA CRIANÇADA',
-                              textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 14),
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.sports_soccer,
+                              size: 20,
+                              color: AppTheme.verdePrincipal,
+                            ),
+                            SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'FUTEBOL DA CRIANÇADA',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppTheme.verdeEscuro,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 6),
+                            Icon(
+                              Icons.sports_soccer,
+                              size: 20,
+                              color: AppTheme.verdePrincipal,
+                            ),
+                          ],
+                        ),
+                        const Text(
+                          'Condomínio Flor do Ananin • Equipe e Famílias',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: Colors.black54),
+                        ),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment<bool>(
+                                value: false,
+                                icon: Icon(Icons.login, size: 17),
+                                label: Text('Entrar'),
+                              ),
+                              ButtonSegment<bool>(
+                                value: true,
+                                icon: Icon(Icons.family_restroom, size: 17),
+                                label: Text('Sou Pai / Criar conta'),
+                              ),
+                            ],
+                            selected: {_modoCadastroPais},
+                            onSelectionChanged: _entrando
+                                ? null
+                                : (sel) {
+                                    setState(() {
+                                      _modoCadastroPais = sel.first;
+                                      _erro = null;
+                                      _avisoSucesso = null;
+                                    });
+                                  },
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        if (_modoCadastroPais) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAF4DF),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              'Crie sua conta de responsável para preencher a ficha de inscrição e autorização do seu filho(a) com segurança.',
                               style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
+                                fontSize: 12.5,
                                 color: AppTheme.verdeEscuro,
                               ),
                             ),
                           ),
-                          SizedBox(width: 6),
-                          Icon(
-                            Icons.sports_soccer,
-                            size: 20,
-                            color: AppTheme.verdePrincipal,
+                          TextFormField(
+                            controller: _nomeCtrl,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: const InputDecoration(
+                              labelText: 'Nome do Pai / Mãe / Responsável',
+                              prefixIcon: Icon(Icons.person_outline),
+                            ),
+                            validator: (v) {
+                              if (!_modoCadastroPais) return null;
+                              return (v == null || v.trim().length < 3)
+                                  ? 'Informe seu nome completo'
+                                  : null;
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        TextFormField(
+                          controller: _emailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: InputDecoration(
+                            labelText: _modoCadastroPais
+                                ? 'Seu E-mail'
+                                : 'E-mail (Monitor ou Responsável)',
+                            prefixIcon: const Icon(Icons.email_outlined),
+                          ),
+                          validator: (v) => (v == null || !v.contains('@'))
+                              ? 'Informe um e-mail válido'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _senhaCtrl,
+                          obscureText: _ocultarSenha,
+                          decoration: InputDecoration(
+                            labelText: _modoCadastroPais
+                                ? 'Crie uma senha (mín. 6 caracteres)'
+                                : 'Senha',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _ocultarSenha
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () => setState(
+                                () => _ocultarSenha = !_ocultarSenha,
+                              ),
+                            ),
+                          ),
+                          validator: (v) => (v == null || v.length < 6)
+                              ? 'A senha deve ter pelo menos 6 caracteres'
+                              : null,
+                          onFieldSubmitted: _modoCadastroPais
+                              ? null
+                              : (_) => _enviarFormulario(),
+                        ),
+                        if (_modoCadastroPais) ...[
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _confirmarSenhaCtrl,
+                            obscureText: _ocultarSenha,
+                            decoration: const InputDecoration(
+                              labelText: 'Confirmar senha',
+                              prefixIcon: Icon(Icons.lock_reset_outlined),
+                            ),
+                            validator: (v) {
+                              if (!_modoCadastroPais) return null;
+                              if (v != _senhaCtrl.text) {
+                                return 'As senhas não conferem';
+                              }
+                              return null;
+                            },
+                            onFieldSubmitted: (_) => _enviarFormulario(),
                           ),
                         ],
-                      ),
-                      const Text(
-                        'Condomínio Flor do Ananin • Acesso dos Monitores',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: Colors.black54),
-                      ),
-                      const SizedBox(height: 22),
-                      TextFormField(
-                        controller: _emailCtrl,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: 'E-mail do Monitor',
-                          prefixIcon: Icon(Icons.email_outlined),
-                        ),
-                        validator: (v) =>
-                            (v == null || !v.contains('@'))
-                                ? 'Informe um e-mail válido'
-                                : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _senhaCtrl,
-                        obscureText: _ocultarSenha,
-                        decoration: InputDecoration(
-                          labelText: 'Senha',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _ocultarSenha
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                            onPressed: () =>
-                                setState(() => _ocultarSenha = !_ocultarSenha),
-                          ),
-                        ),
-                        validator: (v) => (v == null || v.length < 6)
-                            ? 'Informe sua senha'
-                            : null,
-                        onFieldSubmitted: (_) => _fazerLogin(),
-                      ),
-                      if (_erro != null) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFEBEE),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: AppTheme.vermelhoAlerta
-                                  .withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.only(top: 1),
-                                child: Icon(
-                                  Icons.error_outline,
-                                  size: 18,
-                                  color: AppTheme.vermelhoAlerta,
-                                ),
+                        if (_avisoSucesso != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAF4DF),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppTheme.verdePrincipal
+                                    .withValues(alpha: 0.35),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _erro!,
-                                  style: const TextStyle(
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 1),
+                                  child: Icon(
+                                    Icons.check_circle_outline,
+                                    size: 18,
+                                    color: AppTheme.verdePrincipal,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _avisoSucesso!,
+                                    style: const TextStyle(
+                                      color: AppTheme.verdeEscuro,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        if (_erro != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFEBEE),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppTheme.vermelhoAlerta
+                                    .withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 1),
+                                  child: Icon(
+                                    Icons.error_outline,
+                                    size: 18,
                                     color: AppTheme.vermelhoAlerta,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 18),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton.icon(
-                          onPressed: _entrando ? null : _fazerLogin,
-                          icon: _entrando
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _erro!,
+                                    style: const TextStyle(
+                                      color: AppTheme.vermelhoAlerta,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                )
-                              : const Icon(Icons.cloud_done_outlined),
-                          label: Text(
-                            _entrando
-                                ? 'Conectando...'
-                                : 'Entrar e Sincronizar',
-                            style: const TextStyle(fontSize: 15),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: _entrando ? null : _enviarFormulario,
+                            icon: _entrando
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Icon(
+                                    _modoCadastroPais
+                                        ? Icons.person_add_alt_1
+                                        : Icons.cloud_done_outlined,
+                                  ),
+                            label: Text(
+                              _entrando
+                                  ? (_modoCadastroPais
+                                      ? 'Criando conta...'
+                                      : 'Conectando...')
+                                  : (_modoCadastroPais
+                                      ? 'Criar Conta de Responsável'
+                                      : 'Entrar'),
+                              style: const TextStyle(fontSize: 15),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextButton(
-                        onPressed: _entrando
-                            ? null
-                            : () => context
-                                .read<EscolinhaProvider>()
-                                .continuarOfflineSemLogin(),
-                        child: const Text(
-                          'Continuar apenas Offline neste aparelho',
-                        ),
-                      ),
-                    ],
+                        if (!_modoCadastroPais) ...[
+                          const SizedBox(height: 10),
+                          TextButton(
+                            onPressed: _entrando
+                                ? null
+                                : () => context
+                                    .read<EscolinhaProvider>()
+                                    .continuarOfflineSemLogin(),
+                            child: const Text(
+                              'Continuar apenas Offline neste aparelho',
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

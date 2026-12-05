@@ -1,6 +1,6 @@
 -- ============================================================================
--- PROJETO FUTEBOL EDUCATIVO — CONDOMÍNIO FLOR DO ANANIN
--- Script SQL para Supabase (PostgreSQL + RLS + Realtime)
+-- FUTEBOL DA CRIANÇADA — CONDOMÍNIO FLOR DO ANANIN
+-- Script SQL para Supabase (PostgreSQL + Perfis/Níveis de Acesso + RLS + Realtime)
 -- Cole tudo no SQL Editor do seu projeto Supabase e clique em RUN.
 -- ============================================================================
 
@@ -46,8 +46,16 @@ CREATE TABLE IF NOT EXISTS public.alunos (
   estrelas_carteirinha_manual INTEGER DEFAULT -1,
   ativo INTEGER DEFAULT 1,
   criado_em TEXT NOT NULL,
+  responsavel_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  autorizacao_assinada_em TEXT DEFAULT '',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Migração segura para bancos já existentes (vínculo com conta do responsável)
+ALTER TABLE public.alunos
+  ADD COLUMN IF NOT EXISTS responsavel_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE public.alunos
+  ADD COLUMN IF NOT EXISTS autorizacao_assinada_em TEXT DEFAULT '';
 
 -- 2. TABELA DE ENCONTROS (AULAS / TREINOS)
 CREATE TABLE IF NOT EXISTS public.encontros (
@@ -112,16 +120,78 @@ CREATE TABLE IF NOT EXISTS public.configuracoes (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 7. TABELA DE PERFIS E NÍVEIS DE ACESSO (monitor | responsavel)
+CREATE TABLE IF NOT EXISTS public.perfis (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT DEFAULT '',
+  nome TEXT DEFAULT '',
+  papel TEXT NOT NULL DEFAULT 'responsavel' CHECK (papel IN ('monitor', 'responsavel')),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Promove automaticamente TODOS os usuários que já existem hoje para 'monitor'
+-- (assim nenhum monitor atual perde acesso!)
+INSERT INTO public.perfis (user_id, email, nome, papel)
+SELECT
+  id,
+  COALESCE(email, ''),
+  COALESCE(raw_user_meta_data->>'nome', raw_user_meta_data->>'name', ''),
+  'monitor'
+FROM auth.users
+ON CONFLICT (user_id) DO NOTHING;
+
+-- Função + Trigger: todo novo cadastro pelo app nasce como 'responsavel' (Portal dos Pais)
+CREATE OR REPLACE FUNCTION public.handle_new_user_perfil()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.perfis (user_id, email, nome, papel)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.email, ''),
+    COALESCE(NEW.raw_user_meta_data->>'nome', NEW.raw_user_meta_data->>'name', ''),
+    'responsavel'
+  )
+  ON CONFLICT (user_id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created_perfil ON auth.users;
+CREATE TRIGGER on_auth_user_created_perfil
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user_perfil();
+
+-- Função auxiliar segura para checar se o usuário logado é Monitor/Equipe
+CREATE OR REPLACE FUNCTION public.eh_monitor()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.perfis
+    WHERE user_id = auth.uid() AND papel = 'monitor'
+  );
+$$;
+
 -- ============================================================================
--- SEGURANÇA (Permissões GRANT + Row Level Security — somente monitores logados)
+-- SEGURANÇA (Permissões GRANT + Row Level Security por nível de acesso — LGPD)
 -- ============================================================================
 GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT EXECUTE ON FUNCTION public.eh_monitor() TO authenticated;
+
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.alunos TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.encontros TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.frequencias TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.cronograma TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.materiais TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.configuracoes TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.perfis TO authenticated;
 
 ALTER TABLE public.alunos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.encontros ENABLE ROW LEVEL SECURITY;
@@ -129,30 +199,92 @@ ALTER TABLE public.frequencias ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cronograma ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.materiais ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.configuracoes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.perfis ENABLE ROW LEVEL SECURITY;
 
+-- PERFIS: usuário vê o próprio perfil; monitores veem e gerenciam todos os perfis
+DROP POLICY IF EXISTS "perfis_select_proprio_ou_monitor" ON public.perfis;
+CREATE POLICY "perfis_select_proprio_ou_monitor" ON public.perfis
+  FOR SELECT TO authenticated
+  USING (user_id = auth.uid() OR public.eh_monitor());
+
+DROP POLICY IF EXISTS "perfis_insert_proprio_responsavel" ON public.perfis;
+CREATE POLICY "perfis_insert_proprio_responsavel" ON public.perfis
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    (user_id = auth.uid() AND papel = 'responsavel')
+    OR public.eh_monitor()
+  );
+
+DROP POLICY IF EXISTS "perfis_update_somente_monitor" ON public.perfis;
+CREATE POLICY "perfis_update_somente_monitor" ON public.perfis
+  FOR UPDATE TO authenticated
+  USING (public.eh_monitor())
+  WITH CHECK (public.eh_monitor());
+
+-- ALUNOS: monitores têm acesso total; pais só veem/cadastram/editam OS PRÓPRIOS FILHOS
 DROP POLICY IF EXISTS "monitores_alunos_all" ON public.alunos;
 CREATE POLICY "monitores_alunos_all" ON public.alunos
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+  FOR ALL TO authenticated
+  USING (public.eh_monitor())
+  WITH CHECK (public.eh_monitor());
 
+DROP POLICY IF EXISTS "responsaveis_alunos_select" ON public.alunos;
+CREATE POLICY "responsaveis_alunos_select" ON public.alunos
+  FOR SELECT TO authenticated
+  USING (responsavel_user_id = auth.uid());
+
+DROP POLICY IF EXISTS "responsaveis_alunos_insert" ON public.alunos;
+CREATE POLICY "responsaveis_alunos_insert" ON public.alunos
+  FOR INSERT TO authenticated
+  WITH CHECK (responsavel_user_id = auth.uid());
+
+DROP POLICY IF EXISTS "responsaveis_alunos_update" ON public.alunos;
+CREATE POLICY "responsaveis_alunos_update" ON public.alunos
+  FOR UPDATE TO authenticated
+  USING (responsavel_user_id = auth.uid())
+  WITH CHECK (responsavel_user_id = auth.uid());
+
+-- ENCONTROS, FREQUÊNCIAS E MATERIAIS: acesso exclusivo de Monitores
 DROP POLICY IF EXISTS "monitores_encontros_all" ON public.encontros;
 CREATE POLICY "monitores_encontros_all" ON public.encontros
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+  FOR ALL TO authenticated
+  USING (public.eh_monitor())
+  WITH CHECK (public.eh_monitor());
 
 DROP POLICY IF EXISTS "monitores_frequencias_all" ON public.frequencias;
 CREATE POLICY "monitores_frequencias_all" ON public.frequencias
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "monitores_cronograma_all" ON public.cronograma;
-CREATE POLICY "monitores_cronograma_all" ON public.cronograma
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+  FOR ALL TO authenticated
+  USING (public.eh_monitor())
+  WITH CHECK (public.eh_monitor());
 
 DROP POLICY IF EXISTS "monitores_materiais_all" ON public.materiais;
 CREATE POLICY "monitores_materiais_all" ON public.materiais
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+  FOR ALL TO authenticated
+  USING (public.eh_monitor())
+  WITH CHECK (public.eh_monitor());
+
+-- CRONOGRAMA E CONFIGURAÇÕES (Próximo treino): monitores editam tudo; pais apenas leem
+DROP POLICY IF EXISTS "monitores_cronograma_all" ON public.cronograma;
+CREATE POLICY "monitores_cronograma_all" ON public.cronograma
+  FOR ALL TO authenticated
+  USING (public.eh_monitor())
+  WITH CHECK (public.eh_monitor());
+
+DROP POLICY IF EXISTS "responsaveis_cronograma_select" ON public.cronograma;
+CREATE POLICY "responsaveis_cronograma_select" ON public.cronograma
+  FOR SELECT TO authenticated
+  USING (true);
 
 DROP POLICY IF EXISTS "monitores_configuracoes_all" ON public.configuracoes;
 CREATE POLICY "monitores_configuracoes_all" ON public.configuracoes
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+  FOR ALL TO authenticated
+  USING (public.eh_monitor())
+  WITH CHECK (public.eh_monitor());
+
+DROP POLICY IF EXISTS "responsaveis_configuracoes_select" ON public.configuracoes;
+CREATE POLICY "responsaveis_configuracoes_select" ON public.configuracoes
+  FOR SELECT TO authenticated
+  USING (true);
 
 -- ============================================================================
 -- REALTIME (Sincronização automática em tempo real entre celulares)
@@ -163,6 +295,7 @@ ALTER TABLE public.frequencias REPLICA IDENTITY FULL;
 ALTER TABLE public.cronograma REPLICA IDENTITY FULL;
 ALTER TABLE public.materiais REPLICA IDENTITY FULL;
 ALTER TABLE public.configuracoes REPLICA IDENTITY FULL;
+ALTER TABLE public.perfis REPLICA IDENTITY FULL;
 
 DO $$
 BEGIN
@@ -201,5 +334,11 @@ BEGIN
     WHERE pubname = 'supabase_realtime' AND tablename = 'configuracoes'
   ) THEN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.configuracoes;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND tablename = 'perfis'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.perfis;
   END IF;
 END $$;

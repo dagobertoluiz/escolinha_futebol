@@ -28,7 +28,7 @@ class SqliteRepository implements AppRepository {
 
     _db = await openDatabase(
       dbPath,
-      version: 4,
+      version: 5,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute(
@@ -58,6 +58,14 @@ class SqliteRepository implements AppRepository {
               atualizado_em TEXT NOT NULL
             )
           ''');
+        }
+        if (oldVersion < 5) {
+          await db.execute(
+            'ALTER TABLE alunos ADD COLUMN responsavel_user_id TEXT',
+          );
+          await db.execute(
+            "ALTER TABLE alunos ADD COLUMN autorizacao_assinada_em TEXT DEFAULT ''",
+          );
         }
       },
       onCreate: (db, version) async {
@@ -102,7 +110,9 @@ class SqliteRepository implements AppRepository {
             emergencia_telefone TEXT,
             estrelas_carteirinha_manual INTEGER DEFAULT -1,
             ativo INTEGER DEFAULT 1,
-            criado_em TEXT NOT NULL
+            criado_em TEXT NOT NULL,
+            responsavel_user_id TEXT,
+            autorizacao_assinada_em TEXT DEFAULT ''
           )
         ''');
 

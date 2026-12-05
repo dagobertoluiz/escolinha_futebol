@@ -51,10 +51,12 @@ class Aluno {
   final String emergenciaNome;
   final String emergenciaTelefone;
 
-  // Controle interno
+  // Controle interno e vínculo com Portal dos Pais
   final int estrelasCarteirinhaManual; // Se >= 0 substitui cálculo automático; -1 usa automático
   final bool ativo;
   final DateTime criadoEm;
+  final String? responsavelUserId;
+  final String autorizacaoAssinadaEm;
 
   const Aluno({
     required this.id,
@@ -97,6 +99,8 @@ class Aluno {
     this.estrelasCarteirinhaManual = -1,
     this.ativo = true,
     required this.criadoEm,
+    this.responsavelUserId,
+    this.autorizacaoAssinadaEm = '',
   });
 
   int get idade {
@@ -230,6 +234,8 @@ class Aluno {
     int? estrelasCarteirinhaManual,
     bool? ativo,
     DateTime? criadoEm,
+    String? responsavelUserId,
+    String? autorizacaoAssinadaEm,
   }) {
     return Aluno(
       id: id ?? this.id,
@@ -280,6 +286,9 @@ class Aluno {
           estrelasCarteirinhaManual ?? this.estrelasCarteirinhaManual,
       ativo: ativo ?? this.ativo,
       criadoEm: criadoEm ?? this.criadoEm,
+      responsavelUserId: responsavelUserId ?? this.responsavelUserId,
+      autorizacaoAssinadaEm:
+          autorizacaoAssinadaEm ?? this.autorizacaoAssinadaEm,
     );
   }
 
@@ -325,7 +334,21 @@ class Aluno {
       'estrelas_carteirinha_manual': estrelasCarteirinhaManual,
       'ativo': ativo ? 1 : 0,
       'criado_em': criadoEm.toIso8601String(),
+      'responsavel_user_id': responsavelUserId,
+      'autorizacao_assinada_em': autorizacaoAssinadaEm,
     };
+  }
+
+  /// Mapa pronto para o Supabase (omite colunas opcionais nulas para compatibilidade).
+  Map<String, dynamic> toCloudMap() {
+    final map = toMap();
+    if (responsavelUserId == null || responsavelUserId!.isEmpty) {
+      map.remove('responsavel_user_id');
+    }
+    if (autorizacaoAssinadaEm.isEmpty) {
+      map.remove('autorizacao_assinada_em');
+    }
+    return map;
   }
 
   factory Aluno.fromMap(Map<String, dynamic> map) {
@@ -382,6 +405,8 @@ class Aluno {
       ativo: parseBool(map['ativo'], fallback: true),
       criadoEm: DateTime.tryParse(map['criado_em'] as String? ?? '') ??
           DateTime.now(),
+      responsavelUserId: map['responsavel_user_id'] as String?,
+      autorizacaoAssinadaEm: (map['autorizacao_assinada_em'] as String?) ?? '',
     );
   }
 }

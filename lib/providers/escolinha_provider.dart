@@ -9,6 +9,7 @@ import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
 import '../models/material_item.dart';
+import '../models/papel_usuario.dart';
 import '../models/proximo_treino.dart';
 import '../models/turma.dart';
 import '../services/cloud_sync_service.dart';
@@ -124,9 +125,25 @@ class EscolinhaProvider extends ChangeNotifier {
   bool get nuvemConfigurada => _cloud.configurado;
   bool get nuvemConfiguradaPorBuild => _cloud.configuradoPorBuild;
   bool get nuvemConectada => _cloud.autenticado;
+  String? get usuarioId => _cloud.userId;
   String? get emailMonitor => _cloud.emailMonitor;
   String get urlSupabase => _cloud.urlAtiva;
   String get anonKeySupabase => _cloud.anonKeyAtiva;
+
+  PapelUsuario _papelUsuario = PapelUsuario.monitor;
+  PapelUsuario get papelUsuario => _papelUsuario;
+  bool get ehMonitor =>
+      !_cloud.autenticado || _papelUsuario == PapelUsuario.monitor;
+  bool get ehResponsavel =>
+      _cloud.autenticado && _papelUsuario == PapelUsuario.responsavel;
+
+  List<Aluno> get meusFilhos {
+    final uid = usuarioId;
+    if (uid == null || uid.isEmpty) return const [];
+    return _alunos
+        .where((a) => a.responsavelUserId == uid)
+        .toList(growable: false);
+  }
 
   Timer? _debounceRealtime;
   Timer? _timerAutoSync;
@@ -181,7 +198,8 @@ class EscolinhaProvider extends ChangeNotifier {
       await _recarregarLocal();
 
       if (_cloud.autenticado) {
-        await sincronizarComNuvem(enviarLocaisSeNuvemVazia: true);
+        _papelUsuario = await _cloud.buscarPapelUsuario();
+        await sincronizarComNuvem(enviarLocaisSeNuvemVazia: ehMonitor);
         _iniciarEscutaRealtime();
       }
     } finally {
@@ -218,15 +236,52 @@ class EscolinhaProvider extends ChangeNotifier {
   }) async {
     await _cloud.entrar(email: email, senha: senha);
     _ignorarTelaLogin = false;
-    await sincronizarComNuvem(enviarLocaisSeNuvemVazia: true);
+    _papelUsuario = await _cloud.buscarPapelUsuario();
+    await sincronizarComNuvem(enviarLocaisSeNuvemVazia: ehMonitor);
     _iniciarEscutaRealtime();
     notifyListeners();
+  }
+
+  /// Cria nova conta de Pai/Responsável. Retorna `true` se já entrou logado,
+  /// ou `false` se o Supabase pediu confirmação por e-mail.
+  Future<bool> cadastrarResponsavelNaNuvem({
+    required String nome,
+    required String email,
+    required String senha,
+  }) async {
+    final entrouAgora = await _cloud.cadastrarResponsavel(
+      nome: nome,
+      email: email,
+      senha: senha,
+    );
+    if (entrouAgora) {
+      _ignorarTelaLogin = false;
+      _papelUsuario = await _cloud.buscarPapelUsuario();
+      await sincronizarComNuvem(enviarLocaisSeNuvemVazia: false);
+      _iniciarEscutaRealtime();
+      notifyListeners();
+    }
+    return entrouAgora;
+  }
+
+  Future<List<PerfilUsuario>> listarPerfisAcesso() async {
+    if (!ehMonitor || !_cloud.autenticado) return const [];
+    return _cloud.listarPerfis();
+  }
+
+  Future<void> alterarPapelUsuario({
+    required String userId,
+    required PapelUsuario papel,
+  }) async {
+    if (!ehMonitor || !_cloud.autenticado) return;
+    await _cloud.atualizarPapelUsuario(userId: userId, papel: papel);
   }
 
   Future<void> sairDaNuvem() async {
     _timerAutoSync?.cancel();
     _timerAutoSync = null;
     await _cloud.sair();
+    _papelUsuario = PapelUsuario.monitor;
     _ultimoErroNuvem = null;
     _temPendenciaLocal = false;
     notifyListeners();
@@ -265,14 +320,17 @@ class EscolinhaProvider extends ChangeNotifier {
   }
 
   void _iniciarEscutaRealtime() {
-    _cloud.iniciarRealtime(() {
-      _debounceRealtime?.cancel();
-      _debounceRealtime = Timer(const Duration(milliseconds: 600), () {
-        if (_appEmPrimeiroPlano) {
-          sincronizarComNuvem(silencioso: true);
-        }
-      });
-    });
+    _cloud.iniciarRealtime(
+      () {
+        _debounceRealtime?.cancel();
+        _debounceRealtime = Timer(const Duration(milliseconds: 600), () {
+          if (_appEmPrimeiroPlano) {
+            sincronizarComNuvem(silencioso: true);
+          }
+        });
+      },
+      ehMonitor: ehMonitor,
+    );
 
     _agendarTimerAutoSync();
   }
@@ -287,6 +345,57 @@ class EscolinhaProvider extends ChangeNotifier {
     if (!silencioso) notifyListeners();
 
     try {
+      // Fluxo isolado para Portal dos Pais (nunca acessa dados administrativos)
+      if (ehResponsavel) {
+        final dadosNuvem = await _cloud.baixarTudoDaNuvem(ehMonitor: false);
+        if (dadosNuvem != null) {
+          final alunosNuvem = dadosNuvem['alunos'] as List<dynamic>? ?? [];
+          _alunos = alunosNuvem
+              .map((e) => Aluno.fromMap(Map<String, dynamic>.from(e as Map)))
+              .toList()
+            ..sort(
+              (a, b) => a.nomeCompleto.toLowerCase().compareTo(
+                    b.nomeCompleto.toLowerCase(),
+                  ),
+            );
+
+          final cronNuvem = dadosNuvem['cronograma'] as List<dynamic>? ?? [];
+          if (cronNuvem.isNotEmpty) {
+            _cronograma = cronNuvem
+                .map(
+                  (e) => CronogramaMes.fromMap(
+                    Map<String, dynamic>.from(e as Map),
+                  ),
+                )
+                .toList()
+              ..sort((a, b) => a.mes.compareTo(b.mes));
+          }
+
+          if (dadosNuvem.containsKey('configuracoes')) {
+            final configs = dadosNuvem['configuracoes'] as List<dynamic>? ?? [];
+            for (final row in configs) {
+              final map = Map<String, dynamic>.from(row as Map);
+              if (map['chave'] == 'proximo_treino' &&
+                  map['valor'] is String &&
+                  (map['valor'] as String).isNotEmpty) {
+                try {
+                  final remoto = ProximoTreino.fromJson(map['valor'] as String);
+                  _proximoTreino = remoto;
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setString(_kPrefProximoTreino, remoto.toJson());
+                } catch (_) {}
+              }
+            }
+          }
+        }
+
+        _ultimaSincronizacao = DateTime.now();
+        _ultimoErroNuvem = null;
+        _falhasSilenciosasConsecutivas = 0;
+        _cloud.garantirRealtimeAtivo();
+        return;
+      }
+
       if (forcarEnvioLocais || _temPendenciaLocal) {
         await _cloud.enviarTudoParaNuvem(
           alunos: _alunos,
@@ -298,7 +407,7 @@ class EscolinhaProvider extends ChangeNotifier {
         _temPendenciaLocal = false;
       }
 
-      final dadosNuvem = await _cloud.baixarTudoDaNuvem();
+      final dadosNuvem = await _cloud.baixarTudoDaNuvem(ehMonitor: true);
       if (dadosNuvem != null) {
         var alunosNuvem = dadosNuvem['alunos'] as List<dynamic>? ?? [];
         var encontrosNuvem = dadosNuvem['encontros'] as List<dynamic>? ?? [];
@@ -461,6 +570,29 @@ class EscolinhaProvider extends ChangeNotifier {
   }
 
   Future<void> salvarAluno(Aluno aluno) async {
+    if (ehResponsavel) {
+      final alunoResponsavel = aluno.copyWith(
+        responsavelUserId: usuarioId,
+        ativo: true,
+      );
+      await _cloud.upsertAluno(alunoResponsavel);
+      final idx = _alunos.indexWhere((a) => a.id == alunoResponsavel.id);
+      if (idx >= 0) {
+        _alunos[idx] = alunoResponsavel;
+      } else {
+        _alunos.add(alunoResponsavel);
+      }
+      _alunos.sort(
+        (a, b) => a.nomeCompleto.toLowerCase().compareTo(
+              b.nomeCompleto.toLowerCase(),
+            ),
+      );
+      _ultimaSincronizacao = DateTime.now();
+      _ultimoErroNuvem = null;
+      notifyListeners();
+      return;
+    }
+
     await _repository.salvarAluno(aluno);
     final idx = _alunos.indexWhere((a) => a.id == aluno.id);
     if (idx >= 0) {
