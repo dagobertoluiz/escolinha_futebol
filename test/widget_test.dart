@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:escolinha_futebol/models/aluno.dart';
 import 'package:escolinha_futebol/models/encontro.dart';
 import 'package:escolinha_futebol/models/estilo_foto.dart';
 import 'package:escolinha_futebol/models/material_item.dart';
 import 'package:escolinha_futebol/models/proximo_treino.dart';
 import 'package:escolinha_futebol/models/turma.dart';
+import 'package:escolinha_futebol/services/cloud_sync_service.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
 import 'package:escolinha_futebol/services/whatsapp_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   test('Sugere turma correta pela faixa etária', () {
@@ -82,5 +86,49 @@ void main() {
     final msg = WhatsAppService.montarMensagemProximoTreino(restaurado);
     expect(msg, contains('15:30 às 17:00'));
     expect(msg, contains('Sábado, 05/12/2026'));
+  });
+
+  test('Limpa espaços e aspas acidentais de segredos do Supabase', () {
+    expect(
+      CloudSyncService.limparSegredo('  "sb_publishable_abc123" \n'),
+      'sb_publishable_abc123',
+    );
+    expect(
+      CloudSyncService.limparSegredo("'https://exemplo.supabase.co'"),
+      'https://exemplo.supabase.co',
+    );
+  });
+
+  test('Traduz erros reais de login do Supabase com clareza', () {
+    expect(
+      CloudSyncService.descreverErroAutenticacao(
+        const AuthException('Invalid API key', statusCode: '401'),
+      ),
+      contains('SUPABASE_ANON_KEY'),
+    );
+    expect(
+      CloudSyncService.descreverErroAutenticacao(
+        const AuthException('Invalid login credentials', statusCode: '400'),
+      ),
+      contains('E-mail ou senha incorretos'),
+    );
+    expect(
+      CloudSyncService.descreverErroAutenticacao(
+        const AuthException('Email not confirmed', statusCode: '400'),
+      ),
+      contains('Auto Confirm User'),
+    );
+    expect(
+      CloudSyncService.descreverErroAutenticacao(
+        TimeoutException('Tempo esgotado'),
+      ),
+      contains('Tempo limite excedido'),
+    );
+    expect(
+      CloudSyncService.descreverErroAutenticacao(
+        Exception('ClientException: Failed to fetch'),
+      ),
+      contains('Sem conexão com a internet'),
+    );
   });
 }

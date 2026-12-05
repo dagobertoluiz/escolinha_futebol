@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/escolinha_provider.dart';
+import '../services/cloud_sync_service.dart';
 import '../services/file_saver.dart';
 import '../theme/app_theme.dart';
 import '../widgets/field_background.dart';
@@ -86,7 +87,9 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao conectar na nuvem: $e')),
+          SnackBar(
+            content: Text(CloudSyncService.descreverErroAutenticacao(e)),
+          ),
         );
       }
     } finally {

@@ -128,6 +128,7 @@ jobs:
 
       - name: Package Web artifact
         run: |
+          echo "/* /index.html 200" > build/web/_redirects
           mkdir -p dist/web
           cd build/web && zip -r ../../dist/web/escolinha-futebol-web.zip .
 
@@ -137,6 +138,30 @@ jobs:
           name: escolinha-futebol-web
           path: dist/web/escolinha-futebol-web.zip
           retention-days: 30
+
+      - name: Deploy Web automatically to Netlify
+        if: github.event_name != 'pull_request'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "Secrets NETLIFY_AUTH_TOKEN e/ou NETLIFY_SITE_ID não configurados. Pulando deploy automático no Netlify."
+            exit 0
+          fi
+          echo "Publicando build Web no Netlify (Site ID: ${NETLIFY_SITE_ID})..."
+          RESPONSE=$(curl --fail-with-body -sS -X POST \
+            -H "Content-Type: application/zip" \
+            -H "Authorization: Bearer ${NETLIFY_AUTH_TOKEN}" \
+            --data-binary "@dist/web/escolinha-futebol-web.zip" \
+            "https://api.netlify.com/api/v1/sites/${NETLIFY_SITE_ID}/deploys")
+          python3 -c '
+          import json, sys
+          data = json.loads(sys.stdin.read())
+          url = data.get("ssl_url") or data.get("url") or data.get("deploy_ssl_url") or ""
+          state = data.get("state", "")
+          print(f"Deploy enviado ao Netlify! Status: {state} | URL: {url}")
+          ' <<< "$RESPONSE"
 
   build_windows:
     name: Build Windows Desktop

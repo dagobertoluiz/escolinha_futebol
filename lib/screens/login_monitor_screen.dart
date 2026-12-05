@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/escolinha_provider.dart';
+import '../services/cloud_sync_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/field_background.dart';
 
@@ -42,8 +43,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _erro =
-            'Não foi possível entrar. Verifique e-mail, senha e conexão com a internet.';
+        _erro = CloudSyncService.descreverErroAutenticacao(e);
       });
     } finally {
       if (mounted) setState(() => _entrando = false);
@@ -159,14 +159,34 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFEBEE),
                             borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            _erro!,
-                            style: const TextStyle(
-                              color: AppTheme.vermelhoAlerta,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
+                            border: Border.all(
+                              color: AppTheme.vermelhoAlerta
+                                  .withValues(alpha: 0.3),
                             ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 1),
+                                child: Icon(
+                                  Icons.error_outline,
+                                  size: 18,
+                                  color: AppTheme.vermelhoAlerta,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _erro!,
+                                  style: const TextStyle(
+                                    color: AppTheme.vermelhoAlerta,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],

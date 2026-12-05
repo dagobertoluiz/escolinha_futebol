@@ -27,7 +27,85 @@ class CloudSyncService {
       _urlAtiva.trim().isNotEmpty && _anonKeyAtiva.trim().isNotEmpty;
 
   bool get configuradoPorBuild =>
-      _envUrl.trim().isNotEmpty && _envAnonKey.trim().isNotEmpty;
+      limparSegredo(_envUrl).isNotEmpty &&
+      limparSegredo(_envAnonKey).isNotEmpty;
+
+  /// Remove espaços, quebras de linha e aspas acidentais de segredos de build.
+  static String limparSegredo(String raw) {
+    var s = raw.trim();
+    while (s.length >= 2 &&
+        ((s.startsWith('"') && s.endsWith('"')) ||
+            (s.startsWith("'") && s.endsWith("'")))) {
+      s = s.substring(1, s.length - 1).trim();
+    }
+    return s;
+  }
+
+  /// Traduz exceções reais do Supabase Auth / rede em mensagens claras ao monitor.
+  static String descreverErroAutenticacao(Object erro) {
+    if (erro is TimeoutException) {
+      return 'Tempo limite excedido ao conectar ao servidor. Verifique sua internet e tente novamente.';
+    }
+    if (erro is StateError) {
+      return erro.message;
+    }
+
+    String? statusCode;
+    String mensagemOriginal = erro.toString();
+
+    if (erro is AuthException) {
+      statusCode = erro.statusCode;
+      mensagemOriginal = erro.message;
+    } else if (mensagemOriginal.startsWith('Exception: ')) {
+      mensagemOriginal = mensagemOriginal.substring('Exception: '.length);
+    }
+
+    final lower = mensagemOriginal.toLowerCase();
+
+    if (lower.contains('invalid login credentials') ||
+        lower.contains('invalid_credentials') ||
+        lower.contains('invalid_grant')) {
+      return 'E-mail ou senha incorretos. Confira os dados digitados e tente novamente.';
+    }
+
+    if (lower.contains('email not confirmed') ||
+        lower.contains('email_not_confirmed')) {
+      return 'Este e-mail ainda não foi confirmado no Supabase. Ative "Auto Confirm User" para o monitor.';
+    }
+
+    if (lower.contains('user not found') || lower.contains('user_not_found')) {
+      return 'Usuário não encontrado. Verifique se o e-mail está cadastrado no Supabase.';
+    }
+
+    if (lower.contains('invalid api key') ||
+        lower.contains('no api key') ||
+        lower.contains('apikey') ||
+        statusCode == '401' ||
+        (lower.contains('401') && lower.contains('unauthorized'))) {
+      return 'Chave do Supabase inválida ou de outro projeto (erro 401). Verifique o Secret SUPABASE_ANON_KEY no GitHub e gere um novo build.';
+    }
+
+    if (lower.contains('too many requests') ||
+        lower.contains('rate limit') ||
+        statusCode == '429') {
+      return 'Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.';
+    }
+
+    if (lower.contains('failed host lookup') ||
+        lower.contains('socketexception') ||
+        lower.contains('failed to fetch') ||
+        lower.contains('xmlhttprequest') ||
+        lower.contains('clientexception') ||
+        lower.contains('network') ||
+        lower.contains('connection refused') ||
+        lower.contains('connection reset')) {
+      return 'Sem conexão com a internet ou servidor inacessível. Verifique sua rede e tente novamente.';
+    }
+
+    final sufixoCodigo =
+        (statusCode != null && statusCode.isNotEmpty) ? ' (código $statusCode)' : '';
+    return 'Não foi possível entrar$sufixoCodigo: $mensagemOriginal';
+  }
 
   String get urlAtiva => _urlAtiva;
   String get anonKeyAtiva => _anonKeyAtiva;
@@ -54,9 +132,11 @@ class CloudSyncService {
     final urlPref = prefs.getString(_kPrefUrl) ?? '';
     final keyPref = prefs.getString(_kPrefKey) ?? '';
 
-    _urlAtiva = _envUrl.trim().isNotEmpty ? _envUrl.trim() : urlPref.trim();
-    _anonKeyAtiva =
-        _envAnonKey.trim().isNotEmpty ? _envAnonKey.trim() : keyPref.trim();
+    final envUrl = limparSegredo(_envUrl);
+    final envKey = limparSegredo(_envAnonKey);
+
+    _urlAtiva = envUrl.isNotEmpty ? envUrl : limparSegredo(urlPref);
+    _anonKeyAtiva = envKey.isNotEmpty ? envKey : limparSegredo(keyPref);
 
     if (!configurado || _inicializado) return;
 
@@ -75,8 +155,8 @@ class CloudSyncService {
     required String url,
     required String anonKey,
   }) async {
-    final limpaUrl = url.trim();
-    final limpaKey = anonKey.trim();
+    final limpaUrl = limparSegredo(url);
+    final limpaKey = limparSegredo(anonKey);
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kPrefUrl, limpaUrl);
@@ -101,10 +181,12 @@ class CloudSyncService {
         'Nuvem não configurada. Informe a URL e a Anon Key do Supabase.',
       );
     }
-    await client.auth.signInWithPassword(
-      email: email.trim(),
-      password: senha,
-    );
+    await client.auth
+        .signInWithPassword(
+          email: email.trim(),
+          password: senha,
+        )
+        .timeout(const Duration(seconds: 15));
   }
 
   Future<void> sair() async {
