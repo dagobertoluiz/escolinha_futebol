@@ -1,5 +1,24 @@
 import 'dart:convert';
 
+enum StatusTreino {
+  agendado('agendado', 'Agendado'),
+  emAndamento('em_andamento', 'Em andamento'),
+  encerrado('encerrado', 'Encerrado');
+
+  final String codigo;
+  final String label;
+
+  const StatusTreino(this.codigo, this.label);
+
+  static StatusTreino fromCodigo(String? codigo) {
+    final limpo = (codigo ?? '').trim().toLowerCase();
+    for (final s in values) {
+      if (s.codigo == limpo) return s;
+    }
+    return StatusTreino.agendado;
+  }
+}
+
 class ProximoTreino {
   final DateTime data;
   final String horaInicio; // HH:mm
@@ -7,6 +26,10 @@ class ProximoTreino {
   final String turmas; // Ex.: 'Sub-7 / Sub-11 / Sub-14'
   final String local; // Ex.: 'Quadra Flor do Ananin'
   final String observacao;
+  final StatusTreino status;
+  final DateTime? iniciadoEm;
+  final DateTime? encerradoEm;
+  final int duracaoMinutos;
 
   const ProximoTreino({
     required this.data,
@@ -15,7 +38,29 @@ class ProximoTreino {
     required this.turmas,
     required this.local,
     this.observacao = '',
+    this.status = StatusTreino.agendado,
+    this.iniciadoEm,
+    this.encerradoEm,
+    this.duracaoMinutos = 90,
   });
+
+  static int calcularDuracaoMinutos(String inicio, String fim) {
+    int? paraMinutos(String raw) {
+      final partes = raw.trim().split(':');
+      if (partes.length != 2) return null;
+      final h = int.tryParse(partes[0]);
+      final m = int.tryParse(partes[1]);
+      if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
+        return null;
+      }
+      return h * 60 + m;
+    }
+
+    final ini = paraMinutos(inicio);
+    final fn = paraMinutos(fim);
+    if (ini == null || fn == null || fn <= ini) return 90;
+    return fn - ini;
+  }
 
   factory ProximoTreino.padrao() {
     final hoje = DateTime.now();
@@ -29,7 +74,60 @@ class ProximoTreino {
       horaFim: '17:30',
       turmas: 'Sub-7 / Sub-11 / Sub-14',
       local: 'Quadra Flor do Ananin',
+      duracaoMinutos: 90,
     );
+  }
+
+  bool get estaAgendado => status == StatusTreino.agendado;
+  bool get estaEmAndamento => status == StatusTreino.emAndamento;
+  bool get estaEncerrado => status == StatusTreino.encerrado;
+
+  int get duracaoEfetivaMinutos =>
+      duracaoMinutos > 0 ? duracaoMinutos : calcularDuracaoMinutos(horaInicio, horaFim);
+
+  DateTime? get previsaoTermino =>
+      iniciadoEm?.add(Duration(minutes: duracaoEfetivaMinutos));
+
+  Duration tempoRestante([DateTime? referencia]) {
+    final agora = referencia ?? DateTime.now();
+    if (estaEncerrado) return Duration.zero;
+    if (estaEmAndamento && previsaoTermino != null) {
+      final diff = previsaoTermino!.difference(agora);
+      return diff.isNegative ? Duration.zero : diff;
+    }
+    return Duration(minutes: duracaoEfetivaMinutos);
+  }
+
+  bool tempoEsgotado([DateTime? referencia]) {
+    if (!estaEmAndamento || previsaoTermino == null) return false;
+    final agora = referencia ?? DateTime.now();
+    return !previsaoTermino!.isAfter(agora);
+  }
+
+  double progresso([DateTime? referencia]) {
+    if (estaAgendado) return 0;
+    if (estaEncerrado) return 1;
+    final totalSeg = duracaoEfetivaMinutos * 60;
+    if (totalSeg <= 0) return 0;
+    final restSeg = tempoRestante(referencia).inSeconds;
+    return ((totalSeg - restSeg) / totalSeg).clamp(0.0, 1.0);
+  }
+
+  static String formatarContagem(Duration d) {
+    final totalSeg = d.inSeconds < 0 ? 0 : d.inSeconds;
+    final h = (totalSeg ~/ 3600).toString().padLeft(2, '0');
+    final m = ((totalSeg % 3600) ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSeg % 60).toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
+
+  String get duracaoFormatada {
+    final min = duracaoEfetivaMinutos;
+    final h = min ~/ 60;
+    final m = min % 60;
+    if (h > 0 && m > 0) return '${h}h${m.toString().padLeft(2, '0')}';
+    if (h > 0) return '${h}h';
+    return '$m min';
   }
 
   String get dataFormatada {
@@ -50,6 +148,14 @@ class ProximoTreino {
 
   String get horarioFormatado => '$horaInicio – $horaFim';
 
+  String? get horaEncerramentoFormatada {
+    final dt = encerradoEm;
+    if (dt == null) return null;
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
   ProximoTreino copyWith({
     DateTime? data,
     String? horaInicio,
@@ -57,14 +163,27 @@ class ProximoTreino {
     String? turmas,
     String? local,
     String? observacao,
+    StatusTreino? status,
+    DateTime? iniciadoEm,
+    bool limparIniciadoEm = false,
+    DateTime? encerradoEm,
+    bool limparEncerradoEm = false,
+    int? duracaoMinutos,
   }) {
+    final novoIni = horaInicio ?? this.horaInicio;
+    final novoFim = horaFim ?? this.horaFim;
     return ProximoTreino(
       data: data ?? this.data,
-      horaInicio: horaInicio ?? this.horaInicio,
-      horaFim: horaFim ?? this.horaFim,
+      horaInicio: novoIni,
+      horaFim: novoFim,
       turmas: turmas ?? this.turmas,
       local: local ?? this.local,
       observacao: observacao ?? this.observacao,
+      status: status ?? this.status,
+      iniciadoEm: limparIniciadoEm ? null : (iniciadoEm ?? this.iniciadoEm),
+      encerradoEm: limparEncerradoEm ? null : (encerradoEm ?? this.encerradoEm),
+      duracaoMinutos:
+          duracaoMinutos ?? calcularDuracaoMinutos(novoIni, novoFim),
     );
   }
 
@@ -76,19 +195,38 @@ class ProximoTreino {
       'turmas': turmas,
       'local': local,
       'observacao': observacao,
+      'status': status.codigo,
+      'iniciado_em': iniciadoEm?.toIso8601String(),
+      'encerrado_em': encerradoEm?.toIso8601String(),
+      'duracao_minutos': duracaoEfetivaMinutos,
     };
   }
 
   String toJson() => jsonEncode(toMap());
 
   factory ProximoTreino.fromMap(Map<String, dynamic> map) {
+    final inicio = (map['hora_inicio'] as String?) ?? '16:00';
+    final fim = (map['hora_fim'] as String?) ?? '17:30';
+    final duracaoSalva = map['duracao_minutos'] is int
+        ? map['duracao_minutos'] as int
+        : int.tryParse('${map['duracao_minutos'] ?? ''}');
     return ProximoTreino(
       data: DateTime.tryParse(map['data'] as String? ?? '') ?? DateTime.now(),
-      horaInicio: (map['hora_inicio'] as String?) ?? '16:00',
-      horaFim: (map['hora_fim'] as String?) ?? '17:30',
+      horaInicio: inicio,
+      horaFim: fim,
       turmas: (map['turmas'] as String?) ?? 'Sub-7 / Sub-11 / Sub-14',
       local: (map['local'] as String?) ?? 'Quadra Flor do Ananin',
       observacao: (map['observacao'] as String?) ?? '',
+      status: StatusTreino.fromCodigo(map['status'] as String?),
+      iniciadoEm: map['iniciado_em'] is String
+          ? DateTime.tryParse(map['iniciado_em'] as String)
+          : null,
+      encerradoEm: map['encerrado_em'] is String
+          ? DateTime.tryParse(map['encerrado_em'] as String)
+          : null,
+      duracaoMinutos: (duracaoSalva != null && duracaoSalva > 0)
+          ? duracaoSalva
+          : calcularDuracaoMinutos(inicio, fim),
     );
   }
 

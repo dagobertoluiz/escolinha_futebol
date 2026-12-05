@@ -162,4 +162,46 @@ void main() {
     expect(restaurado.responsavelUserId, 'uuid-pai-123');
     expect(restaurado.autorizacaoAssinadaEm, '2026-12-05T06:00:00.000');
   });
+
+  test('Calcula cronômetro regressivo e mensagens de início e fim do treino', () {
+    expect(ProximoTreino.calcularDuracaoMinutos('17:00', '19:00'), 120);
+    expect(ProximoTreino.formatarContagem(const Duration(hours: 1, minutes: 5, seconds: 9)), '01:05:09');
+
+    final inicio = DateTime(2026, 12, 6, 17, 0, 0);
+    final treino = ProximoTreino(
+      data: DateTime(2026, 12, 6),
+      horaInicio: '17:00',
+      horaFim: '19:00',
+      turmas: 'Sub-7 / Sub-11 / Sub-14',
+      local: 'Quadra Flor do Ananin',
+      status: StatusTreino.emAndamento,
+      iniciadoEm: inicio,
+      duracaoMinutos: 120,
+    );
+
+    final meio = inicio.add(const Duration(minutes: 30));
+    expect(treino.tempoRestante(meio), const Duration(minutes: 90));
+    expect(treino.tempoEsgotado(meio), isFalse);
+    expect(treino.progresso(meio), closeTo(0.25, 0.001));
+
+    final fim = inicio.add(const Duration(minutes: 120));
+    expect(treino.tempoRestante(fim), Duration.zero);
+    expect(treino.tempoEsgotado(fim), isTrue);
+
+    final restaurado = ProximoTreino.fromJson(treino.toJson());
+    expect(restaurado.status, StatusTreino.emAndamento);
+    expect(restaurado.duracaoEfetivaMinutos, 120);
+
+    final msgInicio = WhatsAppService.montarMensagemInicioTreino(restaurado);
+    expect(msgInicio, contains('TREINO INICIADO AGORA'));
+    expect(msgInicio, contains('2h'));
+
+    final encerrado = restaurado.copyWith(
+      status: StatusTreino.encerrado,
+      encerradoEm: fim,
+    );
+    final msgFim = WhatsAppService.montarMensagemFimTreino(encerrado);
+    expect(msgFim, contains('TREINO ENCERRADO (19:00)'));
+    expect(msgFim, contains('buscar a criançada'));
+  });
 }

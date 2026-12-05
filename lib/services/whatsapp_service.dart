@@ -110,4 +110,36 @@ Obrigado pela confiança, famílias! Até o próximo encontro! 💚💛''';
 
 Esperamos a criançada com muita energia e garrafinha de água! 💚💛''';
   }
+
+  static String montarMensagemInicioTreino(ProximoTreino treino) {
+    final agora = DateTime.now();
+    final hh = agora.hour.toString().padLeft(2, '0');
+    final mm = agora.minute.toString().padLeft(2, '0');
+    final obs = treino.observacao.trim().isNotEmpty
+        ? '\n📌 *Obs.:* ${treino.observacao.trim()}'
+        : '';
+    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+
+🟢 *TREINO INICIADO AGORA ($hh:$mm)!*
+📅 *Data:* ${treino.dataFormatada}
+⏰ *Horário previsto:* ${treino.horaInicio} às ${treino.horaFim} (${treino.duracaoFormatada})
+👟 *Turma(s):* ${treino.turmas}
+🏟️ *Local:* ${treino.local}$obs
+
+A bola já está rolando com a criançada na quadra! Avisaremos aqui assim que encerrar. 💚💛''';
+  }
+
+  static String montarMensagemFimTreino(ProximoTreino treino) {
+    final dt = treino.encerradoEm ?? DateTime.now();
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+
+🏁 *TREINO ENCERRADO ($hh:$mm)!*
+📅 *Data:* ${treino.dataFormatada}
+👟 *Turma(s):* ${treino.turmas}
+🏟️ *Local:* ${treino.local}
+
+Famílias, o treino terminou! Já podem vir buscar a criançada na quadra. Obrigado e até o próximo treino! 💚💛''';
+  }
 }

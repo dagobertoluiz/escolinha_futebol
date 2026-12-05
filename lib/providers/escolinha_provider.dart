@@ -83,6 +83,37 @@ class EscolinhaProvider extends ChangeNotifier {
     await _cloud.upsertConfiguracao('proximo_treino', jsonStr);
   }
 
+  Future<void> iniciarProximoTreino() async {
+    final duracao = ProximoTreino.calcularDuracaoMinutos(
+      _proximoTreino.horaInicio,
+      _proximoTreino.horaFim,
+    );
+    final iniciado = _proximoTreino.copyWith(
+      status: StatusTreino.emAndamento,
+      iniciadoEm: DateTime.now(),
+      limparEncerradoEm: true,
+      duracaoMinutos: duracao,
+    );
+    await salvarProximoTreino(iniciado);
+  }
+
+  Future<void> encerrarProximoTreino() async {
+    final encerrado = _proximoTreino.copyWith(
+      status: StatusTreino.encerrado,
+      encerradoEm: DateTime.now(),
+    );
+    await salvarProximoTreino(encerrado);
+  }
+
+  Future<void> reiniciarStatusProximoTreino() async {
+    final reagendado = _proximoTreino.copyWith(
+      status: StatusTreino.agendado,
+      limparIniciadoEm: true,
+      limparEncerradoEm: true,
+    );
+    await salvarProximoTreino(reagendado);
+  }
+
   Future<void> salvarEstiloFundo(FieldStyle estilo) async {
     _estiloFundo = estilo;
     final prefs = await SharedPreferences.getInstance();

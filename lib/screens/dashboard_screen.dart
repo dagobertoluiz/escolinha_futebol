@@ -9,6 +9,7 @@ import '../providers/escolinha_provider.dart';
 import '../services/whatsapp_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/field_background.dart';
+import '../widgets/proximo_treino_card.dart';
 import 'aluno_form_screen.dart';
 import 'configuracoes_screen.dart';
 import 'materiais_screen.dart';
@@ -257,19 +258,10 @@ class DashboardScreen extends StatelessWidget {
                               },
                               onCronograma: () => onNavegarAba(4),
                             ),
-                            _NextTrainingCard(
+                            ProximoTreinoCard(
                               treino: proximoTreino,
+                              modoMonitor: true,
                               onEditar: editarProximoTreino,
-                              onWhatsApp: () {
-                                final msg = WhatsAppService
-                                    .montarMensagemProximoTreino(
-                                  proximoTreino,
-                                );
-                                WhatsAppService.abrirConversa(
-                                  telefone: '',
-                                  mensagem: msg,
-                                );
-                              },
                               onPresenca: abrirQrPresenca,
                             ),
                           ],
@@ -749,162 +741,7 @@ class _ThemeBanner extends StatelessWidget {
   }
 }
 
-// ── Próximo treino ───────────────────────────────────────────
-class _NextTrainingCard extends StatelessWidget {
-  const _NextTrainingCard({
-    required this.treino,
-    this.onEditar,
-    this.onWhatsApp,
-    this.onPresenca,
-  });
-
-  final ProximoTreino treino;
-  final VoidCallback? onEditar;
-  final VoidCallback? onWhatsApp;
-  final VoidCallback? onPresenca;
-
-  @override
-  Widget build(BuildContext context) {
-    final obs = treino.observacao.trim();
-    return _Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.event_available, color: AppTheme.verdePrincipal),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Próximo treino',
-                  style: TextStyle(
-                    color: AppTheme.textoSec,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              IconButton(
-                onPressed: onWhatsApp,
-                tooltip: 'Avisar pais no WhatsApp',
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(
-                  Icons.share_outlined,
-                  size: 19,
-                  color: AppTheme.textoSec,
-                ),
-              ),
-              IconButton(
-                onPressed: onEditar,
-                tooltip: 'Editar data e horário',
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 19,
-                  color: AppTheme.verdePrincipal,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          InkWell(
-            onTap: onEditar,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEAF4DF),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.calendar_today,
-                          size: 13,
-                          color: AppTheme.verdePrincipal,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            treino.dataFormatada,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.verdePrincipal,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      treino.horarioFormatado,
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        color: Color(0xFF1A2414),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${treino.turmas} · ${treino.local}',
-                    style: const TextStyle(
-                      color: AppTheme.textoSec,
-                      fontSize: 13,
-                    ),
-                  ),
-                  if (obs.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      obs,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppTheme.verdeEscuro,
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onPresenca,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.verdePrincipal,
-              ),
-              icon: const Icon(Icons.qr_code_scanner),
-              label: const Text('Abrir presença'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
+// ── Dialog de edição do Próximo treino ───────────────────────
 class _ProximoTreinoDialog extends StatefulWidget {
   const _ProximoTreinoDialog({required this.inicial});
 
@@ -1027,14 +864,18 @@ class _ProximoTreinoDialogState extends State<_ProximoTreinoDialog> {
         ? 'Quadra Flor do Ananin'
         : _localCtrl.text.trim();
 
+    final horaIni = _formatarHora(_inicio);
+    final horaFim = _formatarHora(_fim);
     Navigator.of(context).pop(
       ProximoTreino(
         data: DateTime(_data.year, _data.month, _data.day),
-        horaInicio: _formatarHora(_inicio),
-        horaFim: _formatarHora(_fim),
+        horaInicio: horaIni,
+        horaFim: horaFim,
         turmas: turmas,
         local: local,
         observacao: _obsCtrl.text.trim(),
+        status: StatusTreino.agendado,
+        duracaoMinutos: ProximoTreino.calcularDuracaoMinutos(horaIni, horaFim),
       ),
     );
   }

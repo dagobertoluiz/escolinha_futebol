@@ -6,6 +6,7 @@ import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/field_background.dart';
 import '../widgets/foto_atleta_animada.dart';
+import '../widgets/proximo_treino_card.dart';
 import 'aluno_form_screen.dart';
 import 'carteirinha_screen.dart';
 
@@ -222,82 +223,13 @@ class PortalPaisScreen extends StatelessWidget {
 
                   const SizedBox(height: 14),
 
-                  // Próximo Treino + Tema do Mês
+                  // Próximo Treino (com cronômetro ao vivo) + Tema do Mês
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final ladoALado = constraints.maxWidth >= 640;
-                      final cardTreino = Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.event_available,
-                                    color: AppTheme.verdePrincipal,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Próximo treino',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.textoSec,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEAF4DF),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  treino.dataFormatada,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.verdePrincipal,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                treino.horarioFormatado,
-                                style: const TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF1A2414),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${treino.turmas} · ${treino.local}',
-                                style: const TextStyle(
-                                  color: AppTheme.textoSec,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              if (treino.observacao.trim().isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  treino.observacao.trim(),
-                                  style: const TextStyle(
-                                    color: AppTheme.verdeEscuro,
-                                    fontSize: 12.5,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
+                      final cardTreino = ProximoTreinoCard(
+                        treino: treino,
+                        modoMonitor: false,
                       );
 
                       final cardTema = Card(
