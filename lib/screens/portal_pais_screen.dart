@@ -440,13 +440,13 @@ class PortalPaisScreen extends StatelessWidget {
                                   FotoAtletaAnimada(
                                     fotoBase64: filho.fotoBase64,
                                     estiloCodigo: filho.estiloFoto,
-                                    tamanho: 56,
-                                    bordaCircular: true,
-                                    iniciaisFallback:
-                                        filho.nomeCompleto.isNotEmpty
-                                            ? filho.nomeCompleto[0]
-                                                .toUpperCase()
-                                            : 'A',
+                                    width: 56,
+                                    height: 56,
+                                    circular: true,
+                                    mostrarTag: false,
+                                    iniciais: filho.nomeCompleto.isNotEmpty
+                                        ? filho.nomeCompleto[0].toUpperCase()
+                                        : 'A',
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
