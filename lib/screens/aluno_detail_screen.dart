@@ -6,6 +6,7 @@ import '../providers/escolinha_provider.dart';
 import '../services/pdf_service.dart';
 import '../services/whatsapp_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/field_background.dart';
 import '../widgets/foto_atleta_animada.dart';
 import '../widgets/health_alert_badges.dart';
 import 'aluno_form_screen.dart';
@@ -67,9 +68,12 @@ class AlunoDetailScreen extends StatelessWidget {
     final totalPresencas = provider.totalPresencasAluno(aluno.id);
     final totalFaltas = provider.totalFaltasAluno(aluno.id);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(aluno.nomeCompleto),
+    return FieldBackground(
+      style: provider.estiloFundo,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Text(aluno.nomeCompleto),
         actions: [
           IconButton(
             tooltip: 'Editar Ficha',
@@ -335,6 +339,7 @@ class AlunoDetailScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

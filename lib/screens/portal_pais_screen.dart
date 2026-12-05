@@ -55,7 +55,7 @@ class PortalPaisScreen extends StatelessWidget {
     final emailResp = provider.emailMonitor ?? '';
 
     return FieldBackground(
-      style: FieldStyle.suave,
+      style: FieldStyle.jogoSuave,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(

@@ -168,7 +168,7 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
-    final fundoEscuro = provider.estiloFundo == FieldStyle.gramado;
+    final fundoEscuro = provider.estiloFundo.escuro;
 
     return Scaffold(
       backgroundColor: Colors.transparent,

@@ -8,6 +8,7 @@ import '../models/aluno.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/field_background.dart';
 import '../widgets/foto_atleta_animada.dart';
 
 class AlunoFormScreen extends StatefulWidget {
@@ -341,9 +342,15 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
   Widget build(BuildContext context) {
     final editando = widget.alunoExistente != null;
     final idade = _calcularIdade(_dataNascimento);
+    final estiloFundo = context.select<EscolinhaProvider, FieldStyle>(
+      (p) => p.estiloFundo,
+    );
 
-    return Scaffold(
-      appBar: AppBar(
+    return FieldBackground(
+      style: estiloFundo,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
         title: Text(
           widget.modoResponsavel
               ? (editando
@@ -901,6 +908,7 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

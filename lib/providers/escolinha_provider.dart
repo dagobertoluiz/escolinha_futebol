@@ -62,13 +62,13 @@ class EscolinhaProvider extends ChangeNotifier {
       _cloud.configurado && !_cloud.autenticado && !_ignorarTelaLogin;
 
   static const String _kPrefNomeMonitor = 'flor_ananin_nome_monitor_v1';
-  static const String _kPrefEstiloFundo = 'flor_ananin_estilo_fundo_v1';
+  static const String _kPrefEstiloFundo = 'flor_ananin_estilo_fundo_v2';
   static const String _kPrefProximoTreino = 'flor_ananin_proximo_treino_v1';
 
   String _nomeMonitorPersonalizado = '';
   String get nomeMonitorPersonalizado => _nomeMonitorPersonalizado;
 
-  FieldStyle _estiloFundo = FieldStyle.suave;
+  FieldStyle _estiloFundo = FieldStyle.jogoSuave;
   FieldStyle get estiloFundo => _estiloFundo;
 
   ProximoTreino _proximoTreino = ProximoTreino.padrao();

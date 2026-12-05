@@ -5,6 +5,7 @@ import '../providers/escolinha_provider.dart';
 import '../services/pdf_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/carteirinha_widget.dart';
+import '../widgets/field_background.dart';
 import '../widgets/foto_atleta_animada.dart';
 
 class CarteirinhaScreen extends StatefulWidget {
@@ -35,9 +36,12 @@ class _CarteirinhaScreenState extends State<CarteirinhaScreen> {
     final estrelas = provider.estrelasParaCarteirinha(aluno);
     final usandoManual = aluno.estrelasCarteirinhaManual >= 0;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Carteirinha do Atleta'),
+    return FieldBackground(
+      style: provider.estiloFundo,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Text('Carteirinha do Atleta'),
         actions: [
           IconButton(
             tooltip: _mostrarVerso ? 'Ver Frente' : 'Ver Verso (QR Code)',
@@ -225,6 +229,7 @@ class _CarteirinhaScreenState extends State<CarteirinhaScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

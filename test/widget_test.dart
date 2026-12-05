@@ -10,6 +10,7 @@ import 'package:escolinha_futebol/models/turma.dart';
 import 'package:escolinha_futebol/services/cloud_sync_service.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
 import 'package:escolinha_futebol/services/whatsapp_service.dart';
+import 'package:escolinha_futebol/widgets/field_background.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -203,5 +204,13 @@ void main() {
     final msgFim = WhatsAppService.montarMensagemFimTreino(encerrado);
     expect(msgFim, contains('TREINO ENCERRADO (19:00)'));
     expect(msgFim, contains('buscar a criançada'));
+  });
+
+  test('Resolve estilos de fundo animado e estático corretamente', () {
+    expect(FieldStyle.fromCodigo(null), FieldStyle.jogoSuave);
+    expect(FieldStyle.fromCodigo('jogo_suave').animar, isTrue);
+    expect(FieldStyle.fromCodigo('jogo_gramado').escuro, isTrue);
+    expect(FieldStyle.fromCodigo('suave').animar, isFalse);
+    expect(FieldStyle.fromCodigo('nenhum').animar, isFalse);
   });
 }

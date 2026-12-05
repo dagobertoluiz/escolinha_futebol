@@ -80,7 +80,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
   @override
   Widget build(BuildContext context) {
     return FieldBackground(
-      style: FieldStyle.gramado,
+      style: FieldStyle.jogoGramado,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: Center(
