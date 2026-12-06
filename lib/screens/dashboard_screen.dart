@@ -175,6 +175,36 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
+    Future<void> sairDaConta() async {
+      final prov = context.read<EscolinhaProvider>();
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Sair da conta?'),
+          content: const Text(
+            'Você será desconectado(a) deste navegador/aparelho.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.vermelhoAlerta,
+              ),
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Sair'),
+            ),
+          ],
+        ),
+      );
+      if (ok == true) {
+        await prov.sairDaNuvem();
+      }
+    }
+
     final fundoEscuro = provider.estiloFundo.escuro;
 
     return Scaffold(
@@ -206,6 +236,7 @@ class DashboardScreen extends StatelessWidget {
                               ? () => provider.sincronizarComNuvem()
                               : abrirConfiguracoes,
                           onConfig: abrirConfiguracoes,
+                          onSair: provider.nuvemConectada ? sairDaConta : null,
                         ),
                         const SizedBox(height: 16),
 
@@ -481,6 +512,7 @@ class _Header extends StatelessWidget {
     required this.sincronizando,
     this.onSincronizar,
     this.onConfig,
+    this.onSair,
   });
 
   final bool compacto;
@@ -489,6 +521,7 @@ class _Header extends StatelessWidget {
   final bool sincronizando;
   final VoidCallback? onSincronizar;
   final VoidCallback? onConfig;
+  final VoidCallback? onSair;
 
   String _dataHoje() {
     const dias = [
@@ -646,6 +679,15 @@ class _Header extends StatelessWidget {
             color: fundoEscuro ? Colors.white : null,
           ),
         ),
+        if (onSair != null)
+          IconButton(
+            tooltip: 'Sair da conta',
+            onPressed: onSair,
+            icon: Icon(
+              Icons.logout,
+              color: fundoEscuro ? Colors.white : AppTheme.vermelhoAlerta,
+            ),
+          ),
       ],
     );
   }

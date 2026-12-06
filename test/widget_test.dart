@@ -8,6 +8,7 @@ import 'package:escolinha_futebol/models/papel_usuario.dart';
 import 'package:escolinha_futebol/models/proximo_treino.dart';
 import 'package:escolinha_futebol/models/turma.dart';
 import 'package:escolinha_futebol/models/visitante_treino.dart';
+import 'package:escolinha_futebol/providers/escolinha_provider.dart';
 import 'package:escolinha_futebol/services/cloud_sync_service.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
 import 'package:escolinha_futebol/services/whatsapp_service.dart';
@@ -257,5 +258,10 @@ void main() {
     );
     expect(msgPais, contains('Maria'));
     expect(msgPais, contains('ENTRADA'));
+  });
+
+  test('Valida constantes econômicas de sincronização e inatividade', () {
+    expect(EscolinhaProvider.intervaloBackupSync, const Duration(minutes: 10));
+    expect(EscolinhaProvider.tempoMaximoInatividade, const Duration(hours: 2));
   });
 }

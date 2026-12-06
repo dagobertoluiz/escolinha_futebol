@@ -20,7 +20,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
+class _HomeShellState extends State<HomeShell> {
   int _abaAtual = 0;
 
   static const List<(IconData, IconData, String)> _menu = [
@@ -36,32 +36,39 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     (Icons.checkroom_outlined, Icons.checkroom, 'Rateio e Uniformes'),
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final provider = context.read<EscolinhaProvider>();
-    if (state == AppLifecycleState.resumed) {
-      provider.definirAppEmPrimeiroPlano(true);
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.inactive) {
-      provider.definirAppEmPrimeiroPlano(false);
-    }
-  }
-
   void _irParaAba(int index) {
     setState(() => _abaAtual = index);
+  }
+
+  Future<void> _confirmarSair(BuildContext context) async {
+    final provider = context.read<EscolinhaProvider>();
+    if (!provider.nuvemConectada) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sair da conta?'),
+        content: const Text(
+          'Você será desconectado(a) deste navegador/aparelho. Poderá entrar novamente quando quiser.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.vermelhoAlerta,
+            ),
+            icon: const Icon(Icons.logout, size: 18),
+            label: const Text('Sair'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await provider.sairDaNuvem();
+    }
   }
 
   /// Lista completa de seções no celular ("Mais" da barra inferior).
@@ -106,6 +113,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   _irParaAba(i);
                 },
               ),
+            if (context.read<EscolinhaProvider>().nuvemConectada) ...[
+              const Divider(height: 12),
+              ListTile(
+                leading: const Icon(
+                  Icons.logout,
+                  color: AppTheme.vermelhoAlerta,
+                ),
+                title: const Text(
+                  'Sair da conta',
+                  style: TextStyle(
+                    color: AppTheme.vermelhoAlerta,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _confirmarSair(context);
+                },
+              ),
+            ],
             const SizedBox(height: 8),
           ],
         ),
@@ -128,6 +155,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
     final estiloFundo = context.select<EscolinhaProvider, FieldStyle>(
       (p) => p.estiloFundo,
+    );
+    final nuvemConectada = context.select<EscolinhaProvider, bool>(
+      (p) => p.nuvemConectada,
     );
 
     final largura = MediaQuery.sizeOf(context).width;
@@ -186,6 +216,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             items: _menu,
             selected: _abaAtual,
             onTap: _irParaAba,
+            onSair: nuvemConectada ? () => _confirmarSair(context) : null,
           ),
           Expanded(
             child: FieldBackground(
@@ -205,12 +236,14 @@ class _Sidebar extends StatelessWidget {
     required this.items,
     required this.selected,
     required this.onTap,
+    this.onSair,
   });
 
   final bool compact;
   final List<(IconData, IconData, String)> items;
   final int selected;
   final ValueChanged<int> onTap;
+  final VoidCallback? onSair;
 
   @override
   Widget build(BuildContext context) {
@@ -272,6 +305,17 @@ class _Sidebar extends StatelessWidget {
               compact: compact,
               onTap: () => onTap(i),
             ),
+          if (onSair != null) ...[
+            const Spacer(),
+            const Divider(color: Colors.white24, height: 18),
+            _SidebarItem(
+              icon: Icons.logout,
+              label: 'Sair',
+              active: false,
+              compact: compact,
+              onTap: onSair!,
+            ),
+          ],
         ],
       ),
     );

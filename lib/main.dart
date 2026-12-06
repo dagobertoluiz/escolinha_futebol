@@ -34,7 +34,8 @@ class EscolinhaFutebolApp extends StatefulWidget {
   State<EscolinhaFutebolApp> createState() => _EscolinhaFutebolAppState();
 }
 
-class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp> {
+class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp>
+    with WidgetsBindingObserver {
   /// Página pública só na Web e só antes do login. No celular e no PC o
   /// app abre direto no fluxo de sempre (login ou painel).
   bool _mostrarLanding = kIsWeb;
@@ -42,6 +43,30 @@ class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp> {
   /// Quando a pessoa vem da landing pelo botão "Área dos Responsáveis",
   /// o login já abre na aba de cadastro de responsável.
   bool _loginComoResponsavel = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final provider = context.read<EscolinhaProvider>();
+    if (state == AppLifecycleState.resumed) {
+      provider.definirAppEmPrimeiroPlano(true);
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.inactive) {
+      provider.definirAppEmPrimeiroPlano(false);
+    }
+  }
 
   void _irParaLogin({bool comoResponsavel = false}) {
     setState(() {
@@ -51,6 +76,7 @@ class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp> {
   }
 
   void _voltarParaLanding() {
+    context.read<EscolinhaProvider>().limparAvisoSessaoEncerrada();
     setState(() {
       _mostrarLanding = true;
     });
@@ -62,9 +88,12 @@ class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp> {
         context.select<EscolinhaProvider, bool>((p) => p.exigirLogin);
     final ehResponsavel =
         context.select<EscolinhaProvider, bool>((p) => p.ehResponsavel);
+    final temAvisoInatividade = context.select<EscolinhaProvider, bool>(
+      (p) => p.avisoSessaoEncerrada != null,
+    );
 
     final Widget home;
-    if (exigirLogin && _mostrarLanding) {
+    if (exigirLogin && _mostrarLanding && !temAvisoInatividade) {
       home = LandingPublicaScreen(
         onEntrar: () => _irParaLogin(),
         onEntrarComoResponsavel: () => _irParaLogin(comoResponsavel: true),
@@ -91,7 +120,12 @@ class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: home,
+      home: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) =>
+            context.read<EscolinhaProvider>().registrarAtividadeUsuario(),
+        child: home,
+      ),
     );
   }
 }

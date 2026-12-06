@@ -236,8 +236,16 @@ class EscolinhaProvider extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  static const Duration intervaloBackupSync = Duration(minutes: 10);
+  static const Duration tempoMaximoInatividade = Duration(hours: 2);
+
   Timer? _debounceRealtime;
   Timer? _timerAutoSync;
+  Timer? _timerInatividade;
+  DateTime _ultimaAtividade = DateTime.now();
+  String? _avisoSessaoEncerrada;
+  String? get avisoSessaoEncerrada => _avisoSessaoEncerrada;
+
   bool _appEmPrimeiroPlano = true;
   int _falhasSilenciosasConsecutivas = 0;
 
@@ -267,6 +275,7 @@ class EscolinhaProvider extends ChangeNotifier {
   void dispose() {
     _debounceRealtime?.cancel();
     _timerAutoSync?.cancel();
+    _timerInatividade?.cancel();
     _cloud.pararRealtime();
     super.dispose();
   }
@@ -295,9 +304,11 @@ class EscolinhaProvider extends ChangeNotifier {
       await _recarregarLocal();
 
       if (_cloud.autenticado) {
+        _ultimaAtividade = DateTime.now();
         _papelUsuario = await _cloud.buscarPapelUsuario();
         await sincronizarComNuvem(enviarLocaisSeNuvemVazia: ehMonitor);
         _iniciarEscutaRealtime();
+        _agendarTimerInatividade();
       } else if (_cloud.configurado) {
         await _carregarDadosPublicosDaNuvem();
       }
@@ -367,9 +378,12 @@ class EscolinhaProvider extends ChangeNotifier {
   }) async {
     await _cloud.entrar(email: email, senha: senha);
     _ignorarTelaLogin = false;
+    _avisoSessaoEncerrada = null;
+    _ultimaAtividade = DateTime.now();
     _papelUsuario = await _cloud.buscarPapelUsuario();
     await sincronizarComNuvem(enviarLocaisSeNuvemVazia: ehMonitor);
     _iniciarEscutaRealtime();
+    _agendarTimerInatividade();
     notifyListeners();
   }
 
@@ -387,12 +401,47 @@ class EscolinhaProvider extends ChangeNotifier {
     );
     if (entrouAgora) {
       _ignorarTelaLogin = false;
+      _avisoSessaoEncerrada = null;
+      _ultimaAtividade = DateTime.now();
       _papelUsuario = await _cloud.buscarPapelUsuario();
       await sincronizarComNuvem(enviarLocaisSeNuvemVazia: false);
       _iniciarEscutaRealtime();
+      _agendarTimerInatividade();
       notifyListeners();
     }
     return entrouAgora;
+  }
+
+  void registrarAtividadeUsuario() {
+    if (!_cloud.autenticado) return;
+    final agora = DateTime.now();
+    if (agora.difference(_ultimaAtividade).inSeconds < 15) return;
+    _ultimaAtividade = agora;
+    _agendarTimerInatividade();
+  }
+
+  void limparAvisoSessaoEncerrada() {
+    if (_avisoSessaoEncerrada == null) return;
+    _avisoSessaoEncerrada = null;
+    notifyListeners();
+  }
+
+  void _agendarTimerInatividade() {
+    _timerInatividade?.cancel();
+    if (!_cloud.autenticado) return;
+    _timerInatividade = Timer(tempoMaximoInatividade, () {
+      _encerrarPorInatividade();
+    });
+  }
+
+  Future<void> _encerrarPorInatividade() async {
+    if (!_cloud.autenticado) return;
+    final inativoHa = DateTime.now().difference(_ultimaAtividade);
+    if (inativoHa < tempoMaximoInatividade) {
+      _agendarTimerInatividade();
+      return;
+    }
+    await sairDaNuvem(motivoInatividade: true);
   }
 
   Future<List<PerfilUsuario>> listarPerfisAcesso() async {
@@ -408,13 +457,18 @@ class EscolinhaProvider extends ChangeNotifier {
     await _cloud.atualizarPapelUsuario(userId: userId, papel: papel);
   }
 
-  Future<void> sairDaNuvem() async {
+  Future<void> sairDaNuvem({bool motivoInatividade = false}) async {
     _timerAutoSync?.cancel();
     _timerAutoSync = null;
+    _timerInatividade?.cancel();
+    _timerInatividade = null;
     await _cloud.sair();
     _papelUsuario = PapelUsuario.monitor;
     _ultimoErroNuvem = null;
     _temPendenciaLocal = false;
+    _avisoSessaoEncerrada = motivoInatividade
+        ? 'Sessão encerrada automaticamente após 2 horas sem atividade (economia e segurança). Entre novamente quando precisar.'
+        : null;
     notifyListeners();
   }
 
@@ -423,12 +477,21 @@ class EscolinhaProvider extends ChangeNotifier {
     if (!ativo) {
       _timerAutoSync?.cancel();
       _timerAutoSync = null;
+      // Pausa o canal Realtime em segundo plano para economizar conexões e tráfego no Supabase
+      _cloud.pararRealtime();
       return;
     }
 
     if (_cloud.autenticado) {
+      if (DateTime.now().difference(_ultimaAtividade) >=
+          tempoMaximoInatividade) {
+        _encerrarPorInatividade();
+        return;
+      }
+      _ultimaAtividade = DateTime.now();
+      _agendarTimerInatividade();
       _agendarTimerAutoSync();
-      // Aguarda 600ms para a rede do celular estabilizar ao voltar do bloqueio
+      // Aguarda 600ms para a rede estabilizar ao voltar para a aba/aparelho
       Future<void>.delayed(const Duration(milliseconds: 600), () {
         if (_appEmPrimeiroPlano && _cloud.autenticado) {
           _cloud.garantirRealtimeAtivo();
@@ -441,8 +504,8 @@ class EscolinhaProvider extends ChangeNotifier {
   void _agendarTimerAutoSync() {
     _timerAutoSync?.cancel();
     if (!_appEmPrimeiroPlano || !_cloud.autenticado) return;
-    // Backup periódico leve a cada 90s em primeiro plano (o Realtime cuida do tempo real)
-    _timerAutoSync = Timer.periodic(const Duration(seconds: 90), (_) {
+    // Backup periódico econômico a cada 10 minutos (o Realtime já sincroniza mudanças na hora!)
+    _timerAutoSync = Timer.periodic(intervaloBackupSync, (_) {
       if (_appEmPrimeiroPlano && _cloud.autenticado && !_sincronizando) {
         _cloud.garantirRealtimeAtivo();
         sincronizarComNuvem(silencioso: true);

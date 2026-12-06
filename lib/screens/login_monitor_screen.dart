@@ -100,6 +100,9 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
     final nuvemPorBuild = context.select<EscolinhaProvider, bool>(
       (p) => p.nuvemConfiguradaPorBuild,
     );
+    final avisoSessao = context.select<EscolinhaProvider, String?>(
+      (p) => p.avisoSessaoEncerrada,
+    );
     final mostrarBotaoOffline = !(kIsWeb && nuvemPorBuild);
 
     return FieldBackground(
@@ -301,6 +304,47 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                               return null;
                             },
                             onFieldSubmitted: (_) => _enviarFormulario(),
+                          ),
+                        ],
+                        if (avisoSessao != null &&
+                            _avisoSucesso == null &&
+                            _erro == null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF8E1),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppTheme.laranjaAlerta
+                                    .withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 1),
+                                  child: Icon(
+                                    Icons.timer_off_outlined,
+                                    size: 18,
+                                    color: AppTheme.laranjaAlerta,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    avisoSessao,
+                                    style: const TextStyle(
+                                      color: Color(0xFF5D4037),
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                         if (_avisoSucesso != null) ...[
