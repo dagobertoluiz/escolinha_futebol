@@ -71,70 +71,73 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  /// Lista completa de seções no celular ("Mais" da barra inferior).
+  /// Lista completa de seções no navegador em tela pequena ("Mais").
   void _abrirMais(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (var i = 0; i < _menu.length; i++)
-              ListTile(
-                leading: Icon(
-                  i == _abaAtual ? _menu[i].$2 : _menu[i].$1,
-                  color: i == _abaAtual
-                      ? AppTheme.verdePrincipal
-                      : AppTheme.textoSec,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                title: Text(
-                  _menu[i].$3,
-                  style: TextStyle(
-                    fontWeight: i == _abaAtual
-                        ? FontWeight.w700
-                        : FontWeight.w400,
+              ),
+              const SizedBox(height: 8),
+              for (var i = 0; i < _menu.length; i++)
+                ListTile(
+                  leading: Icon(
+                    i == _abaAtual ? _menu[i].$2 : _menu[i].$1,
+                    color: i == _abaAtual
+                        ? AppTheme.verdePrincipal
+                        : AppTheme.textoSec,
                   ),
+                  title: Text(
+                    _menu[i].$3,
+                    style: TextStyle(
+                      fontWeight: i == _abaAtual
+                          ? FontWeight.w700
+                          : FontWeight.w400,
+                    ),
+                  ),
+                  trailing: i == _abaAtual
+                      ? const Icon(Icons.check, color: AppTheme.verdePrincipal)
+                      : null,
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _irParaAba(i);
+                  },
                 ),
-                trailing: i == _abaAtual
-                    ? const Icon(Icons.check, color: AppTheme.verdePrincipal)
-                    : null,
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _irParaAba(i);
-                },
-              ),
-            if (context.read<EscolinhaProvider>().nuvemConectada) ...[
-              const Divider(height: 12),
-              ListTile(
-                leading: const Icon(
-                  Icons.logout,
-                  color: AppTheme.vermelhoAlerta,
-                ),
-                title: const Text(
-                  'Sair da conta',
-                  style: TextStyle(
+              if (context.read<EscolinhaProvider>().nuvemConectada) ...[
+                const Divider(height: 12),
+                ListTile(
+                  leading: const Icon(
+                    Icons.logout,
                     color: AppTheme.vermelhoAlerta,
-                    fontWeight: FontWeight.w700,
                   ),
+                  title: const Text(
+                    'Sair da conta',
+                    style: TextStyle(
+                      color: AppTheme.vermelhoAlerta,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _confirmarSair(context);
+                  },
                 ),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _confirmarSair(context);
-                },
-              ),
+              ],
+              const SizedBox(height: 8),
             ],
-            const SizedBox(height: 8),
-          ],
+          ),
         ),
       ),
     );
@@ -165,11 +168,12 @@ class _HomeShellState extends State<HomeShell> {
     final isCompact = largura < 1100;
 
     if (isMobile) {
-      // Antes só as 5 primeiras abas existiam no celular e Materiais e
-      // Backup sumiam. Agora todas as telas ficam no IndexedStack e a
-      // barra inferior traz as 5 principais + "Mais", que abre a lista
-      // completa (Materiais, Backup e Rateio e Uniformes).
-      final indiceBarra = _abaAtual < 5 ? _abaAtual : 5;
+      // Em tela pequena (celular pelo navegador), exibimos 4 abas principais +
+      // "Mais" (5 itens no total, sem espremer rótulos) dando acesso completo a
+      // Cronômetro, Materiais, Backup, Rateio e Uniformes e Sair.
+      const abasFixas = [0, 1, 2, 4]; // Início, Crianças, Frequência, Cronograma
+      final posFixa = abasFixas.indexOf(_abaAtual);
+      final indiceBarra = posFixa >= 0 ? posFixa : 4;
       return Scaffold(
         backgroundColor: AppTheme.fundo,
         body: FieldBackground(
@@ -179,20 +183,20 @@ class _HomeShellState extends State<HomeShell> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: indiceBarra,
           onDestinationSelected: (i) {
-            if (i == 5) {
+            if (i == 4) {
               _abrirMais(context);
             } else {
-              _irParaAba(i);
+              _irParaAba(abasFixas[i]);
             }
           },
           backgroundColor: Colors.white,
           indicatorColor: AppTheme.verdeClaro,
           destinations: [
-            for (final m in _menu.take(5))
+            for (final idx in abasFixas)
               NavigationDestination(
-                icon: Icon(m.$1),
-                selectedIcon: Icon(m.$2, color: AppTheme.verdeEscuro),
-                label: m.$3,
+                icon: Icon(_menu[idx].$1),
+                selectedIcon: Icon(_menu[idx].$2, color: AppTheme.verdeEscuro),
+                label: _menu[idx].$3,
               ),
             const NavigationDestination(
               icon: Icon(Icons.more_horiz_outlined),

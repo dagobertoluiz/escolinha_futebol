@@ -69,6 +69,18 @@ jobs:
       - name: Package Web artifact
         run: |
           echo "/* /index.html 200" > build/web/_redirects
+          cat << 'EOF' > build/web/_headers
+          /index.html
+            Cache-Control: no-cache, no-store, must-revalidate
+          /flutter_bootstrap.js
+            Cache-Control: no-cache, no-store, must-revalidate
+          /flutter_service_worker.js
+            Cache-Control: no-cache, no-store, must-revalidate
+          /assets/*
+            Cache-Control: public, max-age=31536000, immutable
+          /canvaskit/*
+            Cache-Control: public, max-age=31536000, immutable
+          EOF
           mkdir -p dist/web
           cd build/web && zip -r ../../dist/web/escolinha-futebol-web.zip .
 

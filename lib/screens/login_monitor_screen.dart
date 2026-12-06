@@ -189,16 +189,24 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: SegmentedButton<bool>(
-                            segments: const [
-                              ButtonSegment<bool>(
+                            segments: [
+                              const ButtonSegment<bool>(
                                 value: false,
                                 icon: Icon(Icons.login, size: 17),
                                 label: Text('Entrar'),
                               ),
                               ButtonSegment<bool>(
                                 value: true,
-                                icon: Icon(Icons.family_restroom, size: 17),
-                                label: Text('Sou Responsável / Criar conta'),
+                                icon: const Icon(
+                                  Icons.family_restroom,
+                                  size: 17,
+                                ),
+                                label: Text(
+                                  MediaQuery.sizeOf(context).width < 430
+                                      ? 'Criar conta'
+                                      : 'Sou Responsável / Criar conta',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ],
                             selected: {_modoCadastroResponsavel},

@@ -66,6 +66,7 @@ class EscolinhaProvider extends ChangeNotifier {
   static const String _kPrefEstiloFundo = 'flor_ananin_estilo_fundo_v2';
   static const String _kPrefProximoTreino = 'flor_ananin_proximo_treino_v1';
   static const String _kPrefVisitantes = 'flor_ananin_visitantes_v1';
+  static const String _kPrefPapelUsuario = 'flor_ananin_papel_usuario_v1';
 
   String _nomeMonitorPersonalizado = '';
   String get nomeMonitorPersonalizado => _nomeMonitorPersonalizado;
@@ -300,21 +301,39 @@ class EscolinhaProvider extends ChangeNotifier {
           _visitantes = VisitanteTreino.decodeLista(visitantesRaw);
         } catch (_) {}
       }
+      final papelSalvo = prefs.getString(_kPrefPapelUsuario);
+      if (papelSalvo != null && papelSalvo.isNotEmpty) {
+        _papelUsuario = PapelUsuario.fromCodigo(papelSalvo);
+      }
       await _cloud.inicializar();
       await _recarregarLocal();
 
+      // Dispara a sincronização de rede em segundo plano para NÃO travar o primeiro
+      // frame do Flutter Web (reduz drasticamente o tempo até a tela aparecer).
+      unawaited(_sincronizarInicialEmSegundoPlano());
+    } finally {
+      _carregando = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _sincronizarInicialEmSegundoPlano() async {
+    try {
       if (_cloud.autenticado) {
         _ultimaAtividade = DateTime.now();
         _papelUsuario = await _cloud.buscarPapelUsuario();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_kPrefPapelUsuario, _papelUsuario.codigo);
+        notifyListeners();
         await sincronizarComNuvem(enviarLocaisSeNuvemVazia: ehMonitor);
         _iniciarEscutaRealtime();
         _agendarTimerInatividade();
       } else if (_cloud.configurado) {
         await _carregarDadosPublicosDaNuvem();
+        notifyListeners();
       }
-    } finally {
-      _carregando = false;
-      notifyListeners();
+    } catch (e) {
+      debugPrint('Aviso na sincronização inicial em segundo plano: $e');
     }
   }
 
@@ -381,6 +400,8 @@ class EscolinhaProvider extends ChangeNotifier {
     _avisoSessaoEncerrada = null;
     _ultimaAtividade = DateTime.now();
     _papelUsuario = await _cloud.buscarPapelUsuario();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kPrefPapelUsuario, _papelUsuario.codigo);
     await sincronizarComNuvem(enviarLocaisSeNuvemVazia: ehMonitor);
     _iniciarEscutaRealtime();
     _agendarTimerInatividade();
@@ -404,6 +425,8 @@ class EscolinhaProvider extends ChangeNotifier {
       _avisoSessaoEncerrada = null;
       _ultimaAtividade = DateTime.now();
       _papelUsuario = await _cloud.buscarPapelUsuario();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kPrefPapelUsuario, _papelUsuario.codigo);
       await sincronizarComNuvem(enviarLocaisSeNuvemVazia: false);
       _iniciarEscutaRealtime();
       _agendarTimerInatividade();
@@ -463,6 +486,8 @@ class EscolinhaProvider extends ChangeNotifier {
     _timerInatividade?.cancel();
     _timerInatividade = null;
     await _cloud.sair();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kPrefPapelUsuario);
     _papelUsuario = PapelUsuario.monitor;
     _ultimoErroNuvem = null;
     _temPendenciaLocal = false;

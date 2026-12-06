@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Futebol da Criançada — Escolinha de futebol infantil colaborativa do Condomínio Flor do Ananin, Ananindeua, PA.">
+  <meta name="theme-color" content="#27500A">
+
+  <!-- Pré-conexões para acelerar fontes e sincronização -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- iOS / PWA -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Futebol da Criançada">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <title>Futebol da Criançada — Flor do Ananin</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #27500A;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    /* Oculta visualmente o botão flutuante "Enable accessibility" injetado pelo
+       Flutter Web no canto superior esquerdo, preservando integralmente o acesso
+       para leitores de tela e navegação por teclado (técnica padrão sr-only). */
+    flt-semantics-placeholder {
+      position: fixed !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      clip-path: inset(50%) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+      opacity: 0 !important;
+    }
+
+    /* Tela de carregamento instantânea nas cores oficiais de AppTheme */
+    #splash-carregamento {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+      color: #FFFFFF;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(59, 109, 17, 0.92) 0%, rgba(39, 80, 10, 0.98) 65%, #173404 100%);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #splash-carregamento.oculto {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: 84px;
+      height: 84px;
+      border-radius: 22px;
+      background: #FAC775;
+      color: #27500A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+    }
+
+    .splash-titulo {
+      margin: 0;
+      font-size: clamp(24px, 5vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .splash-subtitulo {
+      margin: -10px 0 0;
+      font-size: 14px;
+      color: #D9EBC4;
+    }
+
+    .splash-spinner {
+      width: 34px;
+      height: 34px;
+      margin-top: 6px;
+      border-radius: 50%;
+      border: 3px solid rgba(250, 199, 117, 0.28);
+      border-top-color: #FAC775;
+      animation: splash-girar 0.85s linear infinite;
+    }
+
+    .splash-texto {
+      margin: 0;
+      font-size: 13px;
+      color: #FAC775;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    @keyframes splash-girar {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash-spinner {
+        animation: none;
+        border-color: #FAC775;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="splash-carregamento" role="status" aria-live="polite">
+    <div class="splash-logo" aria-hidden="true">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polygon points="12 7 16 10 14.5 14.8 9.5 14.8 8 10"></polygon>
+        <line x1="12" y1="2" x2="12" y2="7"></line>
+        <line x1="21.5" y1="9" x2="16" y2="10"></line>
+        <line x1="18" y1="20" x2="14.5" y2="14.8"></line>
+        <line x1="6" y1="20" x2="9.5" y2="14.8"></line>
+        <line x1="2.5" y1="9" x2="8" y2="10"></line>
+      </svg>
+    </div>
+    <h1 class="splash-titulo">Futebol da Criançada</h1>
+    <p class="splash-subtitulo">Condomínio Flor do Ananin • Ananindeua, PA</p>
+    <div class="splash-spinner" aria-hidden="true"></div>
+    <p class="splash-texto">Preparando o campo...</p>
+  </div>
+
+  <script>
+    (function () {
+      function removerSplash() {
+        var el = document.getElementById('splash-carregamento');
+        if (!el || el.classList.contains('oculto')) return;
+        el.classList.add('oculto');
+        setTimeout(function () {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 380);
+      }
+
+      window.addEventListener('flutter-first-frame', removerSplash, { once: true });
+
+      // Fallback de segurança caso o primeiro frame ocorra antes do listener
+      var observer = new MutationObserver(function () {
+        if (document.querySelector('flutter-view')) {
+          setTimeout(removerSplash, 150);
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    })();
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
