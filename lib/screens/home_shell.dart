@@ -11,6 +11,7 @@ import 'cronometro_screen.dart';
 import 'dashboard_screen.dart';
 import 'frequencia_screen.dart';
 import 'materiais_screen.dart';
+import 'rateio_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -30,6 +31,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     (Icons.calendar_month_outlined, Icons.calendar_month, 'Cronograma'),
     (Icons.inventory_2_outlined, Icons.inventory_2, 'Materiais'),
     (Icons.cloud_upload_outlined, Icons.cloud_done, 'Backup'),
+    // Rateio por último para não mudar os índices usados pelo Dashboard
+    // (Materiais = 5, Backup = 6).
+    (Icons.checkroom_outlined, Icons.checkroom, 'Rateio e Uniformes'),
   ];
 
   @override
@@ -60,6 +64,55 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     setState(() => _abaAtual = index);
   }
 
+  /// Lista completa de seções no celular ("Mais" da barra inferior).
+  void _abrirMais(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 0; i < _menu.length; i++)
+              ListTile(
+                leading: Icon(
+                  i == _abaAtual ? _menu[i].$2 : _menu[i].$1,
+                  color: i == _abaAtual
+                      ? AppTheme.verdePrincipal
+                      : AppTheme.textoSec,
+                ),
+                title: Text(
+                  _menu[i].$3,
+                  style: TextStyle(
+                    fontWeight: i == _abaAtual
+                        ? FontWeight.w700
+                        : FontWeight.w400,
+                  ),
+                ),
+                trailing: i == _abaAtual
+                    ? const Icon(Icons.check, color: AppTheme.verdePrincipal)
+                    : null,
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _irParaAba(i);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final telas = [
@@ -70,6 +123,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       const CronogramaScreen(),
       const MateriaisScreen(),
       const ConfiguracoesScreen(),
+      const RateioScreen(),
     ];
 
     final estiloFundo = context.select<EscolinhaProvider, FieldStyle>(
@@ -81,16 +135,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final isCompact = largura < 1100;
 
     if (isMobile) {
-      final abaMobile = _abaAtual.clamp(0, 4);
+      // Antes só as 5 primeiras abas existiam no celular e Materiais e
+      // Backup sumiam. Agora todas as telas ficam no IndexedStack e a
+      // barra inferior traz as 5 principais + "Mais", que abre a lista
+      // completa (Materiais, Backup e Rateio e Uniformes).
+      final indiceBarra = _abaAtual < 5 ? _abaAtual : 5;
       return Scaffold(
         backgroundColor: AppTheme.fundo,
         body: FieldBackground(
           style: estiloFundo,
-          child: IndexedStack(index: abaMobile, children: telas.sublist(0, 5)),
+          child: IndexedStack(index: _abaAtual, children: telas),
         ),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: abaMobile,
-          onDestinationSelected: _irParaAba,
+          selectedIndex: indiceBarra,
+          onDestinationSelected: (i) {
+            if (i == 5) {
+              _abrirMais(context);
+            } else {
+              _irParaAba(i);
+            }
+          },
           backgroundColor: Colors.white,
           indicatorColor: AppTheme.verdeClaro,
           destinations: [
@@ -100,6 +164,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 selectedIcon: Icon(m.$2, color: AppTheme.verdeEscuro),
                 label: m.$3,
               ),
+            const NavigationDestination(
+              icon: Icon(Icons.more_horiz_outlined),
+              selectedIcon: Icon(
+                Icons.more_horiz,
+                color: AppTheme.verdeEscuro,
+              ),
+              label: 'Mais',
+            ),
           ],
         ),
       );

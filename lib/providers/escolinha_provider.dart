@@ -232,10 +232,44 @@ class EscolinhaProvider extends ChangeNotifier {
         _papelUsuario = await _cloud.buscarPapelUsuario();
         await sincronizarComNuvem(enviarLocaisSeNuvemVazia: ehMonitor);
         _iniciarEscutaRealtime();
+      } else if (_cloud.configurado) {
+        await _carregarDadosPublicosDaNuvem();
       }
     } finally {
       _carregando = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _carregarDadosPublicosDaNuvem() async {
+    final dados = await _cloud.baixarDadosPublicos();
+    if (dados == null) return;
+
+    final cronNuvem = dados['cronograma'] as List<dynamic>? ?? [];
+    if (cronNuvem.isNotEmpty) {
+      _cronograma = cronNuvem
+          .map(
+            (e) => CronogramaMes.fromMap(Map<String, dynamic>.from(e as Map)),
+          )
+          .toList()
+        ..sort((a, b) => a.mes.compareTo(b.mes));
+    }
+
+    if (dados.containsKey('configuracoes')) {
+      final configs = dados['configuracoes'] as List<dynamic>? ?? [];
+      for (final row in configs) {
+        final map = Map<String, dynamic>.from(row as Map);
+        if (map['chave'] == 'proximo_treino' &&
+            map['valor'] is String &&
+            (map['valor'] as String).isNotEmpty) {
+          try {
+            final remoto = ProximoTreino.fromJson(map['valor'] as String);
+            _proximoTreino = remoto;
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString(_kPrefProximoTreino, remoto.toJson());
+          } catch (_) {}
+        }
+      }
     }
   }
 
@@ -376,7 +410,7 @@ class EscolinhaProvider extends ChangeNotifier {
     if (!silencioso) notifyListeners();
 
     try {
-      // Fluxo isolado para Portal dos Pais (nunca acessa dados administrativos)
+      // Fluxo isolado para Área dos Responsáveis (nunca acessa dados de outras famílias)
       if (ehResponsavel) {
         final dadosNuvem = await _cloud.baixarTudoDaNuvem(ehMonitor: false);
         if (dadosNuvem != null) {
@@ -389,6 +423,28 @@ class EscolinhaProvider extends ChangeNotifier {
                     b.nomeCompleto.toLowerCase(),
                   ),
             );
+
+          if (dadosNuvem.containsKey('encontros')) {
+            final encNuvem = dadosNuvem['encontros'] as List<dynamic>? ?? [];
+            _encontros = encNuvem
+                .map(
+                  (e) => Encontro.fromMap(Map<String, dynamic>.from(e as Map)),
+                )
+                .toList()
+              ..sort((a, b) => b.data.compareTo(a.data));
+          }
+
+          if (dadosNuvem.containsKey('frequencias')) {
+            final freqNuvem =
+                dadosNuvem['frequencias'] as List<dynamic>? ?? [];
+            _frequencias = freqNuvem
+                .map(
+                  (e) => RegistroFrequencia.fromMap(
+                    Map<String, dynamic>.from(e as Map),
+                  ),
+                )
+                .toList();
+          }
 
           final cronNuvem = dadosNuvem['cronograma'] as List<dynamic>? ?? [];
           if (cronNuvem.isNotEmpty) {

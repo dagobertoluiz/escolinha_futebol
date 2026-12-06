@@ -5,10 +5,10 @@ import 'package:flutter/scheduler.dart';
 import '../theme/app_theme.dart';
 
 enum FieldStyle {
-  jogoSuave('jogo_suave', 'Jogo ao Vivo (Suave) ⚽', animar: true, escuro: false),
+  jogoSuave('jogo_suave', 'Jogo ao Vivo (Suave)', animar: true, escuro: false),
   jogoGramado(
     'jogo_gramado',
-    'Jogo ao Vivo (Gramado) 🏟️',
+    'Jogo ao Vivo (Gramado)',
     animar: true,
     escuro: true,
   ),

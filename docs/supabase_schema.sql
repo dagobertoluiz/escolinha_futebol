@@ -182,6 +182,10 @@ $$;
 -- ============================================================================
 -- SEGURANÇA (Permissões GRANT + Row Level Security por nível de acesso — LGPD)
 -- ============================================================================
+GRANT USAGE ON SCHEMA public TO anon;
+GRANT SELECT ON public.configuracoes TO anon;
+GRANT SELECT ON public.cronograma TO anon;
+
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT EXECUTE ON FUNCTION public.eh_monitor() TO authenticated;
 
@@ -244,12 +248,26 @@ CREATE POLICY "responsaveis_alunos_update" ON public.alunos
   USING (responsavel_user_id = auth.uid())
   WITH CHECK (responsavel_user_id = auth.uid());
 
--- ENCONTROS, FREQUÊNCIAS E MATERIAIS: acesso exclusivo de Monitores
+-- ENCONTROS E FREQUÊNCIAS: monitores têm acesso total;
+-- responsáveis podem ler SOMENTE a frequência dos PRÓPRIOS FILHOS (LGPD)
 DROP POLICY IF EXISTS "monitores_encontros_all" ON public.encontros;
 CREATE POLICY "monitores_encontros_all" ON public.encontros
   FOR ALL TO authenticated
   USING (public.eh_monitor())
   WITH CHECK (public.eh_monitor());
+
+DROP POLICY IF EXISTS "responsaveis_encontros_select" ON public.encontros;
+CREATE POLICY "responsaveis_encontros_select" ON public.encontros
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.frequencias f
+      JOIN public.alunos a ON a.id = f.aluno_id
+      WHERE f.encontro_id = encontros.id
+        AND a.responsavel_user_id = auth.uid()
+    )
+  );
 
 DROP POLICY IF EXISTS "monitores_frequencias_all" ON public.frequencias;
 CREATE POLICY "monitores_frequencias_all" ON public.frequencias
@@ -257,13 +275,27 @@ CREATE POLICY "monitores_frequencias_all" ON public.frequencias
   USING (public.eh_monitor())
   WITH CHECK (public.eh_monitor());
 
+DROP POLICY IF EXISTS "responsaveis_frequencias_select" ON public.frequencias;
+CREATE POLICY "responsaveis_frequencias_select" ON public.frequencias
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.alunos a
+      WHERE a.id = frequencias.aluno_id
+        AND a.responsavel_user_id = auth.uid()
+    )
+  );
+
+-- MATERIAIS: acesso exclusivo de Monitores
 DROP POLICY IF EXISTS "monitores_materiais_all" ON public.materiais;
 CREATE POLICY "monitores_materiais_all" ON public.materiais
   FOR ALL TO authenticated
   USING (public.eh_monitor())
   WITH CHECK (public.eh_monitor());
 
--- CRONOGRAMA E CONFIGURAÇÕES (Próximo treino): monitores editam tudo; pais apenas leem
+-- CRONOGRAMA E CONFIGURAÇÕES (Próximo treino):
+-- monitores editam tudo; pais e página pública inicial (anon) apenas leem
 DROP POLICY IF EXISTS "monitores_cronograma_all" ON public.cronograma;
 CREATE POLICY "monitores_cronograma_all" ON public.cronograma
   FOR ALL TO authenticated
@@ -275,6 +307,11 @@ CREATE POLICY "responsaveis_cronograma_select" ON public.cronograma
   FOR SELECT TO authenticated
   USING (true);
 
+DROP POLICY IF EXISTS "publico_cronograma_select" ON public.cronograma;
+CREATE POLICY "publico_cronograma_select" ON public.cronograma
+  FOR SELECT TO anon
+  USING (true);
+
 DROP POLICY IF EXISTS "monitores_configuracoes_all" ON public.configuracoes;
 CREATE POLICY "monitores_configuracoes_all" ON public.configuracoes
   FOR ALL TO authenticated
@@ -284,6 +321,11 @@ CREATE POLICY "monitores_configuracoes_all" ON public.configuracoes
 DROP POLICY IF EXISTS "responsaveis_configuracoes_select" ON public.configuracoes;
 CREATE POLICY "responsaveis_configuracoes_select" ON public.configuracoes
   FOR SELECT TO authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "publico_configuracoes_select" ON public.configuracoes;
+CREATE POLICY "publico_configuracoes_select" ON public.configuracoes
+  FOR SELECT TO anon
   USING (true);
 
 -- ============================================================================

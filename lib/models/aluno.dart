@@ -51,7 +51,7 @@ class Aluno {
   final String emergenciaNome;
   final String emergenciaTelefone;
 
-  // Controle interno e vínculo com Portal dos Pais
+  // Controle interno e vínculo com Área dos Responsáveis
   final int estrelasCarteirinhaManual; // Se >= 0 substitui cálculo automático; -1 usa automático
   final bool ativo;
   final DateTime criadoEm;

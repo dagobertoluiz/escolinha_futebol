@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/aluno.dart';
+import '../models/encontro.dart';
 import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/field_background.dart';
@@ -79,16 +80,29 @@ class PortalPaisScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '⚽ FUTEBOL DA CRIANÇADA',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.sports_soccer,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                        SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'FUTEBOL DA CRIANÇADA',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                     Text(
-                      'Portal dos Pais • Flor do Ananin',
+                      'Área dos Responsáveis • Flor do Ananin',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: Color(0xFFD9EBC4),
@@ -144,8 +158,8 @@ class PortalPaisScreen extends StatelessWidget {
                         children: [
                           Text(
                             nomeResp.isNotEmpty
-                                ? 'Olá, $nomeResp! 👋'
-                                : 'Bem-vindo(a) ao Portal dos Pais! 👋',
+                                ? 'Olá, $nomeResp!'
+                                : 'Bem-vindo(a) à Área dos Responsáveis!',
                             style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
@@ -492,6 +506,206 @@ class PortalPaisScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                  const SizedBox(height: 18),
+
+                  // Frequência do filho — dados reais da chamada.
+                  // Não há "avisos" como dado separado no app: os avisos
+                  // abaixo vêm da observação do próximo treino.
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.fact_check_outlined,
+                        color: AppTheme.verdeEscuro,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Frequência',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.verdeEscuro,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  if (filhos.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(
+                          'A frequência do seu filho aparece aqui depois que a ficha for preenchida e a primeira chamada for registrada.',
+                          style: TextStyle(color: AppTheme.textoSec),
+                        ),
+                      ),
+                    )
+                  else
+                    ...filhos.map((filho) {
+                      final encontrosPorId = {
+                        for (final e in provider.encontros) e.id: e,
+                      };
+                      final registrosRecentes = provider.frequencias
+                          .where((f) => f.alunoId == filho.id)
+                          .toList()
+                        ..sort((a, b) {
+                          final da = encontrosPorId[a.encontroId]?.data;
+                          final db = encontrosPorId[b.encontroId]?.data;
+                          if (da == null || db == null) return 0;
+                          return db.compareTo(da);
+                        });
+                      return _FrequenciaFilhoCard(
+                        filho: filho,
+                        presentes: provider.totalPresencasAluno(filho.id),
+                        faltas: provider.totalFaltasAluno(filho.id),
+                        cartoesVerdes:
+                            provider.totalCartoesVerdesAluno(filho.id),
+                        registrosRecentes:
+                            registrosRecentes.take(3).toList(),
+                        encontrosPorId: encontrosPorId,
+                      );
+                    }),
+
+                  const SizedBox(height: 18),
+
+                  // Avisos — observação do próximo treino, quando houver.
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.campaign_outlined,
+                        color: AppTheme.verdeEscuro,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Avisos',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.verdeEscuro,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  if (treino.observacao.trim().isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(
+                          'Nenhum aviso no momento. Os avisos dos monitores e as observações do próximo treino aparecem aqui.',
+                          style: TextStyle(color: AppTheme.textoSec),
+                        ),
+                      ),
+                    )
+                  else
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.campaign_outlined,
+                                  color: AppTheme.verdePrincipal,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Próximo treino: ${treino.dataFormatada} • ${treino.horarioFormatado}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.verdeEscuro,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              treino.observacao,
+                              style: const TextStyle(height: 1.4),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                  const SizedBox(height: 18),
+
+                  // Rateio e uniforme — tamanho informado na ficha.
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.checkroom_outlined,
+                                color: AppTheme.verdePrincipal,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Rateio e uniforme',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                    color: AppTheme.verdeEscuro,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Uniformes e todo o material são comprados em grupo pelo custo e divididos igualmente entre os pais. Não há venda nem lucro — o foco é a diversão das crianças.',
+                            style: TextStyle(
+                              color: AppTheme.textoSec,
+                              height: 1.4,
+                            ),
+                          ),
+                          if (filhos.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final filho in filhos)
+                                  Chip(
+                                    avatar: const Icon(
+                                      Icons.checkroom_outlined,
+                                      size: 16,
+                                      color: AppTheme.verdePrincipal,
+                                    ),
+                                    label: Text(
+                                      '${filho.nomeCompleto.split(' ').first}: camisa ${filho.tamanhoCamisa.isEmpty ? 'a confirmar' : filho.tamanhoCamisa}',
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Para mudar o tamanho, edite a ficha do atleta.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.textoSec,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+
                   const SizedBox(height: 24),
                 ],
               ),
@@ -536,6 +750,176 @@ class _BadgeStatus extends StatelessWidget {
               color: cor,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Frequência de um filho, com dados reais da chamada.
+///
+/// Quando ainda não há nenhum registro, mostra zeros acompanhados de um
+/// texto explicativo — nunca inventa presença ou falta.
+class _FrequenciaFilhoCard extends StatelessWidget {
+  const _FrequenciaFilhoCard({
+    required this.filho,
+    required this.presentes,
+    required this.faltas,
+    required this.cartoesVerdes,
+    required this.registrosRecentes,
+    required this.encontrosPorId,
+  });
+
+  final Aluno filho;
+  final int presentes;
+  final int faltas;
+  final int cartoesVerdes;
+  final List<RegistroFrequencia> registrosRecentes;
+  final Map<String, Encontro> encontrosPorId;
+
+  static String _formatarData(DateTime d) {
+    final dia = d.day.toString().padLeft(2, '0');
+    final mes = d.month.toString().padLeft(2, '0');
+    return '$dia/$mes/${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final semRegistros = presentes + faltas == 0 && registrosRecentes.isEmpty;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              filho.nomeCompleto,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _ContadorFrequencia(
+                  label: 'Presenças',
+                  valor: presentes,
+                  cor: AppTheme.verdePrincipal,
+                ),
+                _ContadorFrequencia(
+                  label: 'Faltas',
+                  valor: faltas,
+                  cor: AppTheme.vermelhoAlerta,
+                ),
+                _ContadorFrequencia(
+                  label: 'Cartões verdes',
+                  valor: cartoesVerdes,
+                  cor: AppTheme.dourado,
+                ),
+              ],
+            ),
+            if (semRegistros) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Ainda não há registros de chamada para este atleta.',
+                style: TextStyle(fontSize: 12.5, color: AppTheme.textoSec),
+              ),
+            ] else ...[
+              const SizedBox(height: 8),
+              for (final reg in registrosRecentes)
+                _LinhaRegistroFrequencia(
+                  registro: reg,
+                  encontro: encontrosPorId[reg.encontroId],
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ContadorFrequencia extends StatelessWidget {
+  const _ContadorFrequencia({
+    required this.label,
+    required this.valor,
+    required this.cor,
+  });
+
+  final String label;
+  final int valor;
+  final Color cor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            '$valor',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: cor,
+            ),
+          ),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppTheme.textoSec),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LinhaRegistroFrequencia extends StatelessWidget {
+  const _LinhaRegistroFrequencia({required this.registro, this.encontro});
+
+  final RegistroFrequencia registro;
+  final Encontro? encontro;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = encontro == null
+        ? 'Data a confirmar'
+        : _FrequenciaFilhoCard._formatarData(encontro!.data);
+    final status = registro.status;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(
+            status == StatusPresenca.presente
+                ? Icons.check_circle_outline
+                : status == StatusPresenca.falta
+                    ? Icons.cancel_outlined
+                    : Icons.schedule_outlined,
+            size: 18,
+            color: status.cor,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$data • ${status.label}'
+              '${registro.observacao.trim().isNotEmpty ? ' — ${registro.observacao.trim()}' : ''}',
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+          if (registro.cartoesVerdes > 0)
+            Text(
+              '★ ${registro.cartoesVerdes}',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.dourado,
+              ),
+            ),
         ],
       ),
     );

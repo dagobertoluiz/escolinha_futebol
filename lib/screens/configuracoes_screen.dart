@@ -644,7 +644,7 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          'Novos cadastros feitos pelo site entram automaticamente como "Pai / Responsável" (Portal dos Pais). Aqui você pode promover alguém para "Monitor / Equipe".',
+                          'Novos cadastros feitos pelo site entram automaticamente como "Responsável" (Área dos Responsáveis). Aqui você pode promover alguém para "Monitor / Equipe".',
                           style: TextStyle(fontSize: 13),
                         ),
                         if (_erroPerfis != null) ...[

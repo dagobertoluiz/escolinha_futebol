@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,7 +8,18 @@ import '../theme/app_theme.dart';
 import '../widgets/field_background.dart';
 
 class LoginMonitorScreen extends StatefulWidget {
-  const LoginMonitorScreen({super.key});
+  const LoginMonitorScreen({
+    super.key,
+    this.iniciarComoResponsavel = false,
+    this.onVoltarLanding,
+  });
+
+  /// Quando true, a tela já abre na aba de cadastro de responsável
+  /// (usado pelo botão "Área dos Responsáveis" da página pública).
+  final bool iniciarComoResponsavel;
+
+  /// Ação opcional para voltar à página inicial pública na Web.
+  final VoidCallback? onVoltarLanding;
 
   @override
   State<LoginMonitorScreen> createState() => _LoginMonitorScreenState();
@@ -20,11 +32,17 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
   final _senhaCtrl = TextEditingController();
   final _confirmarSenhaCtrl = TextEditingController();
 
-  bool _modoCadastroPais = false;
+  bool _modoCadastroResponsavel = false;
   bool _ocultarSenha = true;
   bool _entrando = false;
   String? _erro;
   String? _avisoSucesso;
+
+  @override
+  void initState() {
+    super.initState();
+    _modoCadastroResponsavel = widget.iniciarComoResponsavel;
+  }
 
   @override
   void dispose() {
@@ -45,7 +63,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
 
     try {
       final provider = context.read<EscolinhaProvider>();
-      if (_modoCadastroPais) {
+      if (_modoCadastroResponsavel) {
         final entrouAgora = await provider.cadastrarResponsavelNaNuvem(
           nome: _nomeCtrl.text.trim(),
           email: _emailCtrl.text.trim(),
@@ -54,7 +72,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
         if (!mounted) return;
         if (!entrouAgora) {
           setState(() {
-            _modoCadastroPais = false;
+            _modoCadastroResponsavel = false;
             _senhaCtrl.clear();
             _confirmarSenhaCtrl.clear();
             _avisoSucesso =
@@ -79,6 +97,11 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final nuvemPorBuild = context.select<EscolinhaProvider, bool>(
+      (p) => p.nuvemConfiguradaPorBuild,
+    );
+    final mostrarBotaoOffline = !(kIsWeb && nuvemPorBuild);
+
     return FieldBackground(
       style: FieldStyle.jogoGramado,
       child: Scaffold(
@@ -99,6 +122,22 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (widget.onVoltarLanding != null)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed:
+                                  _entrando ? null : widget.onVoltarLanding,
+                              icon: const Icon(Icons.arrow_back, size: 18),
+                              label: const Text('Voltar à página inicial'),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 4,
+                                ),
+                              ),
+                            ),
+                          ),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(18),
                           child: Image.asset(
@@ -156,15 +195,15 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                               ButtonSegment<bool>(
                                 value: true,
                                 icon: Icon(Icons.family_restroom, size: 17),
-                                label: Text('Sou Pai / Criar conta'),
+                                label: Text('Sou Responsável / Criar conta'),
                               ),
                             ],
-                            selected: {_modoCadastroPais},
+                            selected: {_modoCadastroResponsavel},
                             onSelectionChanged: _entrando
                                 ? null
                                 : (sel) {
                                     setState(() {
-                                      _modoCadastroPais = sel.first;
+                                      _modoCadastroResponsavel = sel.first;
                                       _erro = null;
                                       _avisoSucesso = null;
                                     });
@@ -172,7 +211,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        if (_modoCadastroPais) ...[
+                        if (_modoCadastroResponsavel) ...[
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(10),
@@ -197,7 +236,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                               prefixIcon: Icon(Icons.person_outline),
                             ),
                             validator: (v) {
-                              if (!_modoCadastroPais) return null;
+                              if (!_modoCadastroResponsavel) return null;
                               return (v == null || v.trim().length < 3)
                                   ? 'Informe seu nome completo'
                                   : null;
@@ -209,7 +248,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                           controller: _emailCtrl,
                           keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
-                            labelText: _modoCadastroPais
+                            labelText: _modoCadastroResponsavel
                                 ? 'Seu E-mail'
                                 : 'E-mail (Monitor ou Responsável)',
                             prefixIcon: const Icon(Icons.email_outlined),
@@ -223,7 +262,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                           controller: _senhaCtrl,
                           obscureText: _ocultarSenha,
                           decoration: InputDecoration(
-                            labelText: _modoCadastroPais
+                            labelText: _modoCadastroResponsavel
                                 ? 'Crie uma senha (mín. 6 caracteres)'
                                 : 'Senha',
                             prefixIcon: const Icon(Icons.lock_outline),
@@ -241,11 +280,11 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                           validator: (v) => (v == null || v.length < 6)
                               ? 'A senha deve ter pelo menos 6 caracteres'
                               : null,
-                          onFieldSubmitted: _modoCadastroPais
+                          onFieldSubmitted: _modoCadastroResponsavel
                               ? null
                               : (_) => _enviarFormulario(),
                         ),
-                        if (_modoCadastroPais) ...[
+                        if (_modoCadastroResponsavel) ...[
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _confirmarSenhaCtrl,
@@ -255,7 +294,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                               prefixIcon: Icon(Icons.lock_reset_outlined),
                             ),
                             validator: (v) {
-                              if (!_modoCadastroPais) return null;
+                              if (!_modoCadastroResponsavel) return null;
                               if (v != _senhaCtrl.text) {
                                 return 'As senhas não conferem';
                               }
@@ -358,23 +397,24 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                                     ),
                                   )
                                 : Icon(
-                                    _modoCadastroPais
+                                    _modoCadastroResponsavel
                                         ? Icons.person_add_alt_1
                                         : Icons.cloud_done_outlined,
                                   ),
                             label: Text(
                               _entrando
-                                  ? (_modoCadastroPais
+                                  ? (_modoCadastroResponsavel
                                       ? 'Criando conta...'
                                       : 'Conectando...')
-                                  : (_modoCadastroPais
+                                  : (_modoCadastroResponsavel
                                       ? 'Criar Conta de Responsável'
                                       : 'Entrar'),
                               style: const TextStyle(fontSize: 15),
                             ),
                           ),
                         ),
-                        if (!_modoCadastroPais) ...[
+                        if (!_modoCadastroResponsavel &&
+                            mostrarBotaoOffline) ...[
                           const SizedBox(height: 10),
                           TextButton(
                             onPressed: _entrando

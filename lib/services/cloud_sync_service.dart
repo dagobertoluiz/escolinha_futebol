@@ -382,6 +382,8 @@ class CloudSyncService {
           ]
         : const [
             'alunos',
+            'encontros',
+            'frequencias',
             'cronograma',
             'configuracoes',
           ];
@@ -424,6 +426,36 @@ class CloudSyncService {
     }
   }
 
+  /// Busca somente dados públicos não pessoais (próximo treino e tema do mês)
+  /// para exibir na página inicial pública antes do login.
+  Future<Map<String, dynamic>?> baixarDadosPublicos() async {
+    final client = _client;
+    if (client == null) return null;
+
+    final resultado = <String, dynamic>{};
+    try {
+      final configs = await client
+          .from('configuracoes')
+          .select()
+          .timeout(const Duration(seconds: 10));
+      resultado['configuracoes'] = configs;
+    } catch (e) {
+      debugPrint('Leitura pública de configuracoes indisponível: $e');
+    }
+
+    try {
+      final cron = await client
+          .from('cronograma')
+          .select()
+          .timeout(const Duration(seconds: 10));
+      resultado['cronograma'] = cron;
+    } catch (e) {
+      debugPrint('Leitura pública de cronograma indisponível: $e');
+    }
+
+    return resultado.isEmpty ? null : resultado;
+  }
+
   Future<Map<String, dynamic>?> baixarTudoDaNuvem({
     bool ehMonitor = true,
   }) async {
@@ -455,13 +487,26 @@ class CloudSyncService {
           debugPrint('Tabela materiais ainda não disponível na nuvem: $e');
         }
       } else {
-        // Portal dos Pais: busca somente seus filhos (filtrado por RLS) + cronograma
+        // Área dos Responsáveis: busca somente seus filhos + frequência deles (filtrados por RLS) + cronograma
         final resultados = await Future.wait<List<Map<String, dynamic>>>([
           client.from('alunos').select(),
           client.from('cronograma').select(),
         ]);
         resultado['alunos'] = resultados[0];
         resultado['cronograma'] = resultados[1];
+
+        try {
+          final freqEnc = await Future.wait<List<Map<String, dynamic>>>([
+            client.from('frequencias').select(),
+            client.from('encontros').select(),
+          ]);
+          resultado['frequencias'] = freqEnc[0];
+          resultado['encontros'] = freqEnc[1];
+        } catch (e) {
+          debugPrint(
+            'Leitura de frequência dos filhos ainda não habilitada no RLS: $e',
+          );
+        }
       }
 
       // Busca configurações compartilhadas (ex.: próximo treino) de forma segura
