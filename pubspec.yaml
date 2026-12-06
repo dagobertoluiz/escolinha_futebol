@@ -28,6 +28,8 @@ dependencies:
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.5.0
   supabase_flutter: ^2.18.3
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.10+1
 
 dev_dependencies:
   flutter_test:
@@ -40,6 +42,7 @@ flutter:
   assets:
     - assets/images/carteirinha_template.jpeg
     - assets/images/app_icon.jpg
+    - assets/images/hero/
 
 flutter_launcher_icons:
   image_path: "assets/images/app_icon.png"

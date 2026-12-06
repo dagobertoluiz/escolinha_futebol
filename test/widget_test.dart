@@ -11,6 +11,7 @@ import 'package:escolinha_futebol/services/cloud_sync_service.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
 import 'package:escolinha_futebol/services/whatsapp_service.dart';
 import 'package:escolinha_futebol/widgets/field_background.dart';
+import 'package:escolinha_futebol/widgets/landing/landing_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -212,5 +213,11 @@ void main() {
     expect(FieldStyle.fromCodigo('jogo_gramado').escuro, isTrue);
     expect(FieldStyle.fromCodigo('suave').animar, isFalse);
     expect(FieldStyle.fromCodigo('nenhum').animar, isFalse);
+  });
+
+  test('Valida configuração do slideshow do Hero da página inicial', () {
+    expect(LandingHeroConfig.backgroundImages.length, 4);
+    expect(LandingHeroConfig.slideDuration, const Duration(seconds: 6));
+    expect(LandingHeroConfig.totalDuration, const Duration(seconds: 24));
   });
 }

@@ -231,7 +231,21 @@ class _LiveMatchLayerState extends State<_LiveMatchLayer>
   void initState() {
     super.initState();
     _engine = _MatchEngine();
-    _ticker = createTicker(_onTick)..start();
+    _ticker = createTicker(_onTick);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduzirMovimento = MediaQuery.disableAnimationsOf(context);
+    if (reduzirMovimento) {
+      if (_ticker.isActive) _ticker.stop();
+    } else {
+      if (!_ticker.isActive) {
+        _ultimoTick = Duration.zero;
+        _ticker.start();
+      }
+    }
   }
 
   void _onTick(Duration elapsed) {
