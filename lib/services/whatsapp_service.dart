@@ -54,10 +54,44 @@ Reforce este valor em casa durante a semana! Contamos com a participação de to
     final resp = aluno.responsavelNome.trim().isEmpty
         ? 'responsável'
         : aluno.responsavelNome.trim();
-    return '''⚽ *PROJETO FUTEBOL EDUCATIVO — FLOR DO ANANIN*
+    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
 
 Olá, *$resp*! 👋
 Avisamos que *${aluno.nomeCompleto}* (${aluno.turma.label}) deu *ENTRADA* no treino agora às *$horaEntrada*! ✅
+
+Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! 💚💛''';
+  }
+
+  static String montarMensagemEntradaGrupo({
+    required String nomeCrianca,
+    required String turmaLabel,
+    required String horaEntrada,
+    bool ehVisitante = false,
+    String local = 'Quadra Flor do Ananin',
+  }) {
+    final seloVisitante = ehVisitante ? ' *(Visitante / sem cadastro ainda)*' : '';
+    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+
+✅ *ENTRADA NO TREINO ($horaEntrada)*
+👟 *Criança:* $nomeCrianca ($turmaLabel)$seloVisitante
+🏟️ *Local:* $local
+
+Já deu entrada e está com a equipe participando do treino! 💚💛''';
+  }
+
+  static String montarMensagemEntradaResponsavelLivre({
+    required String nomeCrianca,
+    required String turmaLabel,
+    required String horaEntrada,
+    String responsavelNome = '',
+  }) {
+    final resp = responsavelNome.trim().isEmpty
+        ? 'responsável'
+        : responsavelNome.trim();
+    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+
+Olá, *$resp*! 👋
+Avisamos que *$nomeCrianca* ($turmaLabel) deu *ENTRADA* no treino agora às *$horaEntrada*! ✅
 
 Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! 💚💛''';
   }

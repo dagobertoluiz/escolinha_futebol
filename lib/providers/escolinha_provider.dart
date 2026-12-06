@@ -12,6 +12,7 @@ import '../models/material_item.dart';
 import '../models/papel_usuario.dart';
 import '../models/proximo_treino.dart';
 import '../models/turma.dart';
+import '../models/visitante_treino.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/qr_presenca_service.dart';
 import '../widgets/field_background.dart';
@@ -64,6 +65,7 @@ class EscolinhaProvider extends ChangeNotifier {
   static const String _kPrefNomeMonitor = 'flor_ananin_nome_monitor_v1';
   static const String _kPrefEstiloFundo = 'flor_ananin_estilo_fundo_v2';
   static const String _kPrefProximoTreino = 'flor_ananin_proximo_treino_v1';
+  static const String _kPrefVisitantes = 'flor_ananin_visitantes_v1';
 
   String _nomeMonitorPersonalizado = '';
   String get nomeMonitorPersonalizado => _nomeMonitorPersonalizado;
@@ -73,6 +75,64 @@ class EscolinhaProvider extends ChangeNotifier {
 
   ProximoTreino _proximoTreino = ProximoTreino.padrao();
   ProximoTreino get proximoTreino => _proximoTreino;
+
+  List<VisitanteTreino> _visitantes = [];
+  List<VisitanteTreino> get visitantes => List.unmodifiable(_visitantes);
+
+  List<VisitanteTreino> visitantesDoDia(DateTime data) {
+    final chave = VisitanteTreino.chaveDia(data);
+    return _visitantes
+        .where((v) => v.dataDia == chave)
+        .toList(growable: false);
+  }
+
+  Future<void> _persistirVisitantes() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = VisitanteTreino.encodeLista(_visitantes);
+    await prefs.setString(_kPrefVisitantes, raw);
+    notifyListeners();
+    await _cloud.upsertConfiguracao('visitantes_treino', raw);
+  }
+
+  Future<VisitanteTreino> adicionarVisitanteTreino({
+    required String nome,
+    required Turma turma,
+    String responsavelNome = '',
+    String whatsapp = '',
+    DateTime? data,
+  }) async {
+    final agora = DateTime.now();
+    final ref = data ?? agora;
+    final hh = agora.hour.toString().padLeft(2, '0');
+    final mm = agora.minute.toString().padLeft(2, '0');
+    final visitante = VisitanteTreino(
+      id: 'vis_${agora.microsecondsSinceEpoch}',
+      nome: nome.trim(),
+      turma: turma,
+      responsavelNome: responsavelNome.trim(),
+      whatsapp: whatsapp.trim(),
+      dataDia: VisitanteTreino.chaveDia(ref),
+      horaEntrada: '$hh:$mm',
+    );
+    _visitantes = [visitante, ..._visitantes];
+    await _persistirVisitantes();
+    return visitante;
+  }
+
+  Future<void> registrarSaidaVisitante(String visitanteId) async {
+    final agora = DateTime.now();
+    final hh = agora.hour.toString().padLeft(2, '0');
+    final mm = agora.minute.toString().padLeft(2, '0');
+    _visitantes = _visitantes
+        .map((v) => v.id == visitanteId ? v.copyWith(horaSaida: '$hh:$mm') : v)
+        .toList();
+    await _persistirVisitantes();
+  }
+
+  Future<void> removerVisitanteTreino(String visitanteId) async {
+    _visitantes = _visitantes.where((v) => v.id != visitanteId).toList();
+    await _persistirVisitantes();
+  }
 
   Future<void> salvarProximoTreino(ProximoTreino treino) async {
     _proximoTreino = treino;
@@ -223,6 +283,12 @@ class EscolinhaProvider extends ChangeNotifier {
       if (treinoRaw != null && treinoRaw.isNotEmpty) {
         try {
           _proximoTreino = ProximoTreino.fromJson(treinoRaw);
+        } catch (_) {}
+      }
+      final visitantesRaw = prefs.getString(_kPrefVisitantes);
+      if (visitantesRaw != null && visitantesRaw.isNotEmpty) {
+        try {
+          _visitantes = VisitanteTreino.decodeLista(visitantesRaw);
         } catch (_) {}
       }
       await _cloud.inicializar();
@@ -586,7 +652,7 @@ class EscolinhaProvider extends ChangeNotifier {
               matsNuvem.map((e) => (e as Map)['id'] as String).toSet();
         }
 
-        // Atualiza Próximo Treino sincronizado na nuvem (se existir)
+        // Atualiza Próximo Treino e Visitantes sincronizados na nuvem (se existirem)
         if (dadosNuvem.containsKey('configuracoes')) {
           final configs = dadosNuvem['configuracoes'] as List<dynamic>? ?? [];
           for (final row in configs) {
@@ -599,6 +665,20 @@ class EscolinhaProvider extends ChangeNotifier {
                 _proximoTreino = remoto;
                 final prefs = await SharedPreferences.getInstance();
                 await prefs.setString(_kPrefProximoTreino, remoto.toJson());
+              } catch (_) {}
+            } else if (map['chave'] == 'visitantes_treino' &&
+                map['valor'] is String &&
+                (map['valor'] as String).isNotEmpty) {
+              try {
+                final lista = VisitanteTreino.decodeLista(
+                  map['valor'] as String,
+                );
+                _visitantes = lista;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString(
+                  _kPrefVisitantes,
+                  VisitanteTreino.encodeLista(lista),
+                );
               } catch (_) {}
             }
           }
@@ -908,6 +988,81 @@ class EscolinhaProvider extends ChangeNotifier {
     return _frequencias
         .where((f) => f.alunoId == alunoId && f.status == StatusPresenca.falta)
         .length;
+  }
+
+  /// Retorna o encontro da turma na data informada (ou cria automaticamente).
+  Future<Encontro> obterOuCriarEncontroDoDia({
+    required Turma turma,
+    required DateTime data,
+  }) async {
+    for (final e in _encontros) {
+      if (e.turma == turma &&
+          e.data.year == data.year &&
+          e.data.month == data.month &&
+          e.data.day == data.day) {
+        return e;
+      }
+    }
+    final novo = Encontro(
+      id: 'enc_${DateTime.now().microsecondsSinceEpoch}',
+      data: DateTime(data.year, data.month, data.day),
+      turma: turma,
+      monitores: nomeExibicaoMonitor,
+      temaPedagogico: cronogramaDoMes(data.month).temaGerador,
+    );
+    return criarOuAtualizarEncontro(novo);
+  }
+
+  /// Busca a frequência registrada do aluno na data informada (se houver encontro).
+  RegistroFrequencia? obterFrequenciaDoDia({
+    required Aluno aluno,
+    required DateTime data,
+  }) {
+    for (final e in _encontros) {
+      if (e.turma == aluno.turma &&
+          e.data.year == data.year &&
+          e.data.month == data.month &&
+          e.data.day == data.day) {
+        return obterFrequencia(e.id, aluno.id);
+      }
+    }
+    return null;
+  }
+
+  /// Marca presença (entrada) manual de um aluno cadastrado na data do treino.
+  Future<RegistroFrequencia> marcarEntradaManual({
+    required Aluno aluno,
+    required DateTime data,
+  }) async {
+    final encontro = await obterOuCriarEncontroDoDia(
+      turma: aluno.turma,
+      data: data,
+    );
+    final existente = obterFrequencia(encontro.id, aluno.id);
+    return registrarFrequencia(
+      encontroId: encontro.id,
+      alunoId: aluno.id,
+      status: StatusPresenca.presente,
+      cartoesVerdes: existente?.cartoesVerdes ?? 0,
+      observacao: existente?.observacao ?? '',
+      horaEntrada: existente?.horaEntrada ?? DateTime.now().toIso8601String(),
+      horaSaida: existente?.horaSaida,
+    );
+  }
+
+  /// Marca saída manual de um aluno cadastrado na data do treino.
+  Future<RegistroFrequencia> marcarSaidaManual({
+    required Aluno aluno,
+    required DateTime data,
+  }) async {
+    final encontro = await obterOuCriarEncontroDoDia(
+      turma: aluno.turma,
+      data: data,
+    );
+    return registrarSaidaIndividual(
+      encontroId: encontro.id,
+      alunoId: aluno.id,
+    );
   }
 
   /// Registra entrada ou saída automaticamente a partir do QR Code da carteirinha.

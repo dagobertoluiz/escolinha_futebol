@@ -13,6 +13,7 @@ import '../widgets/proximo_treino_card.dart';
 import 'aluno_form_screen.dart';
 import 'configuracoes_screen.dart';
 import 'materiais_screen.dart';
+import 'presenca_treino_screen.dart';
 import 'qr_presenca_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -140,6 +141,12 @@ class DashboardScreen extends StatelessWidget {
       }
     }
 
+    void abrirPresencaTreino() {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const PresencaTreinoScreen()),
+      );
+    }
+
     void abrirQrPresenca() {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const QrPresencaScreen()),
@@ -262,7 +269,7 @@ class DashboardScreen extends StatelessWidget {
                               treino: proximoTreino,
                               modoMonitor: true,
                               onEditar: editarProximoTreino,
-                              onPresenca: abrirQrPresenca,
+                              onPresenca: abrirPresencaTreino,
                             ),
                           ],
                         ),

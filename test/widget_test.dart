@@ -7,6 +7,7 @@ import 'package:escolinha_futebol/models/material_item.dart';
 import 'package:escolinha_futebol/models/papel_usuario.dart';
 import 'package:escolinha_futebol/models/proximo_treino.dart';
 import 'package:escolinha_futebol/models/turma.dart';
+import 'package:escolinha_futebol/models/visitante_treino.dart';
 import 'package:escolinha_futebol/services/cloud_sync_service.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
 import 'package:escolinha_futebol/services/whatsapp_service.dart';
@@ -219,5 +220,42 @@ void main() {
     expect(LandingHeroConfig.backgroundImages.length, 4);
     expect(LandingHeroConfig.slideDuration, const Duration(seconds: 6));
     expect(LandingHeroConfig.totalDuration, const Duration(seconds: 24));
+  });
+
+  test('Serializa visitante do treino e monta avisos WhatsApp de entrada', () {
+    final v = VisitanteTreino(
+      id: 'vis_1',
+      nome: 'João Miguel',
+      turma: Turma.sub7,
+      responsavelNome: 'Maria',
+      whatsapp: '91999990000',
+      dataDia: VisitanteTreino.chaveDia(DateTime(2026, 12, 6)),
+      horaEntrada: '17:05',
+    );
+    expect(v.dataDia, '2026-12-06');
+
+    final lista = VisitanteTreino.decodeLista(VisitanteTreino.encodeLista([v]));
+    expect(lista.length, 1);
+    expect(lista.first.nome, 'João Miguel');
+    expect(lista.first.turma, Turma.sub7);
+
+    final msgGrupo = WhatsAppService.montarMensagemEntradaGrupo(
+      nomeCrianca: v.nome,
+      turmaLabel: v.turma.label,
+      horaEntrada: v.horaEntrada,
+      ehVisitante: true,
+    );
+    expect(msgGrupo, contains('João Miguel'));
+    expect(msgGrupo, contains('17:05'));
+    expect(msgGrupo, contains('Visitante'));
+
+    final msgPais = WhatsAppService.montarMensagemEntradaResponsavelLivre(
+      nomeCrianca: v.nome,
+      turmaLabel: v.turma.label,
+      horaEntrada: v.horaEntrada,
+      responsavelNome: v.responsavelNome,
+    );
+    expect(msgPais, contains('Maria'));
+    expect(msgPais, contains('ENTRADA'));
   });
 }

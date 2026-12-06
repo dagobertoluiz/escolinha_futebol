@@ -560,7 +560,7 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: widget.onPresenca,
-                  icon: const Icon(Icons.qr_code_scanner, size: 18),
+                  icon: const Icon(Icons.fact_check_outlined, size: 18),
                   label: const Text('Abrir presença'),
                 ),
               ),
@@ -595,7 +595,7 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppTheme.verdePrincipal,
                   ),
-                  icon: const Icon(Icons.qr_code_scanner, size: 18),
+                  icon: const Icon(Icons.fact_check_outlined, size: 18),
                   label: const Text('Abrir presença'),
                 ),
               ),
@@ -629,7 +629,7 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: widget.onPresenca,
-                      icon: const Icon(Icons.qr_code_scanner, size: 17),
+                      icon: const Icon(Icons.fact_check_outlined, size: 17),
                       label: const Text('Presença'),
                     ),
                   ),
