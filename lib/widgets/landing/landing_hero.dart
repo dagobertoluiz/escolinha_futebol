@@ -128,7 +128,7 @@ class _LandingHeroState extends State<LandingHero>
   @override
   Widget build(BuildContext context) {
     final reduzir = MediaQuery.disableAnimationsOf(context);
-    final fotos = LandingHeroConfig.backgroundImages;
+    const fotos = LandingHeroConfig.backgroundImages;
     final largura = MediaQuery.sizeOf(context).width;
     final isMobile = largura < 720;
     final padH = isMobile ? 20.0 : 32.0;
