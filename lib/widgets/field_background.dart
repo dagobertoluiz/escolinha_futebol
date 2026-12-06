@@ -231,21 +231,7 @@ class _LiveMatchLayerState extends State<_LiveMatchLayer>
   void initState() {
     super.initState();
     _engine = _MatchEngine();
-    _ticker = createTicker(_onTick);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduzirMovimento = MediaQuery.disableAnimationsOf(context);
-    if (reduzirMovimento) {
-      if (_ticker.isActive) _ticker.stop();
-    } else {
-      if (!_ticker.isActive) {
-        _ultimoTick = Duration.zero;
-        _ticker.start();
-      }
-    }
+    _ticker = createTicker(_onTick)..start();
   }
 
   void _onTick(Duration elapsed) {
@@ -810,8 +796,8 @@ class _MatchPainter extends CustomPainter {
     double px(double mx) => r.left + r.width * mx / _MatchEngine.pitchW;
     double py(double my) => r.top + r.height * my / _MatchEngine.pitchH;
 
-    // Opacidade suave no modo claro para manter 100% da leitura dos cards
-    final alphaGeral = escuro ? 0.92 : 0.62;
+    // Opacidade equilibrada no modo claro para os jogadores aparecerem bem sem atrapalhar a leitura
+    final alphaGeral = escuro ? 0.94 : 0.78;
     final scale = (s.shortestSide / 420.0).clamp(0.75, 1.35);
 
     // 1. Efeito de onda dourada quando sai gol!

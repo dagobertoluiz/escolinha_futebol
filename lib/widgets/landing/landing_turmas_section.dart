@@ -92,7 +92,7 @@ class _TurmaLandingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.92),
+      color: Colors.white.withValues(alpha: 0.84),
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,

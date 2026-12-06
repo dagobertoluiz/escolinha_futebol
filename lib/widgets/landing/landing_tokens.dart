@@ -11,7 +11,7 @@ class LandingHeroConfig {
   static const double blurSigma = 0.0;
 
   /// Força do filtro verde sobre as fotos (`--overlay`, de 0.2 a 0.9).
-  static const double greenOverlayOpacity = 0.40;
+  static const double greenOverlayOpacity = 0.28;
 
   /// Fotos de fundo do cabeçalho (`.p1` a `.p4`).
   /// Aceita `.svg`, `.jpg`, `.jpeg`, `.png` ou `.webp` dentro de `assets/images/hero/`.

@@ -42,28 +42,11 @@ class _LandingHeroState extends State<LandingHero>
     _slideCtrl = AnimationController(
       vsync: this,
       duration: LandingHeroConfig.totalDuration,
-    );
+    )..repeat();
     _pulseCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduzir = MediaQuery.disableAnimationsOf(context);
-    if (reduzir) {
-      _slideCtrl.stop();
-      _pulseCtrl.stop();
-    } else {
-      if (!_slideCtrl.isAnimating) {
-        _slideCtrl.repeat();
-      }
-      if (!_pulseCtrl.isAnimating) {
-        _pulseCtrl.repeat(reverse: true);
-      }
-    }
+    )..repeat(reverse: true);
   }
 
   @override
@@ -127,17 +110,16 @@ class _LandingHeroState extends State<LandingHero>
 
   @override
   Widget build(BuildContext context) {
-    final reduzir = MediaQuery.disableAnimationsOf(context);
     const fotos = LandingHeroConfig.backgroundImages;
     final largura = MediaQuery.sizeOf(context).width;
     final isMobile = largura < 720;
     final padH = isMobile ? 20.0 : 32.0;
-    final tituloSize = (largura * 0.064).clamp(42.0, 84.0);
+    final tituloSize = (largura * 0.062).clamp(42.0, 80.0);
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
       child: Container(
-        constraints: BoxConstraints(minHeight: isMobile ? 540 : 620),
+        constraints: BoxConstraints(minHeight: isMobile ? 460 : 510),
         color: LandingTokens.verdeEscuroHero,
         child: Stack(
           children: [
@@ -151,13 +133,13 @@ class _LandingHeroState extends State<LandingHero>
                           sigmaX: LandingHeroConfig.blurSigma,
                           sigmaY: LandingHeroConfig.blurSigma,
                         ),
-                        child: _buildSlideshow(fotos, reduzir),
+                        child: _buildSlideshow(fotos),
                       )
-                    : _buildSlideshow(fotos, reduzir),
+                    : _buildSlideshow(fotos),
               ),
             ),
 
-            // 2. Filtro verde multiplicado por cima das fotos (--overlay)
+            // 2. Filtro verde por cima das fotos (--overlay)
             Positioned.fill(
               child: ColoredBox(
                 color: LandingTokens.verdeEscuroHero.withValues(
@@ -175,9 +157,9 @@ class _LandingHeroState extends State<LandingHero>
                     end: Alignment.centerRight,
                     stops: const [0.0, 0.55, 1.0],
                     colors: [
-                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.92),
-                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.58),
-                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.28),
+                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.84),
+                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.44),
+                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.16),
                     ],
                   ),
                 ),
@@ -303,9 +285,7 @@ class _LandingHeroState extends State<LandingHero>
                                       AnimatedBuilder(
                                         animation: _pulseCtrl,
                                         builder: (_, __) {
-                                          final op = reduzir
-                                              ? 1.0
-                                              : 0.35 + 0.65 * _pulseCtrl.value;
+                                          final op = 0.35 + 0.65 * _pulseCtrl.value;
                                           return Container(
                                             width: 8,
                                             height: 8,
@@ -487,12 +467,10 @@ class _LandingHeroState extends State<LandingHero>
                             AnimatedBuilder(
                               animation: _slideCtrl,
                               builder: (_, __) {
-                                final ativo = reduzir
-                                    ? 0
-                                    : _indiceSlideAtivo(
-                                        _slideCtrl.value,
-                                        fotos.length,
-                                      );
+                                final ativo = _indiceSlideAtivo(
+                                  _slideCtrl.value,
+                                  fotos.length,
+                                );
                                 return Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -550,11 +528,8 @@ class _LandingHeroState extends State<LandingHero>
     );
   }
 
-  Widget _buildSlideshow(List<String> fotos, bool reduzir) {
+  Widget _buildSlideshow(List<String> fotos) {
     if (fotos.isEmpty) return const SizedBox.shrink();
-    if (reduzir) {
-      return _buildImagemSlide(fotos.first);
-    }
 
     return AnimatedBuilder(
       animation: _slideCtrl,

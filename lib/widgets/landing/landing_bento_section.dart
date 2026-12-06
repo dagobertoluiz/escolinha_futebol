@@ -26,8 +26,9 @@ class LandingBentoSection extends StatelessWidget {
     final cardSobre = Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.92),
+        color: Colors.white.withValues(alpha: 0.84),
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.85)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x1410261A),
