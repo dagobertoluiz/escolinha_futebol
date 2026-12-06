@@ -88,6 +88,27 @@ class ProximoTreino {
   DateTime? get previsaoTermino =>
       iniciadoEm?.add(Duration(minutes: duracaoEfetivaMinutos));
 
+  /// Data e horário agendado de início combinando `data` + `horaInicio` (`HH:mm`).
+  DateTime get inicio {
+    final partes = horaInicio.trim().split(':');
+    final h = partes.length == 2 ? (int.tryParse(partes[0]) ?? 16) : 16;
+    final m = partes.length == 2 ? (int.tryParse(partes[1]) ?? 0) : 0;
+    return DateTime(
+      data.year,
+      data.month,
+      data.day,
+      h.clamp(0, 23),
+      m.clamp(0, 59),
+    );
+  }
+
+  /// Tempo restante até o início agendado do treino (`Duration.zero` quando já chegou a hora).
+  Duration tempoAteInicio([DateTime? referencia]) {
+    final agora = referencia ?? DateTime.now();
+    final diff = inicio.difference(agora);
+    return diff.isNegative ? Duration.zero : diff;
+  }
+
   Duration tempoRestante([DateTime? referencia]) {
     final agora = referencia ?? DateTime.now();
     if (estaEncerrado) return Duration.zero;

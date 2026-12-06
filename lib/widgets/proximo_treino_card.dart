@@ -47,7 +47,9 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
   void didUpdateWidget(covariant ProximoTreinoCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.treino.status != widget.treino.status ||
-        oldWidget.treino.iniciadoEm != widget.treino.iniciadoEm) {
+        oldWidget.treino.iniciadoEm != widget.treino.iniciadoEm ||
+        oldWidget.treino.data != widget.treino.data ||
+        oldWidget.treino.horaInicio != widget.treino.horaInicio) {
       _agora = DateTime.now();
       _sincronizarTicker();
     }
@@ -62,13 +64,17 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
   void _sincronizarTicker() {
     _ticker?.cancel();
     _ticker = null;
-    if (!widget.treino.estaEmAndamento) return;
+    if (!widget.treino.estaEmAndamento && !widget.treino.estaAgendado) return;
 
-    _verificarTempoEsgotado();
+    if (widget.treino.estaEmAndamento) {
+      _verificarTempoEsgotado();
+    }
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _agora = DateTime.now());
-      _verificarTempoEsgotado();
+      if (widget.treino.estaEmAndamento) {
+        _verificarTempoEsgotado();
+      }
     });
   }
 
@@ -516,6 +522,80 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                         color: AppTheme.textoSec,
                         fontSize: 13,
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Builder(
+                      builder: (_) {
+                        final ateInicio = treino.tempoAteInicio(_agora);
+                        final chegouHora = ateInicio == Duration.zero;
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: chegouHora
+                                ? const Color(0xFFFFF8E1)
+                                : const Color(0xFFEAF4DF),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: (chegouHora
+                                      ? AppTheme.amarelo
+                                      : AppTheme.verdePrincipal)
+                                  .withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: chegouHora
+                              ? const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.sports_soccer,
+                                      size: 16,
+                                      color: AppTheme.verdeEscuro,
+                                    ),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      'Hora de começar!',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.verdeEscuro,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Flexible(
+                                      child: Text(
+                                        'Faltam para começar',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.textoSec,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      ProximoTreino.formatarContagem(ateInicio),
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                        color: AppTheme.verdeEscuro,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        );
+                      },
                     ),
                     if (obs.isNotEmpty) ...[
                       const SizedBox(height: 4),

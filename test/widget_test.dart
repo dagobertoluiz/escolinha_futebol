@@ -264,4 +264,23 @@ void main() {
     expect(EscolinhaProvider.intervaloBackupSync, const Duration(minutes: 10));
     expect(EscolinhaProvider.tempoMaximoInatividade, const Duration(hours: 2));
   });
+
+  test('Calcula contagem regressiva até o início agendado do próximo treino', () {
+    final treino = ProximoTreino(
+      data: DateTime(2026, 12, 6),
+      horaInicio: '17:00',
+      horaFim: '19:00',
+      turmas: 'Sub-7 / Sub-11 / Sub-14',
+      local: 'Quadra Flor do Ananin',
+    );
+    expect(treino.inicio, DateTime(2026, 12, 6, 17, 0));
+
+    final antes = DateTime(2026, 12, 6, 13, 42, 11);
+    final falta = treino.tempoAteInicio(antes);
+    expect(falta, const Duration(hours: 3, minutes: 17, seconds: 49));
+    expect(ProximoTreino.formatarContagem(falta), '03:17:49');
+
+    expect(treino.tempoAteInicio(DateTime(2026, 12, 6, 17, 0)), Duration.zero);
+    expect(treino.tempoAteInicio(DateTime(2026, 12, 6, 17, 5)), Duration.zero);
+  });
 }
