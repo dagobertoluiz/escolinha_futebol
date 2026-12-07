@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -111,6 +112,7 @@ class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp>
       title: 'Futebol da Criançada — Flor do Ananin',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      scrollBehavior: const _RolagemDoApp(),
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [
         Locale('pt', 'BR'),
@@ -126,6 +128,35 @@ class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp>
             context.read<EscolinhaProvider>().registrarAtividadeUsuario(),
         child: home,
       ),
+    );
+  }
+}
+
+/// Rolagem padrão do app inteiro:
+/// - barra de rolagem lateral cinza, sempre visível nas listas verticais;
+/// - permite descer/subir a página clicando e arrastando com o mouse.
+class _RolagemDoApp extends MaterialScrollBehavior {
+  const _RolagemDoApp();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => PointerDeviceKind.values.toSet();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    if (axisDirectionToAxis(details.direction) != Axis.vertical) {
+      return child;
+    }
+    return Scrollbar(
+      controller: details.controller,
+      thumbVisibility: true,
+      trackVisibility: true,
+      thickness: 10,
+      radius: const Radius.circular(8),
+      child: child,
     );
   }
 }

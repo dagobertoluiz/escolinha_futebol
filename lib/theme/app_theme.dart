@@ -34,6 +34,16 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: fundo,
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.dragged) ||
+                  states.contains(WidgetState.hovered)
+              ? const Color(0xFF6E6E6E)
+              : const Color(0xFF9E9E9E),
+        ),
+        trackColor: WidgetStateProperty.all(const Color(0xFFF1F1F1)),
+        trackBorderColor: WidgetStateProperty.all(const Color(0xFFE0E0E0)),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: verdeEscuro,
         foregroundColor: Colors.white,
