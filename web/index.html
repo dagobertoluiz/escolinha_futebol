@@ -63,8 +63,7 @@
       padding: 24px;
       text-align: center;
       color: #FFFFFF;
-      background:
-        radial-gradient(circle at 50% 35%, rgba(59, 109, 17, 0.92) 0%, rgba(39, 80, 10, 0.98) 65%, #173404 100%);
+      background: #173404;
       transition: opacity 0.35s ease, visibility 0.35s ease;
     }
 
@@ -72,6 +71,19 @@
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
+    }
+
+    #splash-campo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #splash-carregamento > *:not(#splash-campo) {
+      position: relative;
+      z-index: 1;
     }
 
     .splash-logo {
@@ -93,12 +105,14 @@
       font-weight: 800;
       letter-spacing: -0.02em;
       color: #FFFFFF;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
     }
 
     .splash-subtitulo {
       margin: -10px 0 0;
       font-size: 14px;
       color: #D9EBC4;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
     }
 
     .splash-spinner {
@@ -133,6 +147,7 @@
 </head>
 <body>
   <div id="splash-carregamento" role="status" aria-live="polite">
+    <canvas id="splash-campo" aria-hidden="true"></canvas>
     <img class="splash-logo" src="icons/Icon-192.png" alt="" aria-hidden="true">
     <h1 class="splash-titulo">Futebol da Criançada</h1>
     <p class="splash-subtitulo">Condomínio Flor do Ananin • Ananindeua, PA</p>
@@ -140,6 +155,129 @@
     <p class="splash-texto">Preparando o campo...</p>
   </div>
 
+
+  <script>
+    // Fundo da tela de carregamento: mesmo campo 5x5 animado do app
+    // (lib/widgets/field_background.dart) - gramado escuro, linhas claras,
+    // 10 bonequinhos (Verde/Amarelo x Azul/Branco) e a bola em jogo.
+    (function () {
+      var canvas = document.getElementById('splash-campo');
+      if (!canvas || !canvas.getContext) return;
+      var ctx = canvas.getContext('2d');
+      var reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var W = 105, H = 68; // medidas do campo em metros, como no app
+      var jogadores = [
+        { t: 0, x: 4.5, y: 34, hx: 4.5, hy: 34, gk: true },
+        { t: 0, x: 25, y: 34, hx: 25, hy: 34 },
+        { t: 0, x: 44, y: 15, hx: 44, hy: 15 },
+        { t: 0, x: 44, y: 53, hx: 44, hy: 53 },
+        { t: 0, x: 63, y: 34, hx: 63, hy: 34 },
+        { t: 1, x: 100.5, y: 34, hx: 100.5, hy: 34, gk: true },
+        { t: 1, x: 80, y: 34, hx: 80, hy: 34 },
+        { t: 1, x: 61, y: 15, hx: 61, hy: 15 },
+        { t: 1, x: 61, y: 53, hx: 61, hy: 53 },
+        { t: 1, x: 42, y: 34, hx: 42, hy: 34 }
+      ];
+      var bola = { x: 52.5, y: 34, vx: 9, vy: 6 };
+      var fase = 0;
+
+      function ajustar() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.floor(canvas.clientWidth * dpr);
+        canvas.height = Math.floor(canvas.clientHeight * dpr);
+      }
+
+      function desenharCampo(s) {
+        // listras do gramado
+        var listras = 14, lw = s.width / listras;
+        for (var i = 0; i < listras; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#3B6D11' : '#346210';
+          ctx.fillRect(i * lw, 0, lw + 1, s.height);
+        }
+        // veu escuro leve para o texto branco ficar legivel
+        ctx.fillStyle = 'rgba(23, 52, 4, 0.35)';
+        ctx.fillRect(0, 0, s.width, s.height);
+        var m = Math.min(s.width, s.height) * 0.06;
+        var r = { x: m, y: m, w: s.width - 2 * m, h: s.height - 2 * m };
+        var X = function (mt) { return r.x + r.w * mt / W; };
+        var Y = function (mt) { return r.y + r.h * mt / H; };
+        ctx.strokeStyle = 'rgba(151, 196, 89, 0.72)';
+        ctx.lineWidth = Math.max(2, s.width / 400);
+        ctx.beginPath();
+        ctx.rect(r.x, r.y, r.w, r.h);
+        ctx.moveTo(X(52.5), r.y); ctx.lineTo(X(52.5), r.y + r.h);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(X(52.5), Y(34), Y(9.15) - r.y, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(X(52.5), Y(34), 3, 0, Math.PI * 2); ctx.fillStyle = 'rgba(151, 196, 89, 0.72)'; ctx.fill();
+        [-1, 1].forEach(function (lado) {
+          var linhaGol = lado === -1 ? r.x : r.x + r.w;
+          var cy = r.y + r.h / 2;
+          function area(prof, larg) {
+            var x0 = lado === -1 ? linhaGol : linhaGol - r.w * prof / W;
+            return { x: x0, y: cy - r.h * larg / H / 2, w: r.w * prof / W, h: r.h * larg / H };
+          }
+          [area(16.5, 40.3), area(5.5, 18.3)].forEach(function (a) {
+            ctx.strokeRect(a.x, a.y, a.w, a.h);
+          });
+          ctx.beginPath(); ctx.arc(linhaGol - lado * r.w * 11 / W, cy, 3, 0, Math.PI * 2); ctx.fill();
+        });
+        return { X: X, Y: Y, escala: r.w / W };
+      }
+
+      function desenharBoneco(px, py, esc, time) {
+        var camisa = time === 0 ? '#FAC775' : '#FFFFFF';
+        var detalhe = time === 0 ? '#27500A' : '#2563EB';
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath(); ctx.ellipse(px, py + esc * 0.95, esc * 0.7, esc * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = camisa;
+        ctx.strokeStyle = detalhe; ctx.lineWidth = Math.max(1, esc * 0.12);
+        ctx.beginPath(); ctx.arc(px, py + esc * 0.28, esc * 0.52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#F3C6A5';
+        ctx.beginPath(); ctx.arc(px, py - esc * 0.42, esc * 0.34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1F1B18';
+        ctx.beginPath(); ctx.arc(px, py - esc * 0.58, esc * 0.3, Math.PI, 0); ctx.fill();
+      }
+
+      function quadro(dt) {
+        var splash = document.getElementById('splash-carregamento');
+        if (!splash) return; // splash removida: para a animacao
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        var cw = canvas.clientWidth, ch = canvas.clientHeight;
+        if (!cw || !ch) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var emPe = ch > cw;
+        ctx.save();
+        if (emPe) { ctx.translate(cw, 0); ctx.rotate(Math.PI / 2); }
+        var s = emPe ? { width: ch, height: cw } : { width: cw, height: ch };
+        var campo = desenharCampo(s);
+        var esc = campo.escala * 1.15;
+        fase += dt;
+        // bola em jogo, quicando dentro do campo
+        bola.x += bola.vx * dt; bola.y += bola.vy * dt;
+        if (bola.x < 3 || bola.x > W - 3) bola.vx *= -1;
+        if (bola.y < 3 || bola.y > H - 3) bola.vy *= -1;
+        bola.x = Math.max(3, Math.min(W - 3, bola.x));
+        bola.y = Math.max(3, Math.min(H - 3, bola.y));
+        jogadores.forEach(function (j, i) {
+          var alvoX = j.hx + (bola.x - j.hx) * 0.35 + Math.sin(fase * 0.9 + i * 1.7) * 4;
+          var alvoY = j.hy + (bola.y - j.hy) * 0.35 + Math.cos(fase * 0.7 + i * 2.1) * 3;
+          j.x += (alvoX - j.x) * Math.min(1, dt * 1.2);
+          j.y += (alvoY - j.y) * Math.min(1, dt * 1.2);
+          desenharBoneco(campo.X(j.x), campo.Y(j.y), esc, j.t);
+        });
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#1F1B18'; ctx.lineWidth = Math.max(1, esc * 0.1);
+        ctx.beginPath(); ctx.arc(campo.X(bola.x), campo.Y(bola.y), esc * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        if (!reduzido) requestAnimationFrame(function (t) { quadro(Math.min(0.05, (t - (quadro._t || t)) / 1000 || 0.016)); quadro._t = t; });
+      }
+
+      ajustar();
+      window.addEventListener('resize', ajustar);
+      if (reduzido) { quadro(0); return; }
+      requestAnimationFrame(function (t) { quadro(0.016); });
+    })();
+  </script>
   <script>
     (function () {
       function removerSplash() {
