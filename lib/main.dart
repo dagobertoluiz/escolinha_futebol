@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -49,11 +50,13 @@ class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    HardwareKeyboard.instance.addHandler(_RolagemPeloTeclado.tratarTecla);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    HardwareKeyboard.instance.removeHandler(_RolagemPeloTeclado.tratarTecla);
     super.dispose();
   }
 
@@ -150,7 +153,7 @@ class _RolagemDoApp extends MaterialScrollBehavior {
     if (axisDirectionToAxis(details.direction) != Axis.vertical) {
       return child;
     }
-    return Scrollbar(
+    final scrollbar = Scrollbar(
       controller: details.controller,
       thumbVisibility: true,
       trackVisibility: true,
@@ -158,5 +161,78 @@ class _RolagemDoApp extends MaterialScrollBehavior {
       radius: const Radius.circular(8),
       child: child,
     );
+    final controller = details.controller;
+    if (controller == null) return scrollbar;
+    // Ao clicar em qualquer ponto da página, guardamos qual lista foi
+    // clicada para que as setas do teclado rolem essa lista.
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) => _RolagemPeloTeclado.registrarClique(e, controller),
+      child: scrollbar,
+    );
+  }
+}
+
+/// Faz as setas, Page Up/Down, Home e End rolarem a página no computador,
+/// sem precisar usar a barra lateral. Rola a lista em que a pessoa clicou
+/// por último.
+class _RolagemPeloTeclado {
+  static ScrollController? _alvo;
+  static Duration? _ultimoClique;
+
+  static bool _podeRolar(ScrollController? c) =>
+      c != null &&
+      c.hasClients &&
+      c.positions.length == 1 &&
+      c.position.maxScrollExtent > 0;
+
+  static void registrarClique(PointerDownEvent e, ScrollController c) {
+    // O mesmo clique passa por todas as listas aninhadas, da mais interna
+    // para a mais externa. Fica a mais interna que realmente pode rolar.
+    if (_ultimoClique != e.timeStamp) {
+      _ultimoClique = e.timeStamp;
+      _alvo = c;
+    } else if (!_podeRolar(_alvo) && _podeRolar(c)) {
+      _alvo = c;
+    }
+  }
+
+  static bool _digitandoTexto() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return false;
+    return ctx.widget is EditableText ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  static bool tratarTecla(KeyEvent evento) {
+    if (evento is KeyUpEvent) return false;
+    if (_digitandoTexto()) return false;
+    final c = _alvo;
+    if (!_podeRolar(c)) return false;
+    final pos = c!.position;
+    final pagina = pos.viewportDimension * 0.85;
+    final tecla = evento.logicalKey;
+    double? destino;
+    if (tecla == LogicalKeyboardKey.arrowDown) {
+      destino = pos.pixels + 80;
+    } else if (tecla == LogicalKeyboardKey.arrowUp) {
+      destino = pos.pixels - 80;
+    } else if (tecla == LogicalKeyboardKey.pageDown) {
+      destino = pos.pixels + pagina;
+    } else if (tecla == LogicalKeyboardKey.pageUp) {
+      destino = pos.pixels - pagina;
+    } else if (tecla == LogicalKeyboardKey.home) {
+      destino = pos.minScrollExtent;
+    } else if (tecla == LogicalKeyboardKey.end) {
+      destino = pos.maxScrollExtent;
+    }
+    if (destino == null) return false;
+    destino = destino.clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    c.animateTo(
+      destino,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+    );
+    return true;
   }
 }
