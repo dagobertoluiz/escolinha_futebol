@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/cronograma_seed.dart';
 import '../data/repository/app_repository.dart';
+import '../data/treinos_modelo.dart';
 import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
@@ -69,6 +70,8 @@ class EscolinhaProvider extends ChangeNotifier {
   static const String _kPrefVisitantes = 'flor_ananin_visitantes_v1';
   static const String _kPrefDinamicas = 'flor_ananin_dinamicas_treino_v1';
   static const String _kChaveNuvemDinamicas = 'dinamicas_treino';
+  static const String _kPrefModelosOcultos = 'flor_ananin_modelos_ocultos_v1';
+  static const String _kChaveNuvemModelosOcultos = 'dinamicas_modelos_ocultos';
   static const String _kPrefPapelUsuario = 'flor_ananin_papel_usuario_v1';
 
   String _nomeMonitorPersonalizado = '';
@@ -85,8 +88,28 @@ class EscolinhaProvider extends ChangeNotifier {
 
   // --- Dinâmicas de Treino (fichas com resumo, dinâmicas, pauta e regras) ---
   List<PlanoDinamicas> _planosDinamicas = [PlanoDinamicas.exemplo()];
-  List<PlanoDinamicas> get planosDinamicas =>
-      List.unmodifiable(_planosDinamicas);
+  /// Ids dos treinos prontos (modelos) que o monitor excluiu.
+  Set<String> _modelosOcultos = {};
+
+  /// Fichas salvas pelo monitor + treinos prontos do app (Sub-7 e Sub-11)
+  /// que ainda não foram editados nem excluídos.
+  List<PlanoDinamicas> get planosDinamicas {
+    final ids = _planosDinamicas.map((p) => p.id).toSet();
+    return List.unmodifiable([
+      ..._planosDinamicas,
+      ...treinosModelo.where(
+        (m) => !ids.contains(m.id) && !_modelosOcultos.contains(m.id),
+      ),
+    ]);
+  }
+
+  void _aplicarModelosOcultos(String raw) {
+    _modelosOcultos = raw
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+  }
 
   void _ordenarPlanosDinamicas() {
     _planosDinamicas.sort((a, b) {
@@ -118,6 +141,13 @@ class EscolinhaProvider extends ChangeNotifier {
 
   Future<void> excluirPlanoDinamicas(String planoId) async {
     _planosDinamicas.removeWhere((p) => p.id == planoId);
+    if (treinosModelo.any((m) => m.id == planoId)) {
+      _modelosOcultos.add(planoId);
+      final raw = _modelosOcultos.join(',');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kPrefModelosOcultos, raw);
+      await _cloud.upsertConfiguracao(_kChaveNuvemModelosOcultos, raw);
+    }
     await _persistirPlanosDinamicas();
   }
 
@@ -359,6 +389,7 @@ class EscolinhaProvider extends ChangeNotifier {
           _ordenarPlanosDinamicas();
         } catch (_) {}
       }
+      _aplicarModelosOcultos(prefs.getString(_kPrefModelosOcultos) ?? '');
       final papelSalvo = prefs.getString(_kPrefPapelUsuario);
       if (papelSalvo != null && papelSalvo.isNotEmpty) {
         _papelUsuario = PapelUsuario.fromCodigo(papelSalvo);
@@ -417,6 +448,11 @@ class EscolinhaProvider extends ChangeNotifier {
             map['valor'] is String &&
             (map['valor'] as String).isNotEmpty) {
           await _aplicarDinamicasRemotas(map['valor'] as String);
+        } else if (map['chave'] == _kChaveNuvemModelosOcultos &&
+            map['valor'] is String) {
+          _aplicarModelosOcultos(map['valor'] as String);
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_kPrefModelosOcultos, map['valor'] as String);
         } else if (map['chave'] == 'proximo_treino' &&
             map['valor'] is String &&
             (map['valor'] as String).isNotEmpty) {
@@ -682,6 +718,14 @@ class EscolinhaProvider extends ChangeNotifier {
                   map['valor'] is String &&
                   (map['valor'] as String).isNotEmpty) {
                 await _aplicarDinamicasRemotas(map['valor'] as String);
+              } else if (map['chave'] == _kChaveNuvemModelosOcultos &&
+                  map['valor'] is String) {
+                _aplicarModelosOcultos(map['valor'] as String);
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString(
+                  _kPrefModelosOcultos,
+                  map['valor'] as String,
+                );
               } else if (map['chave'] == 'proximo_treino' &&
                   map['valor'] is String &&
                   (map['valor'] as String).isNotEmpty) {
