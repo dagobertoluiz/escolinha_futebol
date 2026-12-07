@@ -10,6 +10,7 @@ import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
 import '../models/material_item.dart';
 import '../models/papel_usuario.dart';
+import '../models/plano_dinamicas.dart';
 import '../models/proximo_treino.dart';
 import '../models/turma.dart';
 import '../models/visitante_treino.dart';
@@ -66,6 +67,8 @@ class EscolinhaProvider extends ChangeNotifier {
   static const String _kPrefEstiloFundo = 'flor_ananin_estilo_fundo_v2';
   static const String _kPrefProximoTreino = 'flor_ananin_proximo_treino_v1';
   static const String _kPrefVisitantes = 'flor_ananin_visitantes_v1';
+  static const String _kPrefDinamicas = 'flor_ananin_dinamicas_treino_v1';
+  static const String _kChaveNuvemDinamicas = 'dinamicas_treino';
   static const String _kPrefPapelUsuario = 'flor_ananin_papel_usuario_v1';
 
   String _nomeMonitorPersonalizado = '';
@@ -79,6 +82,54 @@ class EscolinhaProvider extends ChangeNotifier {
 
   List<VisitanteTreino> _visitantes = [];
   List<VisitanteTreino> get visitantes => List.unmodifiable(_visitantes);
+
+  // --- Dinâmicas de Treino (fichas com resumo, dinâmicas, pauta e regras) ---
+  List<PlanoDinamicas> _planosDinamicas = [PlanoDinamicas.exemplo()];
+  List<PlanoDinamicas> get planosDinamicas =>
+      List.unmodifiable(_planosDinamicas);
+
+  void _ordenarPlanosDinamicas() {
+    _planosDinamicas.sort((a, b) {
+      final da = a.dataTreino ?? a.atualizadoEm;
+      final db = b.dataTreino ?? b.atualizadoEm;
+      return db.compareTo(da);
+    });
+  }
+
+  Future<void> _persistirPlanosDinamicas() async {
+    _ordenarPlanosDinamicas();
+    final prefs = await SharedPreferences.getInstance();
+    final raw = PlanoDinamicas.encodeLista(_planosDinamicas);
+    await prefs.setString(_kPrefDinamicas, raw);
+    notifyListeners();
+    await _cloud.upsertConfiguracao(_kChaveNuvemDinamicas, raw);
+  }
+
+  Future<void> salvarPlanoDinamicas(PlanoDinamicas plano) async {
+    final atualizado = plano.copyWith(atualizadoEm: DateTime.now());
+    final idx = _planosDinamicas.indexWhere((p) => p.id == atualizado.id);
+    if (idx >= 0) {
+      _planosDinamicas[idx] = atualizado;
+    } else {
+      _planosDinamicas.add(atualizado);
+    }
+    await _persistirPlanosDinamicas();
+  }
+
+  Future<void> excluirPlanoDinamicas(String planoId) async {
+    _planosDinamicas.removeWhere((p) => p.id == planoId);
+    await _persistirPlanosDinamicas();
+  }
+
+  /// Aplica a lista de fichas vinda da nuvem (tabela `configuracoes`).
+  Future<void> _aplicarDinamicasRemotas(String raw) async {
+    try {
+      _planosDinamicas = PlanoDinamicas.decodeLista(raw);
+      _ordenarPlanosDinamicas();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kPrefDinamicas, raw);
+    } catch (_) {}
+  }
 
   List<VisitanteTreino> visitantesDoDia(DateTime data) {
     final chave = VisitanteTreino.chaveDia(data);
@@ -301,6 +352,13 @@ class EscolinhaProvider extends ChangeNotifier {
           _visitantes = VisitanteTreino.decodeLista(visitantesRaw);
         } catch (_) {}
       }
+      final dinamicasRaw = prefs.getString(_kPrefDinamicas);
+      if (dinamicasRaw != null && dinamicasRaw.isNotEmpty) {
+        try {
+          _planosDinamicas = PlanoDinamicas.decodeLista(dinamicasRaw);
+          _ordenarPlanosDinamicas();
+        } catch (_) {}
+      }
       final papelSalvo = prefs.getString(_kPrefPapelUsuario);
       if (papelSalvo != null && papelSalvo.isNotEmpty) {
         _papelUsuario = PapelUsuario.fromCodigo(papelSalvo);
@@ -355,7 +413,11 @@ class EscolinhaProvider extends ChangeNotifier {
       final configs = dados['configuracoes'] as List<dynamic>? ?? [];
       for (final row in configs) {
         final map = Map<String, dynamic>.from(row as Map);
-        if (map['chave'] == 'proximo_treino' &&
+        if (map['chave'] == _kChaveNuvemDinamicas &&
+            map['valor'] is String &&
+            (map['valor'] as String).isNotEmpty) {
+          await _aplicarDinamicasRemotas(map['valor'] as String);
+        } else if (map['chave'] == 'proximo_treino' &&
             map['valor'] is String &&
             (map['valor'] as String).isNotEmpty) {
           try {
@@ -616,7 +678,11 @@ class EscolinhaProvider extends ChangeNotifier {
             final configs = dadosNuvem['configuracoes'] as List<dynamic>? ?? [];
             for (final row in configs) {
               final map = Map<String, dynamic>.from(row as Map);
-              if (map['chave'] == 'proximo_treino' &&
+              if (map['chave'] == _kChaveNuvemDinamicas &&
+                  map['valor'] is String &&
+                  (map['valor'] as String).isNotEmpty) {
+                await _aplicarDinamicasRemotas(map['valor'] as String);
+              } else if (map['chave'] == 'proximo_treino' &&
                   map['valor'] is String &&
                   (map['valor'] as String).isNotEmpty) {
                 try {
@@ -745,7 +811,11 @@ class EscolinhaProvider extends ChangeNotifier {
           final configs = dadosNuvem['configuracoes'] as List<dynamic>? ?? [];
           for (final row in configs) {
             final map = Map<String, dynamic>.from(row as Map);
-            if (map['chave'] == 'proximo_treino' &&
+            if (map['chave'] == _kChaveNuvemDinamicas &&
+                map['valor'] is String &&
+                (map['valor'] as String).isNotEmpty) {
+              await _aplicarDinamicasRemotas(map['valor'] as String);
+            } else if (map['chave'] == 'proximo_treino' &&
                 map['valor'] is String &&
                 (map['valor'] as String).isNotEmpty) {
               try {
