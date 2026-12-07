@@ -187,17 +187,13 @@ class _LandingHeroState extends State<LandingHero>
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    color: LandingTokens.verdeLimao,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Icon(
-                                    Icons.sports_soccer,
-                                    size: 20,
-                                    color: LandingTokens.verdeEscuroHero,
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.asset(
+                                    'assets/images/app_icon.jpg',
+                                    width: 36,
+                                    height: 36,
+                                    fit: BoxFit.cover,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
