@@ -9,6 +9,7 @@ import 'configuracoes_screen.dart';
 import 'cronograma_screen.dart';
 import 'cronometro_screen.dart';
 import 'dashboard_screen.dart';
+import 'dinamicas_treino_screen.dart';
 import 'frequencia_screen.dart';
 import 'materiais_screen.dart';
 import 'rateio_screen.dart';
@@ -34,6 +35,7 @@ class _HomeShellState extends State<HomeShell> {
     // Rateio por último para não mudar os índices usados pelo Dashboard
     // (Materiais = 5, Backup = 6).
     (Icons.checkroom_outlined, Icons.checkroom, 'Rateio e Uniformes'),
+    (Icons.sports_outlined, Icons.sports, 'Dinâmicas de Treino'),
   ];
 
   void _irParaAba(int index) {
@@ -154,6 +156,7 @@ class _HomeShellState extends State<HomeShell> {
       const MateriaisScreen(),
       const ConfiguracoesScreen(),
       const RateioScreen(),
+      const DinamicasTreinoScreen(),
     ];
 
     final estiloFundo = context.select<EscolinhaProvider, FieldStyle>(
@@ -170,7 +173,7 @@ class _HomeShellState extends State<HomeShell> {
     if (isMobile) {
       // Em tela pequena (celular pelo navegador), exibimos 4 abas principais +
       // "Mais" (5 itens no total, sem espremer rótulos) dando acesso completo a
-      // Cronômetro, Materiais, Backup, Rateio e Uniformes e Sair.
+      // Cronômetro, Materiais, Backup, Rateio e Uniformes, Dinâmicas e Sair.
       const abasFixas = [0, 1, 2, 4]; // Início, Crianças, Frequência, Cronograma
       final posFixa = abasFixas.indexOf(_abaAtual);
       final indiceBarra = posFixa >= 0 ? posFixa : 4;
