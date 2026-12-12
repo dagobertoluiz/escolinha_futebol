@@ -43,6 +43,7 @@ flutter:
     - assets/images/carteirinha_template.jpeg
     - assets/images/app_icon.jpg
     - assets/images/hero/
+    - assets/images/eventos/
 
 flutter_launcher_icons:
   image_path: "assets/images/app_icon.png"

@@ -301,4 +301,17 @@ void main() {
       contains('Precisa pagar mensalidade?'),
     );
   });
+
+  test('Evento em destaque some no dia seguinte', () {
+    final evento = EventoDestaque(
+      titulo: 'Festa',
+      data: DateTime(2026, 12, 20),
+      dataTexto: 'Domingo, 20 de dezembro',
+      local: 'Quadra',
+      descricao: 'Lanche coletivo',
+    );
+    expect(evento.visivelEm(DateTime(2026, 12, 12, 9)), isTrue);
+    expect(evento.visivelEm(DateTime(2026, 12, 20, 23, 59)), isTrue);
+    expect(evento.visivelEm(DateTime(2026, 12, 21)), isFalse);
+  });
 }

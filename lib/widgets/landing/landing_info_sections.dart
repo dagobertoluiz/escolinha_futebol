@@ -1095,3 +1095,181 @@ class LandingRodape extends StatelessWidget {
     );
   }
 }
+
+// ======================================================================
+// Evento em destaque (some sozinho depois da data)
+// ======================================================================
+
+class LandingEventoSection extends StatelessWidget {
+  const LandingEventoSection({super.key, required this.evento});
+
+  final EventoDestaque evento;
+
+  static EventoDestaque? eventoVisivel(DateTime agora) {
+    final e = LandingConteudo.evento;
+    return e != null && e.visivelEm(agora) ? e : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 680;
+
+    final texto = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: LandingTokens.amareloBotao,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            'PRÓXIMO EVENTO',
+            style: LandingTokens.body(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: LandingTokens.amareloTexto,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Semantics(
+          header: true,
+          child: Text(
+            evento.titulo,
+            style: LandingTokens.display(
+              fontSize: isMobile ? 28 : 36,
+              height: 1.1,
+              color: LandingTokens.textoClaro,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _LinhaEvento(
+          icone: Icons.event,
+          texto: evento.horario == null
+              ? evento.dataTexto
+              : '${evento.dataTexto} · ${evento.horario}',
+        ),
+        _LinhaEvento(icone: Icons.place, texto: evento.local),
+        const SizedBox(height: 12),
+        Text(
+          evento.descricao,
+          style: LandingTokens.body(
+            fontSize: 16,
+            height: 1.55,
+            color: LandingTokens.textoSuaveHero,
+          ),
+        ),
+        if (evento.itens.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          for (final item in evento.itens)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.celebration,
+                    size: 20,
+                    color: LandingTokens.verdeLimao,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: LandingTokens.body(
+                        fontSize: 15,
+                        height: 1.45,
+                        color: LandingTokens.textoClaro,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+
+    final imagem = evento.imagem == null
+        ? null
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.asset(
+              evento.imagem!,
+              fit: BoxFit.cover,
+              semanticLabel: 'Cartaz da ${evento.titulo}',
+            ),
+          );
+
+    return Container(
+      padding: EdgeInsets.all(isMobile ? 20 : 32),
+      decoration: BoxDecoration(
+        color: LandingTokens.verdeEscuroHero,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: LandingTokens.amareloBotao, width: 2),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (imagem == null) return texto;
+          if (constraints.maxWidth < 760) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                texto,
+                const SizedBox(height: 20),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: imagem,
+                  ),
+                ),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(flex: 6, child: texto),
+              const SizedBox(width: 32),
+              Expanded(flex: 4, child: imagem),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _LinhaEvento extends StatelessWidget {
+  const _LinhaEvento({required this.icone, required this.texto});
+
+  final IconData icone;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icone, size: 20, color: LandingTokens.amareloBotao),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              texto,
+              style: LandingTokens.body(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: LandingTokens.textoClaro,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
