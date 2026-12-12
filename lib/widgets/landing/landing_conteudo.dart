@@ -53,8 +53,62 @@ class PerguntaFrequente {
   final String? resposta;
 }
 
+/// Evento em destaque logo abaixo do topo (ex.: confraternização).
+/// Some sozinho do site no dia seguinte à [data].
+class EventoDestaque {
+  const EventoDestaque({
+    required this.titulo,
+    required this.data,
+    required this.dataTexto,
+    required this.local,
+    required this.descricao,
+    this.itens = const [],
+    this.horario,
+    this.imagem,
+  });
+
+  final String titulo;
+
+  /// Dia do evento (usado para esconder a seção depois que passar).
+  final DateTime data;
+
+  /// Ex.: 'Domingo, 20 de dezembro'.
+  final String dataTexto;
+
+  /// Ex.: '16h às 19h'. `null` esconde.
+  final String? horario;
+  final String local;
+  final String descricao;
+  final List<String> itens;
+
+  /// Caminho de uma imagem em `assets/images/eventos/`.
+  final String? imagem;
+
+  /// Visível até o fim do dia do evento.
+  bool visivelEm(DateTime agora) =>
+      agora.isBefore(DateTime(data.year, data.month, data.day + 1));
+}
+
 class LandingConteudo {
   LandingConteudo._();
+
+  // --------------------------------------------------- Evento em destaque
+  /// Troque o conteúdo por `null` para não mostrar nenhum evento.
+  static EventoDestaque? get evento => EventoDestaque(
+    titulo: 'Confraternização de fim de ano',
+    data: DateTime(2026, 12, 20),
+    dataTexto: 'Domingo, 20 de dezembro',
+    horario: null,
+    local: 'Churrasqueira ao lado da quadra, Condomínio Flor do Ananin',
+    descricao: 'Um momento de recreação para fechar o ano com a criançada e as '
+        'famílias. O lanche é coletivo: cada família traz algo para dividir.',
+    itens: const [
+      'Torneio festivo sem eliminação',
+      'Entrega de certificados',
+      'Lanche coletivo: cada família contribui com alguma coisa',
+    ],
+    imagem: 'assets/images/eventos/confraternizacao-2026.jpg',
+  );
 
   // ---------------------------------------------------------------- Local
   static const String local = 'Quadra Flor do Ananin';

@@ -105,6 +105,7 @@ class _LandingPublicaScreenState extends State<LandingPublicaScreen> {
     final mesAtual = provider.cronogramaDoMes(DateTime.now().month);
     final isMobile = MediaQuery.sizeOf(context).width < 680;
     final espaco = SizedBox(height: isMobile ? 28 : 40);
+    final evento = LandingEventoSection.eventoVisivel(DateTime.now());
 
     return FieldBackground(
       style: FieldStyle.jogoSuave,
@@ -149,6 +150,10 @@ class _LandingPublicaScreenState extends State<LandingPublicaScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              if (evento != null) ...[
+                                LandingEventoSection(evento: evento),
+                                espaco,
+                              ],
                               const LandingNumerosStrip(),
                               espaco,
                               KeyedSubtree(
