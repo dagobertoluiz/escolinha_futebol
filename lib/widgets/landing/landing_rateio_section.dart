@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'landing_conteudo.dart';
 import 'landing_tokens.dart';
 
 /// Seção "Como funciona o rateio" — 4 passos numerados (01 a 04).
@@ -126,10 +127,61 @@ class LandingRateioSection extends StatelessWidget {
               );
             },
           ),
+          if (_detalhes.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFD6E6DA)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (rotulo, valor) in _detalhes)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '$rotulo: ',
+                              style: LandingTokens.body(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: LandingTokens.textoEscuro,
+                              ),
+                            ),
+                            TextSpan(
+                              text: valor,
+                              style: LandingTokens.body(
+                                fontSize: 15,
+                                color: LandingTokens.textoEscuro,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+
+  /// Valor, prazo e forma de pagamento, quando preenchidos em LandingConteudo.
+  static List<(String, String)> get _detalhes => [
+        if (LandingConteudo.temTexto(LandingConteudo.valorProximoPedido))
+          ('Valor do próximo pedido', LandingConteudo.valorProximoPedido!),
+        if (LandingConteudo.temTexto(LandingConteudo.prazoTamanho))
+          ('Prazo para informar o tamanho', LandingConteudo.prazoTamanho!),
+        if (LandingConteudo.temTexto(LandingConteudo.comoPagar))
+          ('Como pagar a sua parte', LandingConteudo.comoPagar!),
+      ];
 }
 
 class _PassoCard extends StatelessWidget {

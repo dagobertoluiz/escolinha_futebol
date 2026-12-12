@@ -13,6 +13,7 @@ import 'package:escolinha_futebol/services/cloud_sync_service.dart';
 import 'package:escolinha_futebol/services/qr_presenca_service.dart';
 import 'package:escolinha_futebol/services/whatsapp_service.dart';
 import 'package:escolinha_futebol/widgets/field_background.dart';
+import 'package:escolinha_futebol/widgets/landing/landing_conteudo.dart';
 import 'package:escolinha_futebol/widgets/landing/landing_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -282,5 +283,22 @@ void main() {
 
     expect(treino.tempoAteInicio(DateTime(2026, 12, 6, 17, 0)), Duration.zero);
     expect(treino.tempoAteInicio(DateTime(2026, 12, 6, 17, 5)), Duration.zero);
+  });
+
+  test('Página pública esconde informações ainda não preenchidas', () {
+    expect(LandingConteudo.temTexto(null), isFalse);
+    expect(LandingConteudo.temTexto('   '), isFalse);
+    expect(LandingConteudo.temTexto('Sábados'), isTrue);
+
+    for (final p in LandingConteudo.perguntasVisiveis) {
+      expect(LandingConteudo.temTexto(p.resposta), isTrue);
+    }
+    for (final h in LandingConteudo.horariosPreenchidos) {
+      expect(LandingConteudo.temTexto(h.horario), isTrue);
+    }
+    expect(
+      LandingConteudo.perguntasVisiveis.map((p) => p.pergunta),
+      contains('Precisa pagar mensalidade?'),
+    );
   });
 }

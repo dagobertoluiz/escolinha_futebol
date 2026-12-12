@@ -5,23 +5,21 @@ import 'landing_tokens.dart';
 /// Cabeçalho fixo no topo da página pública inicial.
 ///
 /// Mantém visíveis o ícone oficial, o nome "Futebol da Criançada",
-/// os atalhos de seção (Turmas, Próximo treino, Rateio) e o botão
-/// "Entrar — Equipe" durante toda a rolagem, sem cobrir o conteúdo.
+/// os atalhos de seção (Sobre, Treino, Turmas, Inscrição, Dúvidas, Contato)
+/// e o botão "Entrar — Equipe" durante toda a rolagem, sem cobrir o conteúdo.
 class LandingTopBar extends StatelessWidget {
   const LandingTopBar({
     super.key,
     required this.onIrTopo,
-    required this.onIrTurmas,
-    required this.onIrProximoTreino,
-    required this.onIrRateio,
+    required this.links,
     required this.onEntrar,
     this.elevado = false,
   });
 
   final VoidCallback onIrTopo;
-  final VoidCallback onIrTurmas;
-  final VoidCallback onIrProximoTreino;
-  final VoidCallback onIrRateio;
+
+  /// Atalhos de seção, na ordem em que aparecem: (rótulo, ação).
+  final List<(String, VoidCallback)> links;
   final VoidCallback onEntrar;
   final bool elevado;
 
@@ -29,6 +27,8 @@ class LandingTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final largura = MediaQuery.sizeOf(context).width;
     final compacto = largura < 760;
+    // Com mais atalhos, eles só cabem na mesma linha do logo em telas largas.
+    final linksNaLinha = largura >= 1180;
     final padH = compacto ? 16.0 : 32.0;
 
     return Material(
@@ -113,19 +113,9 @@ class LandingTopBar extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (!compacto) ...[
-                          _TopBarLink(
-                            label: 'Turmas',
-                            onTap: onIrTurmas,
-                          ),
-                          _TopBarLink(
-                            label: 'Próximo treino',
-                            onTap: onIrProximoTreino,
-                          ),
-                          _TopBarLink(
-                            label: 'Rateio',
-                            onTap: onIrRateio,
-                          ),
+                        if (linksNaLinha) ...[
+                          for (final (label, onTap) in links)
+                            _TopBarLink(label: label, onTap: onTap),
                           const SizedBox(width: 8),
                         ],
                         OutlinedButton(
@@ -154,29 +144,20 @@ class LandingTopBar extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (compacto) ...[
+                    if (!linksNaLinha) ...[
                       const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 2,
-                        alignment: WrapAlignment.start,
-                        children: [
-                          _TopBarLink(
-                            label: 'Turmas',
-                            onTap: onIrTurmas,
-                            compacto: true,
-                          ),
-                          _TopBarLink(
-                            label: 'Próximo treino',
-                            onTap: onIrProximoTreino,
-                            compacto: true,
-                          ),
-                          _TopBarLink(
-                            label: 'Rateio',
-                            onTap: onIrRateio,
-                            compacto: true,
-                          ),
-                        ],
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (label, onTap) in links)
+                              _TopBarLink(
+                                label: label,
+                                onTap: onTap,
+                                compacto: true,
+                              ),
+                          ],
+                        ),
                       ),
                     ],
                   ],
