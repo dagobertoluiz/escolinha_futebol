@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../providers/escolinha_provider.dart';
 import '../widgets/field_background.dart';
 import '../widgets/landing/landing_bento_section.dart';
-import '../widgets/landing/landing_cta_section.dart';
 import '../widgets/landing/landing_hero.dart';
+import '../widgets/landing/landing_info_sections.dart';
 import '../widgets/landing/landing_rateio_section.dart';
 import '../widgets/landing/landing_top_bar.dart';
 import '../widgets/landing/landing_turmas_section.dart';
@@ -17,9 +17,16 @@ import '../widgets/landing/landing_turmas_section.dart';
 /// - `LandingTopBar` — cabeçalho fixo no topo sem cobrir o conteúdo
 /// - `LandingHero` — título, chamada, botões legíveis e vitrine ilustrada sem corte
 /// - `LandingBentoSection` — sobre + tema do mês real + próximo treino real/ao vivo
+/// - `LandingNumerosStrip` e `LandingSobreSection` — números e valores do projeto
+/// - `LandingAgendaSection` — agenda fixa por turma (quando preenchida)
 /// - `LandingTurmasSection` — Sub-7, Sub-11 e Sub-14
+/// - `LandingDiaDeTreinoSection` — o que levar e combinados (quando ligados)
+/// - `LandingInscricaoSection` — passos e botão "Criar conta de responsável"
 /// - `LandingRateioSection` — os 4 passos do rateio colaborativo
-/// - `LandingCtaSection` — chamada final "Criar conta de responsável"
+/// - Galeria, equipe, depoimentos, dúvidas, contato e rodapé
+///
+/// Os textos ficam em `landing_conteudo.dart`; o que não foi preenchido lá
+/// não aparece no site.
 class LandingPublicaScreen extends StatefulWidget {
   const LandingPublicaScreen({
     super.key,
@@ -36,9 +43,13 @@ class LandingPublicaScreen extends StatefulWidget {
 
 class _LandingPublicaScreenState extends State<LandingPublicaScreen> {
   final _scrollController = ScrollController();
+  final _sobreKey = GlobalKey();
   final _treinoKey = GlobalKey();
   final _turmasKey = GlobalKey();
+  final _inscricaoKey = GlobalKey();
   final _rateioKey = GlobalKey();
+  final _duvidasKey = GlobalKey();
+  final _contatoKey = GlobalKey();
   bool _cabecalhoElevado = false;
 
   @override
@@ -93,6 +104,7 @@ class _LandingPublicaScreenState extends State<LandingPublicaScreen> {
     final treino = provider.proximoTreino;
     final mesAtual = provider.cronogramaDoMes(DateTime.now().month);
     final isMobile = MediaQuery.sizeOf(context).width < 680;
+    final espaco = SizedBox(height: isMobile ? 28 : 40);
 
     return FieldBackground(
       style: FieldStyle.jogoSuave,
@@ -103,9 +115,15 @@ class _LandingPublicaScreenState extends State<LandingPublicaScreen> {
             LandingTopBar(
               elevado: _cabecalhoElevado,
               onIrTopo: _rolarParaTopo,
-              onIrTurmas: () => _rolarPara(_turmasKey),
-              onIrProximoTreino: () => _rolarPara(_treinoKey),
-              onIrRateio: () => _rolarPara(_rateioKey),
+              links: [
+                ('Sobre', () => _rolarPara(_sobreKey)),
+                ('Próximo treino', () => _rolarPara(_treinoKey)),
+                ('Turmas', () => _rolarPara(_turmasKey)),
+                ('Inscrição', () => _rolarPara(_inscricaoKey)),
+                ('Rateio', () => _rolarPara(_rateioKey)),
+                ('Dúvidas', () => _rolarPara(_duvidasKey)),
+                ('Contato', () => _rolarPara(_contatoKey)),
+              ],
               onEntrar: widget.onEntrar,
             ),
             Expanded(
@@ -131,12 +149,23 @@ class _LandingPublicaScreenState extends State<LandingPublicaScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              const LandingNumerosStrip(),
+                              espaco,
+                              KeyedSubtree(
+                                key: _sobreKey,
+                                child: const LandingSobreSection(),
+                              ),
+                              espaco,
                               LandingBentoSection(
                                 mesAtual: mesAtual,
                                 treino: treino,
                                 treinoSectionKey: _treinoKey,
                               ),
-                              SizedBox(height: isMobile ? 28 : 40),
+                              if (LandingAgendaSection.visivel) ...[
+                                espaco,
+                                const LandingAgendaSection(),
+                              ],
+                              espaco,
                               KeyedSubtree(
                                 key: _turmasKey,
                                 child: LandingTurmasSection(
@@ -144,15 +173,50 @@ class _LandingPublicaScreenState extends State<LandingPublicaScreen> {
                                       widget.onEntrarComoResponsavel,
                                 ),
                               ),
-                              SizedBox(height: isMobile ? 28 : 40),
+                              if (LandingDiaDeTreinoSection.visivel) ...[
+                                espaco,
+                                const LandingDiaDeTreinoSection(),
+                              ],
+                              espaco,
+                              KeyedSubtree(
+                                key: _inscricaoKey,
+                                child: LandingInscricaoSection(
+                                  onCriarContaResponsavel:
+                                      widget.onEntrarComoResponsavel,
+                                ),
+                              ),
+                              espaco,
                               KeyedSubtree(
                                 key: _rateioKey,
                                 child: const LandingRateioSection(),
                               ),
+                              if (LandingGaleriaSection.visivel) ...[
+                                espaco,
+                                const LandingGaleriaSection(),
+                              ],
+                              if (LandingEquipeSection.visivel) ...[
+                                espaco,
+                                const LandingEquipeSection(),
+                              ],
+                              if (LandingDepoimentosSection.visivel) ...[
+                                espaco,
+                                const LandingDepoimentosSection(),
+                              ],
+                              espaco,
+                              KeyedSubtree(
+                                key: _duvidasKey,
+                                child: const LandingFaqSection(),
+                              ),
+                              espaco,
+                              KeyedSubtree(
+                                key: _contatoKey,
+                                child: const LandingContatoSection(),
+                              ),
                               SizedBox(height: isMobile ? 40 : 56),
-                              LandingCtaSection(
-                                onCriarContaResponsavel:
+                              LandingRodape(
+                                onAreaResponsaveis:
                                     widget.onEntrarComoResponsavel,
+                                onEntrarEquipe: widget.onEntrar,
                               ),
                             ],
                           ),
