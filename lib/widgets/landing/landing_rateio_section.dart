@@ -27,103 +27,107 @@ class LandingRateioSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Como funciona o rateio',
-          style: LandingTokens.display(
-            fontSize: 36,
-            letterSpacing: -0.7,
-            color: LandingTokens.textoEscuro,
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Como funciona o rateio',
+            style: LandingTokens.display(
+              fontSize: 36,
+              height: 1.2,
+              letterSpacing: -0.7,
+              color: LandingTokens.textoEscuro,
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final cols = w >= 900 ? 4 : (w >= 540 ? 2 : 1);
-            const gap = 18.0;
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              final cols = w >= 900 ? 4 : (w >= 540 ? 2 : 1);
+              const gap = 18.0;
 
-            if (cols == 1) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < _passos.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 14),
-                    _PassoCard(numero: _passos[i].$1, texto: _passos[i].$2),
+              if (cols == 1) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < _passos.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      _PassoCard(numero: _passos[i].$1, texto: _passos[i].$2),
+                    ],
                   ],
-                ],
-              );
-            }
+                );
+              }
 
-            if (cols == 2) {
-              return Column(
-                children: [
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _PassoCard(
-                            numero: _passos[0].$1,
-                            texto: _passos[0].$2,
+              if (cols == 2) {
+                return Column(
+                  children: [
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _PassoCard(
+                              numero: _passos[0].$1,
+                              texto: _passos[0].$2,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: gap),
-                        Expanded(
-                          child: _PassoCard(
-                            numero: _passos[1].$1,
-                            texto: _passos[1].$2,
+                          const SizedBox(width: gap),
+                          Expanded(
+                            child: _PassoCard(
+                              numero: _passos[1].$1,
+                              texto: _passos[1].$2,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: gap),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _PassoCard(
-                            numero: _passos[2].$1,
-                            texto: _passos[2].$2,
+                    const SizedBox(height: gap),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _PassoCard(
+                              numero: _passos[2].$1,
+                              texto: _passos[2].$2,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: gap),
-                        Expanded(
-                          child: _PassoCard(
-                            numero: _passos[3].$1,
-                            texto: _passos[3].$2,
+                          const SizedBox(width: gap),
+                          Expanded(
+                            child: _PassoCard(
+                              numero: _passos[3].$1,
+                              texto: _passos[3].$2,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            }
-
-            return IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < _passos.length; i++) ...[
-                    if (i > 0) const SizedBox(width: gap),
-                    Expanded(
-                      child: _PassoCard(
-                        numero: _passos[i].$1,
-                        texto: _passos[i].$2,
+                        ],
                       ),
                     ),
                   ],
-                ],
-              ),
-            );
-          },
-        ),
-      ],
+                );
+              }
+
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < _passos.length; i++) ...[
+                      if (i > 0) const SizedBox(width: gap),
+                      Expanded(
+                        child: _PassoCard(
+                          numero: _passos[i].$1,
+                          texto: _passos[i].$2,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -139,21 +143,38 @@ class _PassoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.84),
+        // Fundo 100% opaco para impedir que jogadores/bolas do campo animado
+        // ao fundo vazem sobre as bordas ou cubram os números 01 a 04.
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.85)),
+        border: Border.all(color: const Color(0xFFD6E6DA)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1410261A),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            numero,
-            style: LandingTokens.display(
-              fontSize: 28,
-              color: LandingTokens.numeroRateio,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF6E8),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              numero,
+              style: LandingTokens.display(
+                fontSize: 24,
+                height: 1.1,
+                color: LandingTokens.numeroRateio,
+              ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Text(
             texto,
             style: LandingTokens.body(

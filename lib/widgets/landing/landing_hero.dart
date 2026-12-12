@@ -5,27 +5,20 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'landing_tokens.dart';
 
-/// Cabeçalho Hero da página inicial:
-/// - Fotos de fundo com crossfade + zoom lento (Ken Burns)
-/// - Filtro verde + gradiente legível
-/// - Barra de navegação com âncoras e botão "Entrar — Equipe"
-/// - Título "Futebol da Criançada", pílulas e botões principais
-/// - Respeita `prefers-reduced-motion` (`MediaQuery.disableAnimationsOf`)
+/// Bloco Hero da página inicial:
+/// - Fundo verde escuro limpo para máxima legibilidade do título, pílulas e botões
+/// - Vitrine ilustrada separada (com margem e proporção 16:9, sem corte e sem
+///   sobrepor texto ou botões) exibindo o slideshow com crossfade suave
+/// - Indicadores de slide e aviso de autorização dos responsáveis (LGPD)
 class LandingHero extends StatefulWidget {
   const LandingHero({
     super.key,
     required this.onEntrar,
     required this.onEntrarComoResponsavel,
-    required this.onIrTurmas,
-    required this.onIrProximoTreino,
-    required this.onIrRateio,
   });
 
   final VoidCallback onEntrar;
   final VoidCallback onEntrarComoResponsavel;
-  final VoidCallback onIrTurmas;
-  final VoidCallback onIrProximoTreino;
-  final VoidCallback onIrRateio;
 
   @override
   State<LandingHero> createState() => _LandingHeroState();
@@ -56,32 +49,29 @@ class _LandingHeroState extends State<LandingHero>
     super.dispose();
   }
 
-  /// Calcula opacidade e escala Ken Burns (1.02 -> 1.14) equivalentes ao `@keyframes kb`.
-  (double opacity, double scale) _estadoSlide(int index, double globalT, int total) {
-    if (total <= 1) return (1.0, 1.04);
+  /// Calcula opacidade suave de crossfade para cada slide (sem zoom com corte).
+  double _opacidadeSlide(int index, double globalT, int total) {
+    if (total <= 1) return 1.0;
     final slot = 1.0 / total;
     final offset = index * slot;
-    // Adianta 25% de um slide no início para começar já visível, igual ao CSS
+    // Adianta 25% de um slide no início para começar já visível
     final localT = (globalT - offset + slot * 0.25) % 1.0;
 
-    final fadeInEnd = slot * 0.20; // 5% de 24s em 4 slides
-    final holdEnd = slot * 0.80; // 20%
-    final fadeOutEnd = slot * 1.04; // 26%
+    final fadeInEnd = slot * 0.20;
+    final holdEnd = slot * 0.80;
+    final fadeOutEnd = slot * 1.04;
 
-    double opacity;
     if (localT < fadeInEnd) {
-      opacity = (localT / fadeInEnd).clamp(0.0, 1.0);
-    } else if (localT < holdEnd) {
-      opacity = 1.0;
-    } else if (localT < fadeOutEnd) {
-      opacity = (1.0 - (localT - holdEnd) / (fadeOutEnd - holdEnd)).clamp(0.0, 1.0);
-    } else {
-      opacity = 0.0;
+      return (localT / fadeInEnd).clamp(0.0, 1.0);
     }
-
-    final zoomProgress = (localT / fadeOutEnd).clamp(0.0, 1.0);
-    final scale = 1.02 + 0.12 * zoomProgress;
-    return (opacity, scale);
+    if (localT < holdEnd) {
+      return 1.0;
+    }
+    if (localT < fadeOutEnd) {
+      return (1.0 - (localT - holdEnd) / (fadeOutEnd - holdEnd))
+          .clamp(0.0, 1.0);
+    }
+    return 0.0;
   }
 
   int _indiceSlideAtivo(double globalT, int total) {
@@ -95,7 +85,7 @@ class _LandingHeroState extends State<LandingHero>
     if (assetPath.toLowerCase().endsWith('.svg')) {
       return SvgPicture.asset(
         assetPath,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         width: double.infinity,
         height: double.infinity,
       );
@@ -114,411 +104,334 @@ class _LandingHeroState extends State<LandingHero>
     final largura = MediaQuery.sizeOf(context).width;
     final isMobile = largura < 720;
     final padH = isMobile ? 20.0 : 32.0;
-    final tituloSize = (largura * 0.062).clamp(42.0, 80.0);
+    final tituloSize = (largura * 0.056).clamp(38.0, 68.0);
 
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
       child: Container(
-        constraints: BoxConstraints(minHeight: isMobile ? 460 : 510),
-        color: LandingTokens.verdeEscuroHero,
-        child: Stack(
-          children: [
-            // 1. Fotos de fundo passando (crossfade + Ken Burns zoom lento)
-            Positioned.fill(
-              child: Transform.scale(
-                scale: 1.06,
-                child: LandingHeroConfig.blurSigma > 0
-                    ? ImageFiltered(
-                        imageFilter: ImageFilter.blur(
-                          sigmaX: LandingHeroConfig.blurSigma,
-                          sigmaY: LandingHeroConfig.blurSigma,
-                        ),
-                        child: _buildSlideshow(fotos),
-                      )
-                    : _buildSlideshow(fotos),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              LandingTokens.verdeEscuroHero,
+              Color(0xFF143A22),
+              Color(0xFF0C2515),
+            ],
+          ),
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1240),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                padH,
+                isMobile ? 28 : 44,
+                padH,
+                isMobile ? 36 : 48,
               ),
-            ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final ladoALado = constraints.maxWidth >= 900;
 
-            // 2. Filtro verde por cima das fotos (--overlay)
-            Positioned.fill(
-              child: ColoredBox(
-                color: LandingTokens.verdeEscuroHero.withValues(
-                  alpha: LandingHeroConfig.greenOverlayOpacity,
-                ),
-              ),
-            ),
-
-            // 3. Gradiente esquerdo -> direito para máxima leitura do título
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    stops: const [0.0, 0.55, 1.0],
-                    colors: [
-                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.84),
-                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.44),
-                      LandingTokens.verdeEscuroHero.withValues(alpha: 0.16),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // 4. Conteúdo do Hero
-            SafeArea(
-              bottom: false,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1240),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(padH, 20, padH, 48),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Barra de navegação superior
-                        Wrap(
-                          spacing: 16,
-                          runSpacing: 12,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Image.asset(
-                                    'assets/images/app_icon.jpg',
-                                    width: 36,
-                                    height: 36,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  'Futebol da Criançada',
-                                  style: LandingTokens.display(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: LandingTokens.textoClaro,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Wrap(
-                              spacing: 4,
-                              runSpacing: 6,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (!isMobile) ...[
-                                  _NavLink(
-                                    label: 'Turmas',
-                                    onTap: widget.onIrTurmas,
-                                  ),
-                                  _NavLink(
-                                    label: 'Próximo treino',
-                                    onTap: widget.onIrProximoTreino,
-                                  ),
-                                  _NavLink(
-                                    label: 'Rateio',
-                                    onTap: widget.onIrRateio,
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                OutlinedButton(
-                                  onPressed: widget.onEntrar,
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: LandingTokens.textoClaro,
-                                    side: BorderSide(
-                                      color: LandingTokens.textoClaro
-                                          .withValues(alpha: 0.35),
-                                    ),
-                                    shape: const StadiumBorder(),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 18,
-                                      vertical: 12,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'Entrar — Equipe',
-                                    style: LandingTokens.body(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: LandingTokens.textoClaro,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                  final blocoTexto = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Pílula "CONDOMÍNIO FLOR DO ANANIN" com pontinho pulsante
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
                         ),
-
-                        SizedBox(height: isMobile ? 32 : 48),
-
-                        // Bloco principal do Hero (esquerda título + direita chips/botões)
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final ladoALado = constraints.maxWidth >= 860;
-                            final blocoEsquerdo = Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Pílula "CONDOMÍNIO FLOR DO ANANIN" com pontinho pulsante
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 7,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: LandingTokens.verdeLimao
-                                        .withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      AnimatedBuilder(
-                                        animation: _pulseCtrl,
-                                        builder: (_, __) {
-                                          final op = 0.35 + 0.65 * _pulseCtrl.value;
-                                          return Container(
-                                            width: 8,
-                                            height: 8,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: LandingTokens.verdeLimao
-                                                  .withValues(alpha: op),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'CONDOMÍNIO FLOR DO ANANIN',
-                                        style: LandingTokens.body(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: LandingTokens.verdeLimao,
-                                          letterSpacing: 0.6,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 18),
-                                RichText(
-                                  text: TextSpan(
-                                    style: LandingTokens.display(
-                                      fontSize: tituloSize,
-                                      fontWeight: FontWeight.w700,
-                                      height: 0.96,
-                                      letterSpacing: -1.8,
-                                      color: LandingTokens.textoClaro,
-                                    ),
-                                    children: [
-                                      const TextSpan(text: 'Futebol da\n'),
-                                      TextSpan(
-                                        text: 'Criançada',
-                                        style: LandingTokens.display(
-                                          fontSize: tituloSize,
-                                          fontWeight: FontWeight.w700,
-                                          height: 0.96,
-                                          letterSpacing: -1.8,
-                                          color: LandingTokens.verdeLimao,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 20),
-                                ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 560),
-                                  child: Text(
-                                    'Escolinha de futebol infantil feita para a diversão das crianças — sem mensalidade, sem venda e sem lucro.',
-                                    style: LandingTokens.body(
-                                      fontSize: isMobile ? 16 : 18,
-                                      height: 1.55,
-                                      color: LandingTokens.textoSuaveHero,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-
-                            final blocoDireito = Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    _HeroTagPill('Diversão em primeiro lugar'),
-                                    _HeroTagPill('100% colaborativa'),
-                                    _HeroTagPill('Uniforme no rateio'),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-                                Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
-                                  children: [
-                                    FilledButton(
-                                      onPressed: widget.onEntrarComoResponsavel,
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor:
-                                            LandingTokens.amareloBotao,
-                                        foregroundColor:
-                                            LandingTokens.textoEscuro,
-                                        minimumSize: const Size(0, 48),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 22,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            'Área dos Responsáveis',
-                                            style: LandingTokens.body(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w600,
-                                              color: LandingTokens.textoEscuro,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          const Icon(
-                                            Icons.arrow_forward,
-                                            size: 18,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    FilledButton(
-                                      onPressed: widget.onEntrar,
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: LandingTokens.textoClaro
-                                            .withValues(alpha: 0.12),
-                                        foregroundColor:
-                                            LandingTokens.textoClaro,
-                                        minimumSize: const Size(0, 48),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 20,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'Entrar — Equipe',
-                                        style: LandingTokens.body(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: LandingTokens.textoClaro,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            );
-
-                            if (ladoALado) {
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Expanded(flex: 6, child: blocoEsquerdo),
-                                  const SizedBox(width: 32),
-                                  SizedBox(width: 390, child: blocoDireito),
-                                ],
-                              );
-                            }
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                blocoEsquerdo,
-                                const SizedBox(height: 28),
-                                blocoDireito,
-                              ],
-                            );
-                          },
+                        decoration: BoxDecoration(
+                          color:
+                              LandingTokens.verdeLimao.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
                         ),
-
-                        SizedBox(height: isMobile ? 32 : 48),
-
-                        // Rodapé do Hero: indicadores de slide + selo LGPD
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             AnimatedBuilder(
-                              animation: _slideCtrl,
+                              animation: _pulseCtrl,
                               builder: (_, __) {
-                                final ativo = _indiceSlideAtivo(
-                                  _slideCtrl.value,
-                                  fotos.length,
-                                );
-                                return Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    for (var i = 0; i < fotos.length; i++)
-                                      AnimatedContainer(
-                                        duration:
-                                            const Duration(milliseconds: 300),
-                                        margin: const EdgeInsets.only(right: 6),
-                                        width: i == ativo ? 28 : 12,
-                                        height: 4,
-                                        decoration: BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                          color: i == ativo
-                                              ? LandingTokens.verdeLimao
-                                              : LandingTokens.textoClaro
-                                                  .withValues(alpha: 0.35),
-                                        ),
-                                      ),
-                                  ],
+                                final op = 0.35 + 0.65 * _pulseCtrl.value;
+                                return Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: LandingTokens.verdeLimao
+                                        .withValues(alpha: op),
+                                  ),
                                 );
                               },
                             ),
-                            Row(
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'CONDOMÍNIO FLOR DO ANANIN',
+                                style: LandingTokens.body(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: LandingTokens.verdeLimao,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      RichText(
+                        text: TextSpan(
+                          style: LandingTokens.display(
+                            fontSize: tituloSize,
+                            fontWeight: FontWeight.w700,
+                            height: 1.0,
+                            letterSpacing: -1.6,
+                            color: LandingTokens.textoClaro,
+                          ),
+                          children: [
+                            const TextSpan(text: 'Futebol da\n'),
+                            TextSpan(
+                              text: 'Criançada',
+                              style: LandingTokens.display(
+                                fontSize: tituloSize,
+                                fontWeight: FontWeight.w700,
+                                height: 1.0,
+                                letterSpacing: -1.6,
+                                color: LandingTokens.verdeLimao,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 540),
+                        child: Text(
+                          'Escolinha de futebol infantil feita para a diversão das crianças — sem mensalidade, sem venda e sem lucro.',
+                          style: LandingTokens.body(
+                            fontSize: isMobile ? 15.5 : 17.5,
+                            height: 1.55,
+                            color: LandingTokens.textoSuaveHero,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      const Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _HeroTagPill('Diversão em primeiro lugar'),
+                          _HeroTagPill('100% colaborativa'),
+                          _HeroTagPill('Uniforme no rateio'),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 10,
+                        children: [
+                          FilledButton(
+                            onPressed: widget.onEntrarComoResponsavel,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: LandingTokens.amareloBotao,
+                              foregroundColor: LandingTokens.textoEscuro,
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
-                                  Icons.verified_user_outlined,
-                                  size: 16,
-                                  color: LandingTokens.textoSuaveHero,
+                                Text(
+                                  'Área dos Responsáveis',
+                                  style: LandingTokens.body(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: LandingTokens.textoEscuro,
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    'Só usamos fotos com autorização dos responsáveis',
-                                    style: LandingTokens.body(
-                                      fontSize: 13,
-                                      color: LandingTokens.textoSuaveHero,
-                                    ),
+                                const Icon(
+                                  Icons.arrow_forward,
+                                  size: 18,
+                                ),
+                              ],
+                            ),
+                          ),
+                          FilledButton(
+                            onPressed: widget.onEntrar,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: LandingTokens.textoClaro
+                                  .withValues(alpha: 0.14),
+                              foregroundColor: LandingTokens.textoClaro,
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              'Entrar — Equipe',
+                              style: LandingTokens.body(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: LandingTokens.textoClaro,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+
+                  final blocoIlustracao = Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Moldura dedicada com margem e proporção exata 16:9
+                      // para exibir toda a cena sem cortar braços ou figuras.
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: LandingTokens.textoClaro
+                                .withValues(alpha: 0.18),
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x3D06140B),
+                              blurRadius: 28,
+                              offset: Offset(0, 14),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ColoredBox(
+                                  color: const Color(0xFF153B24),
+                                  child: LandingHeroConfig.blurSigma > 0
+                                      ? ImageFiltered(
+                                          imageFilter: ImageFilter.blur(
+                                            sigmaX: LandingHeroConfig.blurSigma,
+                                            sigmaY: LandingHeroConfig.blurSigma,
+                                          ),
+                                          child: _buildSlideshow(fotos),
+                                        )
+                                      : _buildSlideshow(fotos),
+                                ),
+                                // Filtro verde leve apenas para harmonizar a paleta
+                                IgnorePointer(
+                                  child: ColoredBox(
+                                    color: LandingTokens.verdeEscuroHero
+                                        .withValues(alpha: 0.12),
                                   ),
                                 ),
                               ],
                             ),
-                          ],
+                          ),
                         ),
+                      ),
+                      const SizedBox(height: 14),
+                      // Indicadores de slide + selo LGPD logo abaixo da vitrine
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AnimatedBuilder(
+                            animation: _slideCtrl,
+                            builder: (_, __) {
+                              final ativo = _indiceSlideAtivo(
+                                _slideCtrl.value,
+                                fotos.length,
+                              );
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (var i = 0; i < fotos.length; i++)
+                                    AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 300),
+                                      margin: const EdgeInsets.only(right: 6),
+                                      width: i == ativo ? 26 : 12,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(4),
+                                        color: i == ativo
+                                            ? LandingTokens.verdeLimao
+                                            : LandingTokens.textoClaro
+                                                .withValues(alpha: 0.35),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.verified_user_outlined,
+                                size: 15,
+                                color: LandingTokens.textoSuaveHero,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Só usamos fotos com autorização dos responsáveis',
+                                  style: LandingTokens.body(
+                                    fontSize: 12.5,
+                                    color: LandingTokens.textoSuaveHero,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+
+                  if (ladoALado) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(flex: 6, child: blocoTexto),
+                        const SizedBox(width: 40),
+                        Expanded(flex: 5, child: blocoIlustracao),
                       ],
-                    ),
-                  ),
-                ),
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      blocoTexto,
+                      const SizedBox(height: 28),
+                      blocoIlustracao,
+                    ],
+                  );
+                },
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -537,45 +450,17 @@ class _LandingHeroState extends State<LandingHero>
             for (var i = 0; i < fotos.length; i++)
               Builder(
                 builder: (_) {
-                  final (op, sc) = _estadoSlide(i, t, fotos.length);
+                  final op = _opacidadeSlide(i, t, fotos.length);
                   if (op <= 0.005) return const SizedBox.shrink();
                   return Opacity(
                     opacity: op,
-                    child: Transform.scale(
-                      scale: sc,
-                      child: _buildImagemSlide(fotos[i]),
-                    ),
+                    child: _buildImagemSlide(fotos[i]),
                   );
                 },
               ),
           ],
         );
       },
-    );
-  }
-}
-
-class _NavLink extends StatelessWidget {
-  const _NavLink({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        foregroundColor: LandingTokens.textoSuaveHero,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      ),
-      child: Text(
-        label,
-        style: LandingTokens.body(
-          fontSize: 15,
-          color: LandingTokens.textoSuaveHero,
-        ),
-      ),
     );
   }
 }
@@ -590,6 +475,7 @@ class _HeroTagPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
+        color: LandingTokens.textoClaro.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: LandingTokens.textoClaro.withValues(alpha: 0.25),

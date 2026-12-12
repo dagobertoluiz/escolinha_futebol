@@ -50,6 +50,22 @@
       opacity: 0 !important;
     }
 
+    /* Oculta o selo flutuante "Powered by Netlify" injetado no canto inferior
+       direito sem interferir no deploy nem no funcionamento da hospedagem. */
+    #nl-badge-frame,
+    iframe[id^="nl-badge"],
+    iframe[title*="Powered by Netlify" i],
+    iframe[data-nl-ready],
+    a[href*="netlify.com"][aria-label*="Netlify" i] {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      border: 0 !important;
+    }
+
     /* Tela de carregamento instantânea nas cores oficiais de AppTheme */
     #splash-carregamento {
       position: fixed;
@@ -299,6 +315,35 @@
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });
+    })();
+  </script>
+
+  <script>
+    // Garante remoção do selo flutuante "Powered by Netlify" caso seja injetado
+    // dinamicamente no DOM com estilos inline após o carregamento da página.
+    (function () {
+      var seletorSelo =
+        '#nl-badge-frame, iframe[id^="nl-badge"], iframe[title*="Powered by Netlify" i], iframe[data-nl-ready]';
+
+      function ocultarSeloNetlify() {
+        try {
+          var itens = document.querySelectorAll(seletorSelo);
+          for (var i = 0; i < itens.length; i++) {
+            var el = itens[i];
+            el.style.setProperty('display', 'none', 'important');
+            el.style.setProperty('visibility', 'hidden', 'important');
+            el.style.setProperty('pointer-events', 'none', 'important');
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }
+        } catch (_) {}
+      }
+
+      ocultarSeloNetlify();
+      var obs = new MutationObserver(ocultarSeloNetlify);
+      if (document.documentElement) {
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+      }
+      window.addEventListener('load', ocultarSeloNetlify, { once: true });
     })();
   </script>
 

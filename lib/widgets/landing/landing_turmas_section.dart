@@ -23,55 +23,61 @@ class LandingTurmasSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Turmas',
-          style: LandingTokens.display(
-            fontSize: 36,
-            letterSpacing: -0.7,
-            color: LandingTokens.textoEscuro,
+    return Padding(
+      // Espaçamento superior dedicado dentro da âncora da seção para que o
+      // título "Turmas" apareça inteiro ao rolar e ao clicar no link do topo.
+      padding: const EdgeInsets.only(top: 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Turmas',
+            style: LandingTokens.display(
+              fontSize: 36,
+              height: 1.2,
+              letterSpacing: -0.7,
+              color: LandingTokens.textoEscuro,
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final ladoALado = constraints.maxWidth >= 720;
-            final cards = Turma.values.map((turma) {
-              final (bg, fg) = _coresBadge(turma);
-              return _TurmaLandingCard(
-                turma: turma,
-                badgeBg: bg,
-                badgeFg: fg,
-                onTap: onSelecionarTurma,
-              );
-            }).toList();
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final ladoALado = constraints.maxWidth >= 720;
+              final cards = Turma.values.map((turma) {
+                final (bg, fg) = _coresBadge(turma);
+                return _TurmaLandingCard(
+                  turma: turma,
+                  badgeBg: bg,
+                  badgeFg: fg,
+                  onTap: onSelecionarTurma,
+                );
+              }).toList();
 
-            if (!ladoALado) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              if (!ladoALado) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < cards.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 16),
+                      cards[i],
+                    ],
+                  ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (var i = 0; i < cards.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 16),
-                    cards[i],
+                    if (i > 0) const SizedBox(width: 18),
+                    Expanded(child: cards[i]),
                   ],
                 ],
               );
-            }
-
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < cards.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 18),
-                  Expanded(child: cards[i]),
-                ],
-              ],
-            );
-          },
-        ),
-      ],
+            },
+          ),
+        ],
+      ),
     );
   }
 }
