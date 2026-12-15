@@ -17,11 +17,16 @@ CREATE TABLE IF NOT EXISTS public.arena_equipe (
 CREATE TABLE IF NOT EXISTS public.arena_registros (
   id TEXT PRIMARY KEY,
   tipo TEXT NOT NULL CHECK (tipo IN
-    ('aluno', 'turma', 'aula', 'graduacao', 'mensalidade', 'lead', 'config')),
+    ('aluno', 'turma', 'aula', 'graduacao', 'mensalidade', 'lead', 'config', 'depoimento')),
   dados JSONB NOT NULL DEFAULT '{}'::jsonb,
   excluido BOOLEAN NOT NULL DEFAULT FALSE,
   atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Atualização (v2): permite o tipo 'depoimento' em bancos criados antes
+ALTER TABLE public.arena_registros DROP CONSTRAINT IF EXISTS arena_registros_tipo_check;
+ALTER TABLE public.arena_registros ADD CONSTRAINT arena_registros_tipo_check CHECK (tipo IN
+  ('aluno', 'turma', 'aula', 'graduacao', 'mensalidade', 'lead', 'config', 'depoimento'));
 
 CREATE INDEX IF NOT EXISTS arena_registros_tipo_idx ON public.arena_registros (tipo);
 
@@ -53,11 +58,17 @@ CREATE POLICY arena_equipe_tudo ON public.arena_registros
   USING (public.arena_eh_equipe())
   WITH CHECK (public.arena_eh_equipe());
 
--- Público (site): lê só a grade de turmas e as configurações (preços, contato)
+-- Público (site): lê só a grade de turmas, as configurações (preços, contato)
+-- e os depoimentos que o professor marcou como publicados
 DROP POLICY IF EXISTS arena_publico_le ON public.arena_registros;
 CREATE POLICY arena_publico_le ON public.arena_registros
   FOR SELECT TO anon, authenticated
-  USING (tipo IN ('turma', 'config') AND excluido = FALSE);
+  USING (
+    excluido = FALSE AND (
+      tipo IN ('turma', 'config')
+      OR (tipo = 'depoimento' AND COALESCE((dados->>'publicado')::boolean, FALSE))
+    )
+  );
 
 -- Público (site): pode APENAS criar pedido de aula experimental
 DROP POLICY IF EXISTS arena_publico_cria_lead ON public.arena_registros;

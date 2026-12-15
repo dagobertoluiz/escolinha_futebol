@@ -146,6 +146,20 @@ class ArenaStore {
     try {
       final remotas = await cloud.baixarPublico();
       await mesclar(remotas);
+      // Visitante: o que o banco deixou de entregar (despublicado ou
+      // excluído) também sai da cópia local.
+      final ids = remotas.map((r) => r['id']).toSet();
+      final sobras = _linhas.values
+          .where((l) =>
+              ArenaCloud.tiposPublicos.contains(l['tipo']) &&
+              !ids.contains(l['id']) &&
+              !_pendentes.contains(l['id']))
+          .map((l) => l['id'] as String)
+          .toList();
+      if (sobras.isNotEmpty) {
+        sobras.forEach(_linhas.remove);
+        await _persistir();
+      }
     } catch (_) {
       // Sem internet: a página usa o que já estiver no aparelho.
     }

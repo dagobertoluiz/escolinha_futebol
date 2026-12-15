@@ -26,6 +26,7 @@ class ArenaProvider extends ChangeNotifier {
   List<Graduacao> graduacoes = [];
   List<Mensalidade> mensalidades = [];
   List<Interessado> interessados = [];
+  List<Depoimento> depoimentos = [];
   ArenaConfig config = const ArenaConfig();
 
   EstadoAcesso acesso = EstadoAcesso.publico;
@@ -70,6 +71,8 @@ class ArenaProvider extends ChangeNotifier {
     interessados =
         store.listar(Interessado.tipo).map(Interessado.fromMap).toList()
           ..sort((a, b) => b.criadoEm.compareTo(a.criadoEm));
+    depoimentos = store.listar(Depoimento.tipo).map(Depoimento.fromMap).toList()
+      ..sort((a, b) => b.criadoEm.compareTo(a.criadoEm));
     final cfg = store.obter(ArenaConfig.idUnico);
     config = cfg == null ? const ArenaConfig() : ArenaConfig.fromMap(cfg);
     notifyListeners();
@@ -304,6 +307,19 @@ class ArenaProvider extends ChangeNotifier {
 
   int get interessadosNovos =>
       interessados.where((i) => i.status == StatusInteressado.novo).length;
+
+  // ------------------------------------------------------------------ depoimentos
+  /// Depoimentos que podem aparecer no site (publicados) para a modalidade.
+  List<Depoimento> depoimentosDoSite([Modalidade? m]) =>
+      depoimentos.where((d) => d.publicado && d.valePara(m)).toList();
+
+  Future<void> salvarDepoimento(Depoimento d) =>
+      _salvar(Depoimento.tipo, d.toMap());
+
+  Future<void> excluirDepoimento(String id) async {
+    await store.excluir(Depoimento.tipo, id);
+    _recarregar();
+  }
 
   // ------------------------------------------------------------------ config
   Future<void> salvarConfig(ArenaConfig c) =>

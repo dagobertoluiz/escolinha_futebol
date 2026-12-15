@@ -6,6 +6,7 @@ import '../arena_theme.dart';
 import 'alunos_arena_screen.dart';
 import 'chamada_screen.dart';
 import 'config_arena_screen.dart';
+import 'depoimentos_screen.dart';
 import 'financeiro_screen.dart';
 import 'interessados_screen.dart';
 import 'painel_arena_screen.dart';
@@ -101,7 +102,13 @@ class _ShellArenaScreenState extends State<ShellArenaScreen> {
         PopupMenuButton<String>(
           tooltip: 'Mais opções',
           onSelected: (v) {
-            if (v == 'config') {
+            if (v == 'depoimentos') {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DepoimentosScreen()),
+              );
+            } else if (v == 'site') {
+              Navigator.of(context).pushNamed('/site');
+            } else if (v == 'config') {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ConfigArenaScreen()),
               );
@@ -110,6 +117,20 @@ class _ShellArenaScreenState extends State<ShellArenaScreen> {
             }
           },
           itemBuilder: (_) => const [
+            PopupMenuItem(
+              value: 'depoimentos',
+              child: ListTile(
+                leading: Icon(Icons.format_quote),
+                title: Text('Depoimentos do site'),
+              ),
+            ),
+            PopupMenuItem(
+              value: 'site',
+              child: ListTile(
+                leading: Icon(Icons.public),
+                title: Text('Ver o site público'),
+              ),
+            ),
             PopupMenuItem(
               value: 'config',
               child: ListTile(

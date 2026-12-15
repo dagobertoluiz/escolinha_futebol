@@ -21,7 +21,8 @@ class ArenaCloud {
   static const String tabelaEquipe = 'arena_equipe';
 
   /// Tipos de registro que a página pública pode ler sem login.
-  static const tiposPublicos = ['turma', 'config'];
+  /// (Depoimentos: o banco só entrega os marcados como publicados.)
+  static const tiposPublicos = ['turma', 'config', 'depoimento'];
 
   bool _inicializado = false;
   String _url = '';
