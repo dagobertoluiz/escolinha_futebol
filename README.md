@@ -24,3 +24,38 @@ Aplicativo em **Flutter** (Android, Web e Windows) para gestão da escolinha de 
      - `SUPABASE_ANON_KEY`
      Depois rode a pipeline novamente em **Actions → Run workflow** — o APK/Web/Windows já sairá conectado! Cada monitor só digita o e-mail e a senha dele.
    - **Manual pelo app:** abra o app, toque na engrenagem (**Configurações**), cole a URL + Anon Key e faça login.
+
+---
+
+## Site do Prof. Fábio Peixoto — Jiu-Jitsu & Funcional (módulo Arena)
+
+Site separado do parceiro, construído **sobre a mesma base** da escolinha (mesmo projeto Flutter, mesmo Supabase, mesmo deploy), sem alterar nada do app de futebol.
+
+| Parte | Onde fica |
+|---|---|
+| Ponto de entrada | `lib/main_arena.dart` |
+| Código do módulo | `lib/arena/` (modelos, regras, telas) |
+| Banco (Supabase) | `docs/arena_supabase_schema.sql` (tabelas `arena_*`) |
+| Endereço publicado | `https://SEU-DOMINIO/arena/` |
+
+**O que tem:**
+- **Página pública**: apresentação do professor, modalidades, grade de horários, planos/preços e formulário de **aula experimental grátis** (chega no painel como "Interessado").
+- **Painel do professor**: indicadores do mês, aulas de hoje, quem está pronto para graduar.
+- **Alunos**: cadastro com modalidades, turmas, faixa/graus (sistema infantil e adulto), saúde, emergência e plano.
+- **Turmas**: grade semanal (com grade sugerida para começar).
+- **Chamada**: presença por turma e dia; conta as aulas desde a última graduação.
+- **Graduação**: registra faixa/grau com data e histórico.
+- **Financeiro**: gera mensalidades do mês, marca pagamento (Pix/dinheiro/cartão) e envia lembrete pelo WhatsApp com a chave Pix.
+
+**Como ativar (uma vez):**
+1. No Supabase, abra o **SQL Editor**, cole `docs/arena_supabase_schema.sql` e clique em **Run**.
+2. Crie o usuário do professor em **Authentication → Users → Add user** (marque *Auto Confirm User*).
+3. Libere o acesso dele rodando (trocando o e-mail):
+   ```sql
+   INSERT INTO public.arena_equipe (user_id, nome)
+   SELECT id, 'Prof. Fábio Peixoto' FROM auth.users WHERE email = 'email-do-fabio@exemplo.com';
+   ```
+4. Faça o push: o GitHub Actions publica a escolinha em `/` e o site do Fábio em `/arena/`.
+5. Entre em `/arena/` → **Área do Professor** → **Configurações** e preencha WhatsApp, preços e chave Pix.
+
+**Rodar localmente:** `flutter run -d chrome -t lib/main_arena.dart`

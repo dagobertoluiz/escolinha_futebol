@@ -44,6 +44,7 @@ flutter:
     - assets/images/app_icon.jpg
     - assets/images/hero/
     - assets/images/eventos/
+    - assets/images/arena/
 
 flutter_launcher_icons:
   image_path: "assets/images/app_icon.png"
