@@ -249,6 +249,56 @@ class Interessado {
       );
 }
 
+/// Depoimento de aluno ou responsável, cadastrado pelo professor.
+/// Só aparece no site quando `publicado` é verdadeiro (e com autorização
+/// de quem falou).
+class Depoimento {
+  static const tipo = 'depoimento';
+
+  final String id;
+  final String nome; // "Carla A."
+  final String descricao; // "Mãe do Lucas, 8 anos · Jiu-Jitsu Kids"
+  final String texto;
+  final Modalidade? modalidade; // null = aparece nas duas páginas
+  final bool publicado;
+  final DateTime criadoEm;
+
+  const Depoimento({
+    required this.id,
+    required this.nome,
+    this.descricao = '',
+    required this.texto,
+    this.modalidade,
+    this.publicado = false,
+    required this.criadoEm,
+  });
+
+  bool valePara(Modalidade? m) => m == null || modalidade == null || modalidade == m;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'nome': nome,
+        'descricao': descricao,
+        'texto': texto,
+        'modalidade': modalidade?.codigo,
+        'publicado': publicado,
+        'criado_em': criadoEm.toIso8601String(),
+      };
+
+  factory Depoimento.fromMap(Map<String, dynamic> m) => Depoimento(
+        id: m['id'] as String,
+        nome: (m['nome'] as String?) ?? '',
+        descricao: (m['descricao'] as String?) ?? '',
+        texto: (m['texto'] as String?) ?? '',
+        modalidade: m['modalidade'] == null
+            ? null
+            : Modalidade.fromCodigo(m['modalidade'] as String?),
+        publicado: (m['publicado'] as bool?) ?? false,
+        criadoEm: DateTime.tryParse((m['criado_em'] as String?) ?? '') ??
+            DateTime.now(),
+      );
+}
+
 /// Configurações do negócio (aparecem na página pública e no financeiro).
 class ArenaConfig {
   static const tipo = 'config';
@@ -259,6 +309,7 @@ class ArenaConfig {
   final String instagram;
   final String local;
   final String sobre;
+  final String bioProfessor;
   final double precoJiuJitsu;
   final double precoFuncional;
   final double precoCombo;
@@ -274,6 +325,7 @@ class ArenaConfig {
     this.sobre =
         'Aulas de Jiu-Jitsu e Treinamento Funcional dentro do condomínio, '
             'para crianças e adultos, com acompanhamento de perto do professor.',
+    this.bioProfessor = bioPadrao,
     this.precoJiuJitsu = 0,
     this.precoFuncional = 0,
     this.precoCombo = 0,
@@ -281,6 +333,11 @@ class ArenaConfig {
     this.chavePix = '',
     this.aulasParaGrau = 30,
   });
+
+  static const bioPadrao =
+      'Professor de Jiu-Jitsu e de treinamento funcional, dá aulas na arena '
+      'coberta do condomínio para crianças e adultos. Cada aluno é acompanhado '
+      'de perto: presença, evolução e graduação ficam registradas.';
 
   double precoDo(PlanoArena plano) {
     switch (plano) {
@@ -302,6 +359,7 @@ class ArenaConfig {
         'instagram': instagram,
         'local': local,
         'sobre': sobre,
+        'bio_professor': bioProfessor,
         'preco_jiu_jitsu': precoJiuJitsu,
         'preco_funcional': precoFuncional,
         'preco_combo': precoCombo,
@@ -318,6 +376,7 @@ class ArenaConfig {
       instagram: (m['instagram'] as String?) ?? '',
       local: (m['local'] as String?) ?? p.local,
       sobre: (m['sobre'] as String?) ?? p.sobre,
+      bioProfessor: (m['bio_professor'] as String?) ?? bioPadrao,
       precoJiuJitsu: (m['preco_jiu_jitsu'] as num?)?.toDouble() ?? 0,
       precoFuncional: (m['preco_funcional'] as num?)?.toDouble() ?? 0,
       precoCombo: (m['preco_combo'] as num?)?.toDouble() ?? 0,

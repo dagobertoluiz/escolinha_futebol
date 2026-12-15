@@ -1,21 +1,32 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:provider/provider.dart';
 
 import 'arena/arena_provider.dart';
 import 'arena/arena_theme.dart';
+import 'arena/models/modalidade.dart';
 import 'arena/screens/landing_arena_screen.dart';
 import 'arena/screens/login_arena_screen.dart';
+import 'arena/screens/publico/modalidade_publica_screen.dart';
+import 'arena/screens/publico/secoes_publicas.dart';
 import 'arena/screens/shell_arena_screen.dart';
 import 'arena/services/arena_cloud.dart';
 
 /// Ponto de entrada do site do Prof. Fábio Peixoto (Jiu-Jitsu & Funcional).
 ///
+/// Endereços (com --base-href /arena/):
+///   /arena/            página inicial (ou painel, se logado)
+///   /arena/jiu-jitsu   página do Jiu-Jitsu
+///   /arena/funcional   página do Funcional
+///
 /// Build Web:  flutter build web -t lib/main_arena.dart --base-href /arena/
 /// Rodar local: flutter run -d chrome -t lib/main_arena.dart
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Endereços limpos (/arena/jiu-jitsu) em vez de /arena/#/jiu-jitsu.
+  usePathUrlStrategy();
   final provider = ArenaProvider(ArenaCloud());
   await provider.iniciar();
   runApp(
@@ -35,6 +46,34 @@ class _ArenaAppState extends State<ArenaApp> {
   /// professor o app abre direto no login/painel.
   bool _mostrarLanding = kIsWeb;
 
+  void _abrirAreaProfessor() => setState(() => _mostrarLanding = false);
+
+  Route<dynamic>? _rotas(RouteSettings settings) {
+    Widget? pagina;
+    switch (settings.name) {
+      case NavPublica.inicio:
+        pagina = LandingArenaScreen(onAreaProfessor: _abrirAreaProfessor);
+      case '/jiu-jitsu':
+        pagina = ModalidadePublicaScreen(
+          modalidade: Modalidade.jiuJitsu,
+          onAreaProfessor: _abrirAreaProfessor,
+        );
+      case '/funcional':
+        pagina = ModalidadePublicaScreen(
+          modalidade: Modalidade.funcional,
+          onAreaProfessor: _abrirAreaProfessor,
+        );
+    }
+    if (pagina == null) return null;
+    final destino = pagina;
+    return PageRouteBuilder(
+      settings: settings,
+      pageBuilder: (_, __, ___) => destino,
+      transitionsBuilder: (_, anim, __, child) =>
+          FadeTransition(opacity: anim, child: child),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final acesso = context.select<ArenaProvider, EstadoAcesso>((p) => p.acesso);
@@ -45,9 +84,7 @@ class _ArenaAppState extends State<ArenaApp> {
         onSair: () => setState(() => _mostrarLanding = kIsWeb),
       );
     } else if (_mostrarLanding) {
-      home = LandingArenaScreen(
-        onAreaProfessor: () => setState(() => _mostrarLanding = false),
-      );
+      home = LandingArenaScreen(onAreaProfessor: _abrirAreaProfessor);
     } else {
       home = LoginArenaScreen(
         onVoltar: kIsWeb ? () => setState(() => _mostrarLanding = true) : null,
@@ -66,6 +103,10 @@ class _ArenaAppState extends State<ArenaApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: home,
+      onGenerateRoute: _rotas,
+      // Endereço desconhecido (ex.: /arena/xyz) cai na página inicial.
+      onUnknownRoute: (s) => MaterialPageRoute(settings: s, builder: (_) => home),
     );
   }
 }
+

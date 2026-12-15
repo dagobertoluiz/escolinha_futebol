@@ -38,7 +38,11 @@ Site separado do parceiro, construído **sobre a mesma base** da escolinha (mesm
 | Banco (Supabase) | `docs/arena_supabase_schema.sql` (tabelas `arena_*`) |
 | Endereço publicado | `https://SEU-DOMINIO/arena/` |
 
+**Endereços públicos:** `/arena/` (início), `/arena/jiu-jitsu` e `/arena/funcional`. Os textos dessas páginas ficam em `lib/arena/screens/publico/conteudo_modalidades.dart`; as ilustrações, em `assets/images/arena/`.
+
 **O que tem:**
+- **Páginas de cada modalidade**: benefícios, turmas Kids e Adulto, como funciona a graduação (Jiu-Jitsu), como é uma aula (Funcional), primeira aula, horários, planos, perguntas frequentes e formulário.
+- **Depoimentos e "Quem é o professor"**: editados pelo painel (menu ⋮ → Depoimentos do site; Configurações → Quem é o professor). Só aparecem no site os depoimentos marcados como publicados.
 - **Página pública**: apresentação do professor, modalidades, grade de horários, planos/preços e formulário de **aula experimental grátis** (chega no painel como "Interessado").
 - **Painel do professor**: indicadores do mês, aulas de hoje, quem está pronto para graduar.
 - **Alunos**: cadastro com modalidades, turmas, faixa/graus (sistema infantil e adulto), saúde, emergência e plano.

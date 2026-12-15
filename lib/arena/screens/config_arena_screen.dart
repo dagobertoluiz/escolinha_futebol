@@ -32,6 +32,7 @@ class _ConfigArenaScreenState extends State<ConfigArenaScreen> {
       'insta': TextEditingController(text: cfg.instagram),
       'local': TextEditingController(text: cfg.local),
       'sobre': TextEditingController(text: cfg.sobre),
+      'bio': TextEditingController(text: cfg.bioProfessor),
       'jiu': TextEditingController(text: preco(cfg.precoJiuJitsu)),
       'func': TextEditingController(text: preco(cfg.precoFuncional)),
       'combo': TextEditingController(text: preco(cfg.precoCombo)),
@@ -67,6 +68,7 @@ class _ConfigArenaScreenState extends State<ConfigArenaScreen> {
         instagram: _c['insta']!.text.trim().replaceAll('@', ''),
         local: _c['local']!.text.trim(),
         sobre: _c['sobre']!.text.trim(),
+        bioProfessor: _c['bio']!.text.trim(),
         precoJiuJitsu: _num('jiu'),
         precoFuncional: _num('func'),
         precoCombo: _num('combo'),
@@ -119,7 +121,12 @@ class _ConfigArenaScreenState extends State<ConfigArenaScreen> {
                 campo('whats', 'WhatsApp do professor', dica: '(91) 9 0000-0000', teclado: TextInputType.phone),
                 campo('insta', 'Instagram', dica: 'usuario (sem @)'),
                 campo('local', 'Local das aulas'),
-                campo('sobre', 'Texto "Sobre"', linhas: 3),
+                campo('sobre', 'Texto de apresentação (topo do site)', linhas: 3),
+                campo(
+                  'bio',
+                  'Quem é o professor (trajetória, faixa, equipe, anos de experiência)',
+                  linhas: 5,
+                ),
                 SecaoTitulo('Planos (valor mensal em R\$)'),
                 Row(
                   children: [

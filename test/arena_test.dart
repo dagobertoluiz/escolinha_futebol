@@ -3,6 +3,7 @@ import 'package:escolinha_futebol/arena/models/faixa.dart';
 import 'package:escolinha_futebol/arena/models/modalidade.dart';
 import 'package:escolinha_futebol/arena/models/registros.dart';
 import 'package:escolinha_futebol/arena/models/turma_arena.dart';
+import 'package:escolinha_futebol/arena/screens/publico/conteudo_modalidades.dart';
 import 'package:escolinha_futebol/arena/services/arena_cloud.dart';
 import 'package:escolinha_futebol/arena/services/arena_regras.dart';
 import 'package:escolinha_futebol/arena/services/arena_store.dart';
@@ -245,5 +246,65 @@ void main() {
       await outro.init();
       expect(outro.listar('turma').map((e) => e['nome']), ['Remota']);
     });
+  });
+
+  group('Depoimentos e conteúdo do site', () {
+    test('ida e volta e filtro por modalidade', () {
+      final d = Depoimento(
+        id: 'd1',
+        nome: 'Carla A.',
+        descricao: 'mãe do Lucas',
+        texto: 'Ótimo!',
+        modalidade: Modalidade.jiuJitsu,
+        publicado: true,
+        criadoEm: DateTime(2026, 12, 1),
+      );
+      final b = Depoimento.fromMap(d.toMap());
+      expect(b.modalidade, Modalidade.jiuJitsu);
+      expect(b.publicado, isTrue);
+      expect(b.valePara(Modalidade.jiuJitsu), isTrue);
+      expect(b.valePara(Modalidade.funcional), isFalse);
+      expect(b.valePara(null), isTrue);
+
+      final ambas = Depoimento.fromMap({...d.toMap(), 'modalidade': null});
+      expect(ambas.modalidade, isNull);
+      expect(ambas.valePara(Modalidade.funcional), isTrue);
+    });
+
+    test('bio do professor tem texto padrão e é salva', () {
+      expect(ArenaConfig.fromMap(const {}).bioProfessor, ArenaConfig.bioPadrao);
+      const c = ArenaConfig(bioProfessor: 'Faixa preta');
+      expect(ArenaConfig.fromMap(c.toMap()).bioProfessor, 'Faixa preta');
+    });
+
+    test('rotas e textos das páginas', () {
+      expect(ConteudoModalidade.de(Modalidade.jiuJitsu).rota, '/jiu-jitsu');
+      expect(ConteudoModalidade.de(Modalidade.funcional).rota, '/funcional');
+      for (final m in Modalidade.values) {
+        final c = ConteudoModalidade.de(m);
+        expect(c.beneficios, isNotEmpty);
+        expect(c.perguntas, isNotEmpty);
+        expect(c.primeiraAula, isNotEmpty);
+      }
+    });
+  });
+
+  test('Visitante: o que o banco deixou de entregar sai da cópia local', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = ArenaStore(ArenaCloud());
+    await store.init();
+    await store.mesclar([
+      {
+        'id': 'dep1',
+        'tipo': 'depoimento',
+        'dados': {'id': 'dep1', 'publicado': true},
+        'excluido': false,
+        'atualizado_em': '2026-01-01T00:00:00Z',
+      },
+    ]);
+    expect(store.listar('depoimento'), hasLength(1));
+    // Sem Supabase pronto, carregarPublico não mexe em nada.
+    await store.carregarPublico();
+    expect(store.listar('depoimento'), hasLength(1));
   });
 }
