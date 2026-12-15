@@ -6,6 +6,7 @@ import '../../arena_theme.dart';
 import '../../models/faixa.dart';
 import '../../models/modalidade.dart';
 import 'conteudo_modalidades.dart';
+import 'jiu_jitsu_estilo.dart';
 import 'secoes_publicas.dart';
 
 /// Página pública de uma modalidade: /arena/jiu-jitsu ou /arena/funcional.
@@ -34,11 +35,60 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
     }
   }
 
+  final _turmas = GlobalKey();
+
+  /// Página de Jiu-Jitsu no visual "tatame escuro".
+  List<Widget> _slivers(ConteudoModalidade c) {
+    Widget s(Widget w) => SliverToBoxAdapter(child: w);
+    return [
+      s(HeroJJ(onAgendar: () => _ir(_formulario), onKids: () => _ir(_turmas))),
+      s(BeneficiosJJ(
+        itens: [
+          for (final b in c.beneficios) ItemIcone(b.icone, b.titulo, b.texto),
+        ],
+        onAgendar: () => _ir(_formulario),
+      )),
+      s(ProfessorJJ(onContato: () => _ir(_formulario))),
+      s(const ValoresJJ(itens: _valores)),
+      s(KeyedSubtree(key: _turmas, child: const ProgramasJJ(programas: _programas))),
+      s(const _Faixas()),
+      s(KeyedSubtree(key: _horarios, child: HorariosSecao(modalidade: widget.modalidade))),
+      s(ConviteJJ(onAgendar: () => _ir(_formulario))),
+      s(const DepoimentosJJ()),
+      s(PlanosSecao(modalidade: widget.modalidade)),
+      s(SecaoPublica(
+        titulo: 'Sua primeira aula',
+        subtitulo: 'O que levar e como se preparar.',
+        child: PrimeiraAula(
+          itens: c.primeiraAula,
+          ilustracao: 'assets/images/arena/primeira-aula.svg',
+        ),
+      )),
+      s(PerguntasSecao(c.perguntas)),
+      s(KeyedSubtree(
+        key: _formulario,
+        child: FormularioExperimental(modalidadeInicial: widget.modalidade),
+      )),
+      s(_OutraModalidade(atual: widget.modalidade)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = ConteudoModalidade.de(widget.modalidade);
     final jiu = widget.modalidade == Modalidade.jiuJitsu;
     Widget s(Widget w) => SliverToBoxAdapter(child: w);
+    if (jiu) {
+      return Title(
+        title: '${c.modalidade.label} — Prof. Fábio Peixoto',
+        color: ArenaTheme.verde,
+        child: PaginaPublica(
+          atual: widget.modalidade,
+          onAreaProfessor: widget.onAreaProfessor,
+          slivers: _slivers(c),
+        ),
+      );
+    }
 
     return Title(
       title: '${c.modalidade.label} — Prof. Fábio Peixoto',
@@ -84,6 +134,46 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
     );
   }
 }
+
+const _valores = [
+  ItemIcone(Icons.handshake_outlined, 'Respeito',
+      'Cumprimentar o colega, ouvir o professor e cuidar de quem treina com você.'),
+  ItemIcone(Icons.event_repeat, 'Disciplina',
+      'Constância vence talento: um treino de cada vez, toda semana.'),
+  ItemIcone(Icons.self_improvement, 'Autocontrole',
+      'Manter a calma sob pressão e pensar antes de agir, dentro e fora do tatame.'),
+  ItemIcone(Icons.trending_up, 'Persistência',
+      'Errar, ajustar e tentar de novo. Cada grau é prova do caminho percorrido.'),
+  ItemIcone(Icons.groups_outlined, 'Companheirismo',
+      'Ninguém evolui sozinho: o colega de treino é parceiro, não adversário.'),
+];
+
+const _programas = [
+  Programa(
+    nome: 'Kids',
+    icone: Icons.child_care,
+    chamada: 'Aprender brincando, crescer com limites.',
+    pontos: [
+      'Jogos e brincadeiras que ensinam a técnica',
+      'Foco, respeito e autocontrole',
+      'Faixas infantis: cada conquista é comemorada',
+      'Pais acompanham presença e graduação',
+    ],
+    filtroKids: true,
+  ),
+  Programa(
+    nome: 'Adulto',
+    icone: Icons.sports_martial_arts,
+    chamada: 'Para quem está começando ou voltando a treinar.',
+    pontos: [
+      'Fundamentos explicados passo a passo',
+      'Defesa pessoal com técnica e alavanca',
+      'Condicionamento e alívio do estresse',
+      'Treino no seu ritmo, sem competição obrigatória',
+    ],
+    filtroKids: false,
+  ),
+];
 
 class _KidsAdulto extends StatelessWidget {
   const _KidsAdulto();
