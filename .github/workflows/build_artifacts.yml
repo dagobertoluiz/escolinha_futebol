@@ -66,11 +66,29 @@ jobs:
           --dart-define="SUPABASE_URL=${{ secrets.SUPABASE_URL }}"
           --dart-define="SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
 
+      - name: Build Web release — Arena (Prof. Fábio, servido em /arena)
+        run: |
+          cp -r build/web build/web_escolinha
+          flutter build web --release \
+            -t lib/main_arena.dart \
+            --base-href /arena/ \
+            --dart-define="SUPABASE_URL=${{ secrets.SUPABASE_URL }}" \
+            --dart-define="SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
+          rm -rf build/web_arena && mv build/web build/web_arena
+          mv build/web_escolinha build/web
+          mv build/web_arena build/web/arena
+
       - name: Package Web artifact
         run: |
-          echo "/* /index.html 200" > build/web/_redirects
+          printf '/arena/* /arena/index.html 200\n/* /index.html 200\n' > build/web/_redirects
           cat << 'EOF' > build/web/_headers
           /index.html
+            Cache-Control: no-cache, no-store, must-revalidate
+          /arena/index.html
+            Cache-Control: no-cache, no-store, must-revalidate
+          /arena/flutter_bootstrap.js
+            Cache-Control: no-cache, no-store, must-revalidate
+          /arena/flutter_service_worker.js
             Cache-Control: no-cache, no-store, must-revalidate
           /flutter_bootstrap.js
             Cache-Control: no-cache, no-store, must-revalidate
