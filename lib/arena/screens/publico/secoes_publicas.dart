@@ -9,6 +9,7 @@ import '../../arena_provider.dart';
 import '../../arena_theme.dart';
 import '../../models/modalidade.dart';
 import '../../models/turma_arena.dart';
+import '../../services/arena_analytics.dart';
 import '../../services/arena_regras.dart';
 import 'conteudo_modalidades.dart';
 
@@ -141,12 +142,9 @@ class _PaginaPublicaState extends State<PaginaPublica> {
               tooltip: 'Falar com o professor no WhatsApp',
               backgroundColor: const Color(0xFF25D366),
               foregroundColor: Colors.white,
-              onPressed: () => WhatsAppService.abrirConversa(
-                telefone: cfg.whatsappProfessor,
-                mensagem: atual == null
-                    ? 'Olá, professor! Vi o site e quero saber mais sobre as aulas.'
-                    : 'Olá, professor! Vi o site e quero saber mais sobre as aulas de ${atual.label}.',
-              ),
+              onPressed: () => abrirWhatsAppProfessor(
+                  cfg.whatsappProfessor, atual,
+                  origem: 'botao_flutuante'),
               child: const Icon(Icons.chat),
             ),
       body: Focus(
@@ -272,7 +270,7 @@ class _PaginaPublicaState extends State<PaginaPublica> {
                 ],
               ),
               ...slivers,
-              const SliverToBoxAdapter(child: RodapePublico()),
+              SliverToBoxAdapter(child: RodapePublico(modalidade: atual)),
             ],
           ),
         ),
@@ -309,9 +307,12 @@ class SecaoPublica extends StatelessWidget {
       child: LarguraMax(
         child: Column(
           children: [
-            Text(titulo,
-                textAlign: TextAlign.center,
-                style: ArenaTheme.titulo(estreito ? 26 : 32)),
+            Semantics(
+              headingLevel: 2,
+              child: Text(titulo,
+                  textAlign: TextAlign.center,
+                  style: ArenaTheme.titulo(estreito ? 26 : 32)),
+            ),
             if (subtitulo != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -375,10 +376,13 @@ class TopoModalidade extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          conteudo.titulo,
-          textAlign: largo ? TextAlign.start : TextAlign.center,
-          style: ArenaTheme.titulo(largo ? 46 : 32, color: Colors.white),
+        Semantics(
+          headingLevel: 1,
+          child: Text(
+            conteudo.titulo,
+            textAlign: largo ? TextAlign.start : TextAlign.center,
+            style: ArenaTheme.titulo(largo ? 46 : 32, color: Colors.white),
+          ),
         ),
         const SizedBox(height: 14),
         Text(
@@ -673,8 +677,11 @@ class _TurmaAConfirmar extends StatelessWidget {
 
 /// Planos e preços. Na página de uma modalidade, destaca o plano dela.
 class PlanosSecao extends StatelessWidget {
-  const PlanosSecao({super.key, this.modalidade});
+  const PlanosSecao({super.key, this.modalidade, this.onQuero});
   final Modalidade? modalidade;
+
+  /// Botão "Quero este plano" (recebe o nome do plano). null = sem botão.
+  final void Function(String plano)? onQuero;
 
   @override
   Widget build(BuildContext context) {
@@ -738,6 +745,24 @@ class PlanosSecao extends StatelessWidget {
                             style: TextStyle(
                                 color:
                                     destaque ? Colors.white70 : corTextoSec)),
+                      if (onQuero != null) ...[
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: destaque
+                              ? FilledButton(
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: ArenaTheme.dourado,
+                                      foregroundColor: ArenaTheme.verdeNoite),
+                                  onPressed: () => onQuero!(nome),
+                                  child: const Text('Quero este plano'),
+                                )
+                              : OutlinedButton(
+                                  onPressed: () => onQuero!(nome),
+                                  child: const Text('Quero este plano'),
+                                ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -964,6 +989,8 @@ class _FormularioExperimentalState extends State<FormularioExperimental> {
             modalidade: _modalidade,
             idadeOuObs: _obs.text,
           );
+      ArenaAnalytics.evento(
+          ArenaAnalytics.formularioEnviado, {'modalidade': _modalidade.label});
       if (mounted) setState(() => _enviado = true);
     } catch (_) {
       if (mounted) {
@@ -1072,7 +1099,8 @@ class _FormularioExperimentalState extends State<FormularioExperimental> {
 }
 
 class RodapePublico extends StatelessWidget {
-  const RodapePublico({super.key});
+  const RodapePublico({super.key, this.modalidade});
+  final Modalidade? modalidade;
 
   @override
   Widget build(BuildContext context) {
@@ -1102,9 +1130,16 @@ class RodapePublico extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text('${cfg.nomeProfessor} · ${cfg.localCompleto}',
+            Text(cfg.nomeProfessor,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(cfg.localCompleto,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white)),
+            const SizedBox(height: 14),
+            ContatoBotoes(local: cfg.localCompleto, modalidade: modalidade),
             const SizedBox(height: 8),
             Wrap(
               alignment: WrapAlignment.center,
@@ -1130,6 +1165,91 @@ class RodapePublico extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Abre o WhatsApp do professor com a mensagem pronta e registra o clique.
+Future<void> abrirWhatsAppProfessor(String telefone, Modalidade? modalidade,
+    {required String origem}) {
+  ArenaAnalytics.evento(ArenaAnalytics.whatsapp, {
+    'origem': origem,
+    'pagina': modalidade?.label ?? 'Início',
+  });
+  final assunto = modalidade == null
+      ? 'as aulas de Jiu-Jitsu e Funcional'
+      : 'a aula experimental de ${modalidade.label}';
+  return WhatsAppService.abrirConversa(
+    telefone: telefone,
+    mensagem: 'Olá, prof. Fábio! Quero saber sobre $assunto.',
+  ).then((_) {});
+}
+
+/// Formata o número para exibir: (91) 9 8888-7777.
+String telefoneVisivel(String bruto) {
+  var d = bruto.replaceAll(RegExp(r'\D'), '');
+  if (d.startsWith('55') && d.length >= 12) d = d.substring(2);
+  if (d.length == 11) {
+    return '(${d.substring(0, 2)}) ${d.substring(2, 3)} '
+        '${d.substring(3, 7)}-${d.substring(7)}';
+  }
+  if (d.length == 10) {
+    return '(${d.substring(0, 2)}) ${d.substring(2, 6)}-${d.substring(6)}';
+  }
+  return bruto;
+}
+
+/// Botões de contato direto: WhatsApp e Ligar (só com o número cadastrado em
+/// Configurações) e o mapa da arena no Google Maps.
+class ContatoBotoes extends StatelessWidget {
+  const ContatoBotoes({super.key, required this.local, this.modalidade});
+  final String local;
+  final Modalidade? modalidade;
+
+  static Uri mapa(String local) => Uri.https('www.google.com', '/maps/search/',
+      {'api': '1', 'query': local.replaceAll('Arena coberta — ', '')});
+
+  @override
+  Widget build(BuildContext context) {
+    final fone = context.watch<ArenaProvider>().config.whatsappProfessor.trim();
+    const borda = BorderSide(color: ArenaTheme.dourado);
+    final estiloBorda =
+        OutlinedButton.styleFrom(foregroundColor: Colors.white, side: borda);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        if (fone.isNotEmpty) ...[
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF25D366),
+                foregroundColor: Colors.white),
+            onPressed: () =>
+                abrirWhatsAppProfessor(fone, modalidade, origem: 'rodape'),
+            icon: const Icon(Icons.chat),
+            label: const Text('Falar no WhatsApp'),
+          ),
+          OutlinedButton.icon(
+            style: estiloBorda,
+            onPressed: () {
+              ArenaAnalytics.evento(ArenaAnalytics.ligar);
+              WhatsAppService.ligarTelefone(fone);
+            },
+            icon: const Icon(Icons.call),
+            label: Text('Ligar · ${telefoneVisivel(fone)}'),
+          ),
+        ],
+        OutlinedButton.icon(
+          style: estiloBorda,
+          onPressed: () {
+            ArenaAnalytics.evento(ArenaAnalytics.mapa);
+            launchUrl(mapa(local), mode: LaunchMode.externalApplication);
+          },
+          icon: const Icon(Icons.place),
+          label: const Text('Ver no Google Maps'),
+        ),
+      ],
     );
   }
 }

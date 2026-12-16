@@ -3,11 +3,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../services/whatsapp_service.dart';
 import '../../arena_provider.dart';
 import '../../arena_theme.dart';
 import '../../models/turma_arena.dart';
 import '../../models/modalidade.dart';
+import 'secoes_publicas.dart';
 
 /// Visual "tatame escuro" da página de Jiu-Jitsu: fundo quase preto,
 /// dourado de destaque e títulos condensados em caixa alta.
@@ -51,8 +51,11 @@ class TituloDuplo extends StatelessWidget {
     this.alinhar = TextAlign.start,
     this.claro = false,
     this.tamanho,
+    this.nivel = 2,
   });
 
+  /// Nível do título para leitores de tela e buscadores (1 = h1, 2 = h2).
+  final int nivel;
   final String contorno;
   final String destaque;
   final TextAlign alinhar;
@@ -69,17 +72,22 @@ class TituloDuplo extends StatelessWidget {
       TextAlign.end => CrossAxisAlignment.end,
       _ => CrossAxisAlignment.start,
     };
-    return Column(
-      crossAxisAlignment: cross,
-      children: [
-        Text(contorno.toUpperCase(),
-            textAlign: alinhar,
-            style: EstiloJJ.contorno(t,
-                color: claro ? EstiloJJ.preto : Colors.white)),
-        Text(destaque.toUpperCase(),
-            textAlign: alinhar,
-            style: EstiloJJ.display(t, color: EstiloJJ.ouro)),
-      ],
+    return Semantics(
+      headingLevel: nivel,
+      label: '$contorno $destaque',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: cross,
+        children: [
+          Text(contorno.toUpperCase(),
+              textAlign: alinhar,
+              style: EstiloJJ.contorno(t,
+                  color: claro ? EstiloJJ.preto : Colors.white)),
+          Text(destaque.toUpperCase(),
+              textAlign: alinhar,
+              style: EstiloJJ.display(t, color: EstiloJJ.ouro)),
+        ],
+      ),
     );
   }
 }
@@ -175,6 +183,7 @@ class HeroJJ extends StatelessWidget {
           contorno: 'Mais forte, mais calmo,',
           destaque: 'mais confiante.',
           tamanho: EstiloJJ.escala(context, 72, 42),
+          nivel: 1,
         ),
         const SizedBox(height: 20),
         ConstrainedBox(
@@ -280,14 +289,12 @@ class BeneficiosJJ extends StatelessWidget {
           const SizedBox(height: 48),
           if (cfg.whatsappProfessor.isNotEmpty) ...[
             TextButton.icon(
-              onPressed: () => WhatsAppService.abrirConversa(
-                telefone: cfg.whatsappProfessor,
-                mensagem:
-                    'Olá, professor! Vi o site e quero saber mais sobre o Jiu-Jitsu.',
-              ),
+              onPressed: () => abrirWhatsAppProfessor(
+                  cfg.whatsappProfessor, Modalidade.jiuJitsu,
+                  origem: 'beneficios'),
               icon: const Icon(Icons.chat_outlined,
                   color: EstiloJJ.ouro, size: 28),
-              label: Text(cfg.whatsappProfessor,
+              label: Text(telefoneVisivel(cfg.whatsappProfessor),
                   style: const TextStyle(
                       color: EstiloJJ.ouro,
                       fontSize: 18,

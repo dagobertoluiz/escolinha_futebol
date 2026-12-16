@@ -5,6 +5,7 @@ import '../../arena_provider.dart';
 import '../../arena_theme.dart';
 import '../../models/faixa.dart';
 import '../../models/modalidade.dart';
+import '../../services/arena_analytics.dart';
 import 'conteudo_modalidades.dart';
 import 'jiu_jitsu_estilo.dart';
 import 'secoes_publicas.dart';
@@ -38,6 +39,18 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
 
   final _turmas = GlobalKey();
 
+  void _agendar() {
+    ArenaAnalytics.evento(
+        ArenaAnalytics.agendarAula, {'pagina': widget.modalidade.label});
+    _ir(_formulario);
+  }
+
+  void _quero(String plano) {
+    ArenaAnalytics.evento(ArenaAnalytics.plano,
+        {'plano': plano, 'pagina': widget.modalidade.label});
+    _ir(_formulario);
+  }
+
   /// Responde a idade da turma Kids direto, quando o professor cadastrou a
   /// faixa etária no painel. Sem o dado, mantém o texto original.
   List<Pergunta> _comIdade(List<Pergunta> perguntas) {
@@ -65,12 +78,12 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
   List<Widget> _slivers(ConteudoModalidade c) {
     Widget s(Widget w) => SliverToBoxAdapter(child: w);
     return [
-      s(HeroJJ(onAgendar: () => _ir(_formulario), onKids: () => _ir(_turmas))),
+      s(HeroJJ(onAgendar: _agendar, onKids: () => _ir(_turmas))),
       s(BeneficiosJJ(
         itens: [
           for (final b in c.beneficios) ItemIcone(b.icone, b.titulo, b.texto),
         ],
-        onAgendar: () => _ir(_formulario),
+        onAgendar: _agendar,
       )),
       s(ProfessorJJ(onContato: () => _ir(_formulario))),
       s(const ValoresJJ(itens: _valores)),
@@ -79,9 +92,9 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
       s(const _Faixas()),
       s(KeyedSubtree(
           key: _horarios, child: HorariosSecao(modalidade: widget.modalidade))),
-      s(ConviteJJ(onAgendar: () => _ir(_formulario))),
+      s(ConviteJJ(onAgendar: _agendar)),
       s(const DepoimentosJJ()),
-      s(PlanosSecao(modalidade: widget.modalidade)),
+      s(PlanosSecao(modalidade: widget.modalidade, onQuero: _quero)),
       s(SecaoPublica(
         titulo: 'Sua primeira aula',
         subtitulo: 'O que levar e como se preparar.',
@@ -106,7 +119,8 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
     Widget s(Widget w) => SliverToBoxAdapter(child: w);
     if (jiu) {
       return Title(
-        title: '${c.modalidade.label} — Prof. Fábio Peixoto',
+        title:
+            '${c.modalidade.label} — Prof. Fábio Peixoto | Arena Flor do Ananin',
         color: ArenaTheme.verde,
         child: PaginaPublica(
           atual: widget.modalidade,
@@ -117,7 +131,8 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
     }
 
     return Title(
-      title: '${c.modalidade.label} — Prof. Fábio Peixoto',
+      title:
+          '${c.modalidade.label} — Prof. Fábio Peixoto | Arena Flor do Ananin',
       color: ArenaTheme.verde,
       child: PaginaPublica(
         atual: widget.modalidade,
@@ -125,7 +140,7 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
         slivers: [
           s(TopoModalidade(
             conteudo: c,
-            onAgendar: () => _ir(_formulario),
+            onAgendar: _agendar,
             onHorarios: () => _ir(_horarios),
           )),
           s(SecaoPublica(
@@ -150,7 +165,7 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
             ),
           )),
           s(DepoimentosSecao(modalidade: widget.modalidade)),
-          s(PlanosSecao(modalidade: widget.modalidade)),
+          s(PlanosSecao(modalidade: widget.modalidade, onQuero: _quero)),
           s(const ProfessorSecao()),
           s(PerguntasSecao(c.perguntas)),
           s(KeyedSubtree(

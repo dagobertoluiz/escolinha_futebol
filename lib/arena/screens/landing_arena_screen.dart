@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../arena_provider.dart';
 import '../arena_theme.dart';
 import '../models/modalidade.dart';
+import '../services/arena_analytics.dart';
 import 'publico/conteudo_modalidades.dart';
 import 'publico/secoes_publicas.dart';
 
@@ -30,6 +31,17 @@ class _LandingArenaScreenState extends State<LandingArenaScreen> {
     }
   }
 
+  void _agendar() {
+    ArenaAnalytics.evento(ArenaAnalytics.agendarAula, {'pagina': 'Início'});
+    _ir(_formulario);
+  }
+
+  void _quero(String plano) {
+    ArenaAnalytics.evento(
+        ArenaAnalytics.plano, {'plano': plano, 'pagina': 'Início'});
+    _ir(_formulario);
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget s(Widget w) => SliverToBoxAdapter(child: w);
@@ -37,15 +49,16 @@ class _LandingArenaScreenState extends State<LandingArenaScreen> {
       atual: null,
       onAreaProfessor: widget.onAreaProfessor,
       slivers: [
-        s(_Hero(onAgendar: () => _ir(_formulario), onHorarios: () => _ir(_horarios))),
+        s(_Hero(onAgendar: _agendar, onHorarios: () => _ir(_horarios))),
         s(const _Portas()),
         s(const _Arena()),
         s(KeyedSubtree(key: _horarios, child: const HorariosSecao())),
-        s(const PlanosSecao()),
+        s(PlanosSecao(onQuero: _quero)),
         s(const ProfessorSecao()),
         s(const DepoimentosSecao()),
         s(const PerguntasSecao(ConteudoModalidade.perguntasGerais)),
-        s(KeyedSubtree(key: _formulario, child: const FormularioExperimental())),
+        s(KeyedSubtree(
+            key: _formulario, child: const FormularioExperimental())),
       ],
     );
   }
@@ -75,7 +88,8 @@ class _Hero extends StatelessWidget {
     );
 
     final texto = Column(
-      crossAxisAlignment: largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment:
+          largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -95,10 +109,14 @@ class _Hero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text(
-          cfg.nomeProfessor.toUpperCase(),
-          textAlign: largo ? TextAlign.start : TextAlign.center,
-          style: ArenaTheme.titulo(largo ? 52 : 34, color: ArenaTheme.dourado),
+        Semantics(
+          headingLevel: 1,
+          child: Text(
+            cfg.nomeProfessor.toUpperCase(),
+            textAlign: largo ? TextAlign.start : TextAlign.center,
+            style:
+                ArenaTheme.titulo(largo ? 52 : 34, color: ArenaTheme.dourado),
+          ),
         ),
         const SizedBox(height: 8),
         Text.rich(
@@ -118,10 +136,12 @@ class _Hero extends StatelessWidget {
         Text(
           cfg.sobre,
           textAlign: largo ? TextAlign.start : TextAlign.center,
-          style: const TextStyle(color: Color(0xFFD5E3D2), fontSize: 16, height: 1.5),
+          style: const TextStyle(
+              color: Color(0xFFD5E3D2), fontSize: 16, height: 1.5),
         ),
         const SizedBox(height: 24),
-        BotoesChamada(onAgendar: onAgendar, onHorarios: onHorarios, centralizar: !largo),
+        BotoesChamada(
+            onAgendar: onAgendar, onHorarios: onHorarios, centralizar: !largo),
       ],
     );
 
@@ -130,13 +150,21 @@ class _Hero extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [ArenaTheme.verdeNoite, Color(0xFF173F22), ArenaTheme.marinho],
+          colors: [
+            ArenaTheme.verdeNoite,
+            Color(0xFF173F22),
+            ArenaTheme.marinho
+          ],
         ),
       ),
       padding: EdgeInsets.symmetric(horizontal: 24, vertical: largo ? 72 : 40),
       child: LarguraMax(
         child: largo
-            ? Row(children: [Expanded(child: texto), const SizedBox(width: 48), foto])
+            ? Row(children: [
+                Expanded(child: texto),
+                const SizedBox(width: 48),
+                foto
+              ])
             : Column(children: [foto, const SizedBox(height: 24), texto]),
       ),
     );
@@ -174,7 +202,8 @@ class _Portas extends StatelessWidget {
                     Row(
                       children: [
                         Text('Conhecer o ${m.label}',
-                            style: TextStyle(color: m.cor, fontWeight: FontWeight.w700)),
+                            style: TextStyle(
+                                color: m.cor, fontWeight: FontWeight.w700)),
                         const SizedBox(width: 6),
                         Icon(Icons.arrow_forward, size: 18, color: m.cor),
                       ],
@@ -216,9 +245,21 @@ class _Arena extends StatelessWidget {
   Widget build(BuildContext context) {
     final largo = MediaQuery.sizeOf(context).width >= 900;
     const itens = [
-      (Icons.roofing, 'Arena coberta', 'Treino garantido com sol ou chuva, dentro do condomínio.'),
-      (Icons.groups, 'Turmas por idade', 'Kids e adultos em horários separados, com atenção a cada aluno.'),
-      (Icons.verified, 'Acompanhamento', 'Presença, graduação e evolução registradas no sistema.'),
+      (
+        Icons.roofing,
+        'Arena coberta',
+        'Treino garantido com sol ou chuva, dentro do condomínio.'
+      ),
+      (
+        Icons.groups,
+        'Turmas por idade',
+        'Kids e adultos em horários separados, com atenção a cada aluno.'
+      ),
+      (
+        Icons.verified,
+        'Acompanhamento',
+        'Presença, graduação e evolução registradas no sistema.'
+      ),
     ];
     final lista = Column(
       children: [
