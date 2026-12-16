@@ -733,7 +733,7 @@ class CarrosselFundo extends StatefulWidget {
     required this.child,
     required this.altura,
     this.cenas = cenasTopo,
-    this.intervalo = const Duration(seconds: 8),
+    this.intervalo = const Duration(seconds: 50),
   });
   final Widget child;
   final double altura;
@@ -793,7 +793,7 @@ class _CarrosselFundoState extends State<CarrosselFundo>
           for (final (i, c) in widget.cenas.indexed)
             AnimatedOpacity(
               opacity: i == _atual ? 1 : 0,
-              duration: const Duration(milliseconds: 1800),
+              duration: const Duration(milliseconds: 2500),
               curve: Curves.easeInOut,
               child: Transform.scale(
                 // Zoom lento na imagem ativa (efeito "Ken Burns").
