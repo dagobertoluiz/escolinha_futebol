@@ -186,8 +186,13 @@ class _PaginaPublicaState extends State<PaginaPublica> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.sports_martial_arts,
-                          color: ArenaTheme.dourado),
+                      if (atual == Modalidade.jiuJitsu)
+                        SvgPicture.asset('assets/images/arena/fabinho-team.svg',
+                            height: 36,
+                            semanticsLabel: 'Fabinho Team Jiu-Jitsu')
+                      else
+                        const Icon(Icons.sports_martial_arts,
+                            color: ArenaTheme.dourado),
                       const SizedBox(width: 8),
                       Text(largo ? cfg.nomeProfessor : 'Prof. Fábio'),
                     ],
