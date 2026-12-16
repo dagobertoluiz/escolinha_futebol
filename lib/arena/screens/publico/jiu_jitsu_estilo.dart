@@ -332,7 +332,7 @@ class ProfessorJJ extends StatelessWidget {
               AspectRatio(
                 aspectRatio: 4 / 5,
                 child: Image.asset(
-                  'assets/images/arena/prof_fabio.jpg',
+                  'assets/images/arena/prof_fabio_retrato.jpg',
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
                 ),
