@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -34,7 +35,8 @@ class NavPublica {
 }
 
 /// Moldura comum: barra do topo com menu, botão flutuante do WhatsApp e rodapé.
-class PaginaPublica extends StatelessWidget {
+/// Também rola a página pelo teclado (setas, Page Up/Down, Home/End e espaço).
+class PaginaPublica extends StatefulWidget {
   const PaginaPublica({
     super.key,
     required this.atual,
@@ -50,9 +52,70 @@ class PaginaPublica extends StatelessWidget {
   final ScrollController? controller;
 
   @override
+  State<PaginaPublica> createState() => _PaginaPublicaState();
+}
+
+class _PaginaPublicaState extends State<PaginaPublica> {
+  ScrollController? _proprio;
+  final _foco = FocusNode(debugLabel: 'pagina-publica');
+
+  ScrollController get _rolagem =>
+      widget.controller ?? (_proprio ??= ScrollController());
+
+  @override
+  void dispose() {
+    _proprio?.dispose();
+    _foco.dispose();
+    super.dispose();
+  }
+
+  /// Rola a página; devolve true se a tecla foi usada.
+  bool _rolar(KeyEvent e) {
+    if (e is KeyUpEvent || !_rolagem.hasClients) return false;
+    final pos = _rolagem.position;
+    final tela = pos.viewportDimension;
+    final k = e.logicalKey;
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+    double? delta;
+    if (k == LogicalKeyboardKey.arrowDown) delta = 80;
+    if (k == LogicalKeyboardKey.arrowUp) delta = -80;
+    if (k == LogicalKeyboardKey.pageDown) delta = tela * 0.85;
+    if (k == LogicalKeyboardKey.pageUp) delta = -tela * 0.85;
+    if (k == LogicalKeyboardKey.space) {
+      delta = shift ? -tela * 0.85 : tela * 0.85;
+    }
+    if (k == LogicalKeyboardKey.home) delta = -pos.pixels;
+    if (k == LogicalKeyboardKey.end) delta = pos.maxScrollExtent - pos.pixels;
+    if (delta == null) return false;
+    final alvo =
+        (pos.pixels + delta).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    final segurando = e is KeyRepeatEvent;
+    if (segurando || delta.abs() <= 80) {
+      _rolagem.jumpTo(alvo);
+    } else {
+      _rolagem.animateTo(alvo,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
+    return true;
+  }
+
+  /// Só rola se o foco não estiver num campo de texto (lá as setas movem o cursor).
+  KeyEventResult _tecla(FocusNode _, KeyEvent e) {
+    final focado = FocusManager.instance.primaryFocus?.context;
+    final digitando = focado != null &&
+        (focado.widget is EditableText ||
+            focado.findAncestorWidgetOfExactType<EditableText>() != null);
+    if (digitando) return KeyEventResult.ignored;
+    return _rolar(e) ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cfg = context.watch<ArenaProvider>().config;
     final largo = MediaQuery.sizeOf(context).width >= 900;
+    final atual = widget.atual;
+    final slivers = widget.slivers;
+    final onAreaProfessor = widget.onAreaProfessor;
 
     void areaProfessor() {
       Navigator.of(context).popUntil((r) => r.isFirst);
@@ -82,78 +145,115 @@ class PaginaPublica extends StatelessWidget {
                 telefone: cfg.whatsappProfessor,
                 mensagem: atual == null
                     ? 'Olá, professor! Vi o site e quero saber mais sobre as aulas.'
-                    : 'Olá, professor! Vi o site e quero saber mais sobre as aulas de ${atual!.label}.',
+                    : 'Olá, professor! Vi o site e quero saber mais sobre as aulas de ${atual.label}.',
               ),
               child: const Icon(Icons.chat),
             ),
-      body: CustomScrollView(
-        controller: controller,
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            automaticallyImplyLeading: false,
-            backgroundColor: ArenaTheme.verdeNoite,
-            titleSpacing: 16,
-            title: InkWell(
-              onTap: () => NavPublica.irParaInicio(context),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.sports_martial_arts, color: ArenaTheme.dourado),
-                  const SizedBox(width: 8),
-                  Text(largo ? cfg.nomeProfessor : 'Prof. Fábio'),
-                ],
-              ),
-            ),
-            actions: [
-              if (largo) ...[
-                link('Início', atual == null, () => NavPublica.irParaInicio(context)),
-                link('Jiu-Jitsu', atual == Modalidade.jiuJitsu,
-                    () => NavPublica.irParaModalidade(context, Modalidade.jiuJitsu)),
-                link('Funcional', atual == Modalidade.funcional,
-                    () => NavPublica.irParaModalidade(context, Modalidade.funcional)),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: ArenaTheme.dourado,
-                      side: const BorderSide(color: ArenaTheme.dourado),
-                    ),
-                    onPressed: areaProfessor,
-                    icon: const Icon(Icons.lock_outline, size: 16),
-                    label: const Text('Área do Professor'),
+      body: Focus(
+        focusNode: _foco,
+        autofocus: true,
+        onKeyEvent: _tecla,
+        // Clicar em qualquer parte da página devolve o foco para a rolagem.
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) {
+            final focado = FocusManager.instance.primaryFocus;
+            if (focado == null || focado == FocusManager.instance.rootScope) {
+              _foco.requestFocus();
+            }
+          },
+          child: CustomScrollView(
+            controller: _rolagem,
+            slivers: [
+              SliverAppBar(
+                pinned: true,
+                automaticallyImplyLeading: false,
+                backgroundColor: ArenaTheme.marinho,
+                surfaceTintColor: Colors.transparent,
+                elevation: 6,
+                scrolledUnderElevation: 6,
+                shadowColor: Colors.black,
+                bottom: const PreferredSize(
+                  preferredSize: Size.fromHeight(3),
+                  child: ColoredBox(
+                    color: ArenaTheme.dourado,
+                    child: SizedBox(height: 3, width: double.infinity),
                   ),
                 ),
-              ] else
-                PopupMenuButton<String>(
-                  tooltip: 'Menu',
-                  icon: const Icon(Icons.menu, color: Colors.white),
-                  onSelected: (v) {
-                    switch (v) {
-                      case 'inicio':
-                        NavPublica.irParaInicio(context);
-                      case 'jiu':
-                        NavPublica.irParaModalidade(context, Modalidade.jiuJitsu);
-                      case 'func':
-                        NavPublica.irParaModalidade(context, Modalidade.funcional);
-                      case 'prof':
-                        areaProfessor();
-                    }
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'inicio', child: Text('Início')),
-                    PopupMenuItem(value: 'jiu', child: Text('Jiu-Jitsu')),
-                    PopupMenuItem(value: 'func', child: Text('Funcional')),
-                    PopupMenuDivider(),
-                    PopupMenuItem(value: 'prof', child: Text('Área do Professor')),
-                  ],
+                titleSpacing: 16,
+                title: InkWell(
+                  onTap: () => NavPublica.irParaInicio(context),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.sports_martial_arts,
+                          color: ArenaTheme.dourado),
+                      const SizedBox(width: 8),
+                      Text(largo ? cfg.nomeProfessor : 'Prof. Fábio'),
+                    ],
+                  ),
                 ),
+                actions: [
+                  if (largo) ...[
+                    link('Início', atual == null,
+                        () => NavPublica.irParaInicio(context)),
+                    link(
+                        'Jiu-Jitsu',
+                        atual == Modalidade.jiuJitsu,
+                        () => NavPublica.irParaModalidade(
+                            context, Modalidade.jiuJitsu)),
+                    link(
+                        'Funcional',
+                        atual == Modalidade.funcional,
+                        () => NavPublica.irParaModalidade(
+                            context, Modalidade.funcional)),
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: ArenaTheme.dourado,
+                          side: const BorderSide(color: ArenaTheme.dourado),
+                        ),
+                        onPressed: areaProfessor,
+                        icon: const Icon(Icons.lock_outline, size: 16),
+                        label: const Text('Área do Professor'),
+                      ),
+                    ),
+                  ] else
+                    PopupMenuButton<String>(
+                      tooltip: 'Menu',
+                      icon: const Icon(Icons.menu, color: Colors.white),
+                      onSelected: (v) {
+                        switch (v) {
+                          case 'inicio':
+                            NavPublica.irParaInicio(context);
+                          case 'jiu':
+                            NavPublica.irParaModalidade(
+                                context, Modalidade.jiuJitsu);
+                          case 'func':
+                            NavPublica.irParaModalidade(
+                                context, Modalidade.funcional);
+                          case 'prof':
+                            areaProfessor();
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'inicio', child: Text('Início')),
+                        PopupMenuItem(value: 'jiu', child: Text('Jiu-Jitsu')),
+                        PopupMenuItem(value: 'func', child: Text('Funcional')),
+                        PopupMenuDivider(),
+                        PopupMenuItem(
+                            value: 'prof', child: Text('Área do Professor')),
+                      ],
+                    ),
+                ],
+              ),
+              ...slivers,
+              const SliverToBoxAdapter(child: RodapePublico()),
             ],
           ),
-          ...slivers,
-          const SliverToBoxAdapter(child: RodapePublico()),
-        ],
+        ),
       ),
     );
   }
@@ -178,7 +278,8 @@ class SecaoPublica extends StatelessWidget {
     final estreito = MediaQuery.sizeOf(context).width < 600;
     return Container(
       color: fundo,
-      padding: EdgeInsets.symmetric(horizontal: 20, vertical: estreito ? 36 : 56),
+      padding:
+          EdgeInsets.symmetric(horizontal: 20, vertical: estreito ? 36 : 56),
       child: LarguraMax(
         child: Column(
           children: [
@@ -190,7 +291,8 @@ class SecaoPublica extends StatelessWidget {
               Text(
                 subtitulo!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: ArenaTheme.textoSec, fontSize: 16),
+                style:
+                    const TextStyle(color: ArenaTheme.textoSec, fontSize: 16),
               ),
             ],
             const SizedBox(height: 28),
@@ -236,7 +338,8 @@ class TopoModalidade extends StatelessWidget {
   Widget build(BuildContext context) {
     final largo = MediaQuery.sizeOf(context).width >= 900;
     final texto = Column(
-      crossAxisAlignment: largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment:
+          largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         Text(
           conteudo.etiqueta,
@@ -256,10 +359,12 @@ class TopoModalidade extends StatelessWidget {
         Text(
           conteudo.subtitulo,
           textAlign: largo ? TextAlign.start : TextAlign.center,
-          style: const TextStyle(color: Color(0xFFD5E3D2), fontSize: 17, height: 1.5),
+          style: const TextStyle(
+              color: Color(0xFFD5E3D2), fontSize: 17, height: 1.5),
         ),
         const SizedBox(height: 24),
-        BotoesChamada(onAgendar: onAgendar, onHorarios: onHorarios, centralizar: !largo),
+        BotoesChamada(
+            onAgendar: onAgendar, onHorarios: onHorarios, centralizar: !largo),
       ],
     );
     final ilus = ConstrainedBox(
@@ -271,7 +376,11 @@ class TopoModalidade extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [ArenaTheme.verdeNoite, Color(0xFF173F22), ArenaTheme.marinho],
+          colors: [
+            ArenaTheme.verdeNoite,
+            Color(0xFF173F22),
+            ArenaTheme.marinho
+          ],
         ),
       ),
       padding: EdgeInsets.symmetric(horizontal: 24, vertical: largo ? 64 : 36),
@@ -374,7 +483,8 @@ class GradeTopicos extends StatelessWidget {
 
 /// Lista de checagem com ilustração ao lado ("Sua primeira aula").
 class PrimeiraAula extends StatelessWidget {
-  const PrimeiraAula({super.key, required this.itens, required this.ilustracao});
+  const PrimeiraAula(
+      {super.key, required this.itens, required this.ilustracao});
   final List<String> itens;
   final String ilustracao;
 
@@ -393,9 +503,12 @@ class PrimeiraAula extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.check_circle, color: ArenaTheme.verde, size: 20),
+                    const Icon(Icons.check_circle,
+                        color: ArenaTheme.verde, size: 20),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(i, style: const TextStyle(fontSize: 15, height: 1.4))),
+                    Expanded(
+                        child: Text(i,
+                            style: const TextStyle(fontSize: 15, height: 1.4))),
                   ],
                 ),
               ),
@@ -410,7 +523,11 @@ class PrimeiraAula extends StatelessWidget {
     return largo
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.center,
-            children: [Expanded(child: ilus), const SizedBox(width: 32), Expanded(child: lista)],
+            children: [
+              Expanded(child: ilus),
+              const SizedBox(width: 32),
+              Expanded(child: lista)
+            ],
           )
         : Column(children: [ilus, const SizedBox(height: 16), lista]);
   }
@@ -426,10 +543,12 @@ class HorariosSecao extends StatelessWidget {
     final turmas = context
         .watch<ArenaProvider>()
         .turmas
-        .where((t) => t.ativa && (modalidade == null || t.modalidade == modalidade))
+        .where((t) =>
+            t.ativa && (modalidade == null || t.modalidade == modalidade))
         .toList();
     return SecaoPublica(
-      titulo: modalidade == null ? 'Horários' : 'Horários de ${modalidade!.label}',
+      titulo:
+          modalidade == null ? 'Horários' : 'Horários de ${modalidade!.label}',
       subtitulo: 'Grade semanal na arena coberta do condomínio.',
       fundo: Colors.white,
       child: turmas.isEmpty
@@ -466,12 +585,15 @@ class _CartaoTurma extends StatelessWidget {
               const SizedBox(height: 10),
               Text(t.nome, style: ArenaTheme.titulo(18)),
               const SizedBox(height: 6),
-              Text(t.diasTexto, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(t.diasTexto,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
               Text(t.horarioTexto),
               if (t.publico.isNotEmpty)
-                Text(t.publico, style: const TextStyle(color: ArenaTheme.textoSec)),
+                Text(t.publico,
+                    style: const TextStyle(color: ArenaTheme.textoSec)),
               Text('Até ${t.vagas} alunos por turma',
-                  style: const TextStyle(color: ArenaTheme.textoSec, fontSize: 12)),
+                  style: const TextStyle(
+                      color: ArenaTheme.textoSec, fontSize: 12)),
             ],
           ),
         ),
@@ -490,12 +612,27 @@ class PlanosSecao extends StatelessWidget {
     final cfg = context.watch<ArenaProvider>().config;
     String preco(double v) => v > 0 ? ArenaRegras.formatarMoeda(v) : 'Consulte';
     final planos = [
-      ('Jiu-Jitsu', 'Turmas de Jiu-Jitsu', cfg.precoJiuJitsu, Icons.sports_martial_arts,
-          modalidade == Modalidade.jiuJitsu),
-      ('Funcional', 'Turmas de Funcional', cfg.precoFuncional, Icons.fitness_center,
-          modalidade == Modalidade.funcional),
-      ('Combo', 'Jiu-Jitsu + Funcional', cfg.precoCombo, Icons.workspace_premium,
-          modalidade == null),
+      (
+        'Jiu-Jitsu',
+        'Turmas de Jiu-Jitsu',
+        cfg.precoJiuJitsu,
+        Icons.sports_martial_arts,
+        modalidade == Modalidade.jiuJitsu
+      ),
+      (
+        'Funcional',
+        'Turmas de Funcional',
+        cfg.precoFuncional,
+        Icons.fitness_center,
+        modalidade == Modalidade.funcional
+      ),
+      (
+        'Combo',
+        'Jiu-Jitsu + Funcional',
+        cfg.precoCombo,
+        Icons.workspace_premium,
+        modalidade == null
+      ),
     ];
     return SecaoPublica(
       titulo: 'Planos',
@@ -518,17 +655,23 @@ class PlanosSecao extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(nome,
                           style: ArenaTheme.titulo(20,
-                              color: destaque ? Colors.white : ArenaTheme.texto)),
+                              color:
+                                  destaque ? Colors.white : ArenaTheme.texto)),
                       Text(desc,
                           style: TextStyle(
-                              color: destaque ? Colors.white70 : ArenaTheme.textoSec)),
+                              color: destaque
+                                  ? Colors.white70
+                                  : ArenaTheme.textoSec)),
                       const SizedBox(height: 12),
                       Text(preco(valor),
-                          style: ArenaTheme.titulo(28, color: ArenaTheme.dourado)),
+                          style:
+                              ArenaTheme.titulo(28, color: ArenaTheme.dourado)),
                       if (valor > 0)
                         Text('por mês',
                             style: TextStyle(
-                                color: destaque ? Colors.white70 : ArenaTheme.textoSec)),
+                                color: destaque
+                                    ? Colors.white70
+                                    : ArenaTheme.textoSec)),
                     ],
                   ),
                 ),
@@ -550,24 +693,29 @@ class ProfessorSecao extends StatelessWidget {
     final largo = MediaQuery.sizeOf(context).width >= 760;
     final foto = Container(
       padding: const EdgeInsets.all(4),
-      decoration: const BoxDecoration(shape: BoxShape.circle, color: ArenaTheme.dourado),
+      decoration: const BoxDecoration(
+          shape: BoxShape.circle, color: ArenaTheme.dourado),
       child: const CircleAvatar(
         radius: 90,
         backgroundImage: AssetImage('assets/images/arena/prof_fabio.jpg'),
       ),
     );
     final texto = Column(
-      crossAxisAlignment: largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment:
+          largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
-        Text(cfg.nomeProfessor, style: ArenaTheme.titulo(26, color: Colors.white)),
+        Text(cfg.nomeProfessor,
+            style: ArenaTheme.titulo(26, color: Colors.white)),
         const SizedBox(height: 4),
         const Text('Jiu-Jitsu & Funcional',
-            style: TextStyle(color: ArenaTheme.dourado, fontWeight: FontWeight.w700)),
+            style: TextStyle(
+                color: ArenaTheme.dourado, fontWeight: FontWeight.w700)),
         const SizedBox(height: 14),
         Text(
           cfg.bioProfessor,
           textAlign: largo ? TextAlign.start : TextAlign.center,
-          style: const TextStyle(color: Color(0xFFD5E3D2), fontSize: 16, height: 1.6),
+          style: const TextStyle(
+              color: Color(0xFFD5E3D2), fontSize: 16, height: 1.6),
         ),
       ],
     );
@@ -582,7 +730,11 @@ class ProfessorSecao extends StatelessWidget {
                 style: ArenaTheme.titulo(30, color: Colors.white)),
             const SizedBox(height: 28),
             largo
-                ? Row(children: [foto, const SizedBox(width: 36), Expanded(child: texto)])
+                ? Row(children: [
+                    foto,
+                    const SizedBox(width: 36),
+                    Expanded(child: texto)
+                  ])
                 : Column(children: [foto, const SizedBox(height: 20), texto]),
           ],
         ),
@@ -618,13 +770,17 @@ class DepoimentosSecao extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.format_quote, color: ArenaTheme.dourado, size: 32),
-                      Text(d.texto, style: const TextStyle(fontSize: 15, height: 1.5)),
+                      const Icon(Icons.format_quote,
+                          color: ArenaTheme.dourado, size: 32),
+                      Text(d.texto,
+                          style: const TextStyle(fontSize: 15, height: 1.5)),
                       const SizedBox(height: 12),
-                      Text(d.nome, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(d.nome,
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
                       if (d.descricao.isNotEmpty)
                         Text(d.descricao,
-                            style: const TextStyle(color: ArenaTheme.textoSec, fontSize: 13)),
+                            style: const TextStyle(
+                                color: ArenaTheme.textoSec, fontSize: 13)),
                     ],
                   ),
                 ),
@@ -653,10 +809,13 @@ class PerguntasSecao extends StatelessWidget {
             children: [
               for (final p in perguntas)
                 ExpansionTile(
-                  title: Text(p.pergunta, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(p.pergunta,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Text(p.resposta, style: const TextStyle(height: 1.5))],
+                  children: [
+                    Text(p.resposta, style: const TextStyle(height: 1.5))
+                  ],
                 ),
             ],
           ),
@@ -668,7 +827,8 @@ class PerguntasSecao extends StatelessWidget {
 
 /// Formulário de aula experimental (vira "Interessado" no painel).
 class FormularioExperimental extends StatefulWidget {
-  const FormularioExperimental({super.key, this.modalidadeInicial = Modalidade.jiuJitsu});
+  const FormularioExperimental(
+      {super.key, this.modalidadeInicial = Modalidade.jiuJitsu});
   final Modalidade modalidadeInicial;
 
   @override
@@ -730,11 +890,13 @@ class _FormularioExperimentalState extends State<FormularioExperimental> {
             child: _enviado
                 ? Column(
                     children: [
-                      const Icon(Icons.check_circle, size: 56, color: ArenaTheme.verde),
+                      const Icon(Icons.check_circle,
+                          size: 56, color: ArenaTheme.verde),
                       const SizedBox(height: 12),
                       Text('Pedido enviado!', style: ArenaTheme.titulo(22)),
                       const SizedBox(height: 6),
-                      const Text('Em breve o professor entra em contato. Oss! 🥋',
+                      const Text(
+                          'Em breve o professor entra em contato. Oss! 🥋',
                           textAlign: TextAlign.center),
                     ],
                   )
@@ -746,18 +908,24 @@ class _FormularioExperimentalState extends State<FormularioExperimental> {
                         SegmentedButton<Modalidade>(
                           segments: [
                             for (final m in Modalidade.values)
-                              ButtonSegment(value: m, icon: Icon(m.icone), label: Text(m.label)),
+                              ButtonSegment(
+                                  value: m,
+                                  icon: Icon(m.icone),
+                                  label: Text(m.label)),
                           ],
                           selected: {_modalidade},
-                          onSelectionChanged: (s) => setState(() => _modalidade = s.first),
+                          onSelectionChanged: (s) =>
+                              setState(() => _modalidade = s.first),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
                           controller: _nome,
                           textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(labelText: 'Seu nome'),
-                          validator: (v) =>
-                              (v ?? '').trim().length < 2 ? 'Informe seu nome' : null,
+                          decoration:
+                              const InputDecoration(labelText: 'Seu nome'),
+                          validator: (v) => (v ?? '').trim().length < 2
+                              ? 'Informe seu nome'
+                              : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -767,21 +935,26 @@ class _FormularioExperimentalState extends State<FormularioExperimental> {
                             labelText: 'WhatsApp',
                             hintText: '(91) 9 0000-0000',
                           ),
-                          validator: (v) => (v ?? '').replaceAll(RegExp(r'\D'), '').length < 10
-                              ? 'Informe um WhatsApp com DDD'
-                              : null,
+                          validator: (v) =>
+                              (v ?? '').replaceAll(RegExp(r'\D'), '').length <
+                                      10
+                                  ? 'Informe um WhatsApp com DDD'
+                                  : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _obs,
                           decoration: const InputDecoration(
                             labelText: 'Para quem é? (opcional)',
-                            hintText: 'Ex.: meu filho de 8 anos / para mim, iniciante',
+                            hintText:
+                                'Ex.: meu filho de 8 anos / para mim, iniciante',
                           ),
                         ),
                         if (_erro != null) ...[
                           const SizedBox(height: 12),
-                          Text(_erro!, style: const TextStyle(color: ArenaTheme.vermelho)),
+                          Text(_erro!,
+                              style:
+                                  const TextStyle(color: ArenaTheme.vermelho)),
                         ],
                         const SizedBox(height: 20),
                         FilledButton(
@@ -817,27 +990,31 @@ class RodapePublico extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.asset('assets/images/app_icon.jpg', width: 40, height: 40),
+                  child: Image.asset('assets/images/app_icon.jpg',
+                      width: 40, height: 40),
                 ),
                 const SizedBox(width: 12),
                 const Icon(Icons.add, color: ArenaTheme.dourado),
                 const SizedBox(width: 12),
                 const CircleAvatar(
                   radius: 20,
-                  backgroundImage: AssetImage('assets/images/arena/prof_fabio.jpg'),
+                  backgroundImage:
+                      AssetImage('assets/images/arena/prof_fabio.jpg'),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             Text('${cfg.nomeProfessor} · ${cfg.local}',
-                textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white)),
             const SizedBox(height: 8),
             Wrap(
               alignment: WrapAlignment.center,
               spacing: 8,
               children: [
                 TextButton(
-                  onPressed: () => launchUrl(Uri.base.resolve('/'), webOnlyWindowName: '_self'),
+                  onPressed: () => launchUrl(Uri.base.resolve('/'),
+                      webOnlyWindowName: '_self'),
                   child: const Text('Conheça o Futebol da Criançada',
                       style: TextStyle(color: ArenaTheme.dourado)),
                 ),
