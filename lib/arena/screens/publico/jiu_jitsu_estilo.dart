@@ -1008,10 +1008,14 @@ class _CarrosselFundoState extends State<CarrosselFundo>
               child: Semantics(
                 button: true,
                 label: 'Ver ${widget.cenas[i].nome}',
+                onTap: () => _ir(i),
+                // A barrinha de 3 px não vira um alvo de toque separado; o
+                // botão inteiro tem 25 px de altura (mínimo do WCAG: 24 px).
+                excludeSemantics: true,
                 child: InkWell(
                   onTap: () => _ir(i),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
                     child: LinearProgressIndicator(
                       minHeight: 3,
                       value: i < _atual ? 1 : (i == _atual ? _tempo.value : 0),
