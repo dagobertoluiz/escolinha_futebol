@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../services/whatsapp_service.dart';
 import '../../arena_provider.dart';
 import '../../arena_theme.dart';
+import '../../models/turma_arena.dart';
 import '../../models/modalidade.dart';
 
 /// Visual "tatame escuro" da página de Jiu-Jitsu: fundo quase preto,
@@ -136,7 +137,7 @@ class BlocoJJ extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final v = vertical ?? EstiloJJ.escala(context, 88, 56);
+    final v = vertical ?? EstiloJJ.escala(context, 68, 44);
     return Container(
       color: cor,
       padding: EdgeInsets.symmetric(horizontal: 24, vertical: v),
@@ -506,7 +507,7 @@ class _Pilar extends StatelessWidget {
           const SizedBox(height: 6),
           Text(frase,
               style: const TextStyle(
-                  color: Colors.white60, fontSize: 14, height: 1.5)),
+                  color: Colors.white70, fontSize: 14, height: 1.5)),
         ],
       ),
     );
@@ -620,15 +621,21 @@ class ProgramasJJ extends StatelessWidget {
     final p = context.watch<ArenaProvider>();
     final largo = MediaQuery.sizeOf(context).width >= 900;
 
-    List<String> horarios(bool? kids) => kids == null
+    Iterable<TurmaArena> turmasDe(bool? kids) => kids == null
         ? const []
-        : p.turmas
-            .where((t) =>
-                t.ativa &&
-                t.modalidade == Modalidade.jiuJitsu &&
-                t.nome.toLowerCase().contains('kids') == kids)
-            .map((t) => '${t.diasTexto} · ${t.horaInicio}')
-            .toList();
+        : p.turmas.where((t) =>
+            t.ativa && t.modalidade == Modalidade.jiuJitsu && t.ehKids == kids);
+
+    List<String> horarios(bool? kids) =>
+        turmasDe(kids).map((t) => '${t.diasTexto} · ${t.horaInicio}').toList();
+
+    /// Faixa etária como o professor cadastrou na turma (ex.: "4 a 12 anos").
+    String? idade(bool? kids) {
+      for (final t in turmasDe(kids)) {
+        if (t.publico.trim().isNotEmpty) return t.publico.trim();
+      }
+      return null;
+    }
 
     return BlocoJJ(
       cor: EstiloJJ.grafite,
@@ -657,6 +664,15 @@ class ProgramasJJ extends StatelessWidget {
                     children: [
                       Text(prog.nome.toUpperCase(),
                           style: EstiloJJ.display(26)),
+                      if (idade(prog.filtroKids) case final faixa?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(faixa.toUpperCase(),
+                              style: GoogleFonts.oswald(
+                                  color: EstiloJJ.ouro,
+                                  letterSpacing: 2,
+                                  fontWeight: FontWeight.w600)),
+                        ),
                       const SizedBox(height: 18),
                       Container(
                         width: 150,
@@ -719,7 +735,7 @@ class ConviteJJ extends StatelessWidget {
     final t = EstiloJJ.escala(context, 58, 34);
     return BlocoJJ(
       cor: EstiloJJ.preto,
-      vertical: EstiloJJ.escala(context, 120, 72),
+      vertical: EstiloJJ.escala(context, 88, 56),
       child: Column(
         children: [
           Text('A primeira aula é por nossa conta.'.toUpperCase(),

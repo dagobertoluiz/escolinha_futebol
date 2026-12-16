@@ -20,7 +20,8 @@ class ModalidadePublicaScreen extends StatefulWidget {
   final VoidCallback onAreaProfessor;
 
   @override
-  State<ModalidadePublicaScreen> createState() => _ModalidadePublicaScreenState();
+  State<ModalidadePublicaScreen> createState() =>
+      _ModalidadePublicaScreenState();
 }
 
 class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
@@ -37,6 +38,29 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
 
   final _turmas = GlobalKey();
 
+  /// Responde a idade da turma Kids direto, quando o professor cadastrou a
+  /// faixa etária no painel. Sem o dado, mantém o texto original.
+  List<Pergunta> _comIdade(List<Pergunta> perguntas) {
+    final kids = context
+        .watch<ArenaProvider>()
+        .turmas
+        .where((t) =>
+            t.ativa &&
+            t.modalidade == Modalidade.jiuJitsu &&
+            t.ehKids &&
+            t.publico.trim().isNotEmpty)
+        .map((t) => t.publico.trim())
+        .toSet();
+    if (kids.isEmpty) return perguntas;
+    return [
+      for (final p in perguntas)
+        p.pergunta.startsWith('Com que idade')
+            ? Pergunta(p.pergunta,
+                'A turma Kids é para ${kids.join(' / ')}. Na dúvida, chame o professor pelo formulário.')
+            : p,
+    ];
+  }
+
   /// Página de Jiu-Jitsu no visual "tatame escuro".
   List<Widget> _slivers(ConteudoModalidade c) {
     Widget s(Widget w) => SliverToBoxAdapter(child: w);
@@ -50,9 +74,11 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
       )),
       s(ProfessorJJ(onContato: () => _ir(_formulario))),
       s(const ValoresJJ(itens: _valores)),
-      s(KeyedSubtree(key: _turmas, child: const ProgramasJJ(programas: _programas))),
+      s(KeyedSubtree(
+          key: _turmas, child: const ProgramasJJ(programas: _programas))),
       s(const _Faixas()),
-      s(KeyedSubtree(key: _horarios, child: HorariosSecao(modalidade: widget.modalidade))),
+      s(KeyedSubtree(
+          key: _horarios, child: HorariosSecao(modalidade: widget.modalidade))),
       s(ConviteJJ(onAgendar: () => _ir(_formulario))),
       s(const DepoimentosJJ()),
       s(PlanosSecao(modalidade: widget.modalidade)),
@@ -64,7 +90,7 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
           ilustracao: 'assets/images/arena/primeira-aula.svg',
         ),
       )),
-      s(PerguntasSecao(c.perguntas)),
+      s(PerguntasSecao(_comIdade(c.perguntas))),
       s(KeyedSubtree(
         key: _formulario,
         child: FormularioExperimental(modalidadeInicial: widget.modalidade),
@@ -102,14 +128,17 @@ class _ModalidadePublicaScreenState extends State<ModalidadePublicaScreen> {
             onAgendar: () => _ir(_formulario),
             onHorarios: () => _ir(_horarios),
           )),
-          s(SecaoPublica(titulo: c.beneficiosTitulo, child: GradeTopicos(c.beneficios))),
+          s(SecaoPublica(
+              titulo: c.beneficiosTitulo, child: GradeTopicos(c.beneficios))),
           if (jiu) ...[
             s(const _KidsAdulto()),
             s(const _Faixas()),
           ] else ...[
             s(const _RoteiroFuncional()),
           ],
-          s(KeyedSubtree(key: _horarios, child: HorariosSecao(modalidade: widget.modalidade))),
+          s(KeyedSubtree(
+              key: _horarios,
+              child: HorariosSecao(modalidade: widget.modalidade))),
           s(SecaoPublica(
             titulo: 'Sua primeira aula',
             subtitulo: 'O que levar e como se preparar.',
@@ -190,7 +219,8 @@ class _KidsAdulto extends StatelessWidget {
         .map((t) => '${t.nome}: ${t.diasTexto}, ${t.horaInicio}')
         .toList();
 
-    Widget cartao(String titulo, String ilustracao, List<String> pontos, List<String> grade) =>
+    Widget cartao(String titulo, String ilustracao, List<String> pontos,
+            List<String> grade) =>
         Card(
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -202,7 +232,9 @@ class _KidsAdulto extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(titulo, style: ArenaTheme.titulo(24, color: ArenaTheme.marinho)),
+                    Text(titulo,
+                        style:
+                            ArenaTheme.titulo(24, color: ArenaTheme.marinho)),
                     const SizedBox(height: 12),
                     for (final t in pontos)
                       Padding(
@@ -210,7 +242,8 @@ class _KidsAdulto extends StatelessWidget {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.check_circle, size: 18, color: ArenaTheme.dourado),
+                            const Icon(Icons.check_circle,
+                                size: 18, color: ArenaTheme.dourado),
                             const SizedBox(width: 8),
                             Expanded(child: Text(t)),
                           ],
@@ -219,7 +252,9 @@ class _KidsAdulto extends StatelessWidget {
                     if (grade.isNotEmpty) ...[
                       const Divider(height: 24),
                       for (final g in grade)
-                        Text(g, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(g,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
                     ],
                   ],
                 ),
@@ -294,7 +329,8 @@ class _Faixas extends StatelessWidget {
                         width: 104,
                         child: Column(
                           children: [
-                            FaixaVisual(faixa: f, graus: 0, largura: 96, altura: 16),
+                            FaixaVisual(
+                                faixa: f, graus: 0, largura: 96, altura: 16),
                             const SizedBox(height: 4),
                             Text(f.label,
                                 textAlign: TextAlign.center,
@@ -311,7 +347,8 @@ class _Faixas extends StatelessWidget {
 
     return SecaoPublica(
       titulo: 'Como funciona a graduação',
-      subtitulo: 'Cada presença conta. Com tempo de treino e evolução, vêm os graus '
+      subtitulo:
+          'Cada presença conta. Com tempo de treino e evolução, vêm os graus '
           '(listras brancas na ponta preta) e depois a próxima faixa.',
       child: Column(
         children: [
@@ -324,9 +361,11 @@ class _Faixas extends StatelessWidget {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    FaixaVisual(faixa: Faixa.branca, graus: g, largura: 70, altura: 14),
+                    FaixaVisual(
+                        faixa: Faixa.branca, graus: g, largura: 70, altura: 14),
                     const SizedBox(height: 4),
-                    Text(g == 0 ? 'sem grau' : '$g ${g == 1 ? 'grau' : 'graus'}',
+                    Text(
+                        g == 0 ? 'sem grau' : '$g ${g == 1 ? 'grau' : 'graus'}',
                         style: const TextStyle(fontSize: 12)),
                   ],
                 ),
@@ -365,10 +404,12 @@ class _RoteiroFuncional extends StatelessWidget {
                         backgroundColor: ArenaTheme.verde,
                         child: Text('${i + 1}',
                             style: const TextStyle(
-                                color: Colors.white, fontWeight: FontWeight.w700)),
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700)),
                       ),
                       if (i < ConteudoModalidade.roteiroFuncional.length - 1)
-                        Container(width: 2, height: 46, color: ArenaTheme.verdeClaro),
+                        Container(
+                            width: 2, height: 46, color: ArenaTheme.verdeClaro),
                     ],
                   ),
                   const SizedBox(width: 14),
@@ -381,7 +422,9 @@ class _RoteiroFuncional extends StatelessWidget {
                           Text('$titulo · $tempo',
                               style: const TextStyle(
                                   fontWeight: FontWeight.w700, fontSize: 16)),
-                          Text(texto, style: const TextStyle(color: ArenaTheme.textoSec)),
+                          Text(texto,
+                              style:
+                                  const TextStyle(color: ArenaTheme.textoSec)),
                         ],
                       ),
                     ),
@@ -395,7 +438,8 @@ class _RoteiroFuncional extends StatelessWidget {
     const ilus = Ilustracao('assets/images/arena/funcional-turma.svg');
     return SecaoPublica(
       titulo: 'Como é uma aula',
-      subtitulo: 'Cerca de 55 minutos, em grupo, com o professor corrigindo de perto.',
+      subtitulo:
+          'Cerca de 55 minutos, em grupo, com o professor corrigindo de perto.',
       fundo: Colors.white,
       child: largo
           ? Row(
@@ -416,8 +460,9 @@ class _OutraModalidade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final outra =
-        atual == Modalidade.jiuJitsu ? Modalidade.funcional : Modalidade.jiuJitsu;
+    final outra = atual == Modalidade.jiuJitsu
+        ? Modalidade.funcional
+        : Modalidade.jiuJitsu;
     final c = ConteudoModalidade.de(outra);
     return Container(
       color: ArenaTheme.douradoClaro,
@@ -430,13 +475,15 @@ class _OutraModalidade extends StatelessWidget {
           spacing: 16,
           runSpacing: 12,
           children: [
-            Text('Que tal combinar com ${outra.label}?', style: ArenaTheme.titulo(20)),
+            Text('Que tal combinar com ${outra.label}?',
+                style: ArenaTheme.titulo(20)),
             FilledButton.icon(
               onPressed: () => NavPublica.irParaModalidade(context, outra),
               icon: Icon(outra.icone),
               label: Text('Conhecer o ${outra.label}'),
             ),
-            Text(c.chamadaCard, style: const TextStyle(color: ArenaTheme.textoSec)),
+            Text(c.chamadaCard,
+                style: const TextStyle(color: ArenaTheme.textoSec)),
           ],
         ),
       ),
