@@ -69,7 +69,9 @@ jobs:
       - name: Build Web release — Arena (Prof. Fábio, servido em /arena)
         run: |
           cp -r build/web build/web_escolinha
-          flutter build web --release \
+          # --wasm: navegadores modernos usam WebAssembly (menos travamento no
+          # celular); os demais recebem automaticamente a versão JavaScript.
+          flutter build web --release --wasm \
             -t lib/main_arena.dart \
             --base-href /arena/ \
             --dart-define="SUPABASE_URL=${{ secrets.SUPABASE_URL }}" \
