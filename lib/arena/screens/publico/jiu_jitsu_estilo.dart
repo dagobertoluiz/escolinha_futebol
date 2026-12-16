@@ -73,9 +73,11 @@ class TituloDuplo extends StatelessWidget {
       children: [
         Text(contorno.toUpperCase(),
             textAlign: alinhar,
-            style: EstiloJJ.contorno(t, color: claro ? EstiloJJ.preto : Colors.white)),
+            style: EstiloJJ.contorno(t,
+                color: claro ? EstiloJJ.preto : Colors.white)),
         Text(destaque.toUpperCase(),
-            textAlign: alinhar, style: EstiloJJ.display(t, color: EstiloJJ.ouro)),
+            textAlign: alinhar,
+            style: EstiloJJ.display(t, color: EstiloJJ.ouro)),
       ],
     );
   }
@@ -83,7 +85,8 @@ class TituloDuplo extends StatelessWidget {
 
 /// Botão retangular em caixa alta (cheio dourado ou só borda).
 class BotaoJJ extends StatelessWidget {
-  const BotaoJJ(this.texto, {super.key, required this.onTap, this.cheio = true});
+  const BotaoJJ(this.texto,
+      {super.key, required this.onTap, this.cheio = true});
   final String texto;
   final VoidCallback onTap;
   final bool cheio;
@@ -125,7 +128,8 @@ class BotaoJJ extends StatelessWidget {
 
 /// Faixa de seção com fundo, respiro e largura máxima.
 class BlocoJJ extends StatelessWidget {
-  const BlocoJJ({super.key, required this.cor, required this.child, this.vertical});
+  const BlocoJJ(
+      {super.key, required this.cor, required this.child, this.vertical});
   final Color cor;
   final Widget child;
   final double? vertical;
@@ -159,7 +163,9 @@ class HeroJJ extends StatelessWidget {
       children: [
         Text('JIU-JITSU · KIDS E ADULTO',
             style: GoogleFonts.oswald(
-                color: EstiloJJ.ouro, letterSpacing: 3, fontWeight: FontWeight.w600)),
+                color: EstiloJJ.ouro,
+                letterSpacing: 3,
+                fontWeight: FontWeight.w600)),
         const SizedBox(height: 14),
         TituloDuplo(
           contorno: 'Mais forte, mais calmo,',
@@ -172,7 +178,8 @@ class HeroJJ extends StatelessWidget {
           child: const Text(
             'Jiu-Jitsu para crianças e adultos na arena coberta do condomínio. '
             'Defesa pessoal, disciplina e condicionamento, do primeiro treino à faixa preta.',
-            style: TextStyle(color: EstiloJJ.textoClaro, fontSize: 17, height: 1.5),
+            style: TextStyle(
+                color: EstiloJJ.textoClaro, fontSize: 17, height: 1.5),
           ),
         ),
         const SizedBox(height: 28),
@@ -187,16 +194,7 @@ class HeroJJ extends StatelessWidget {
       ],
     );
 
-    final figura = ShaderMask(
-      // Funde a ilustração no fundo escuro pelas bordas.
-      shaderCallback: (r) => const RadialGradient(
-        radius: 0.75,
-        colors: [Colors.white, Colors.transparent],
-        stops: [0.6, 1],
-      ).createShader(r),
-      blendMode: BlendMode.dstIn,
-      child: SvgPicture.asset('assets/images/arena/jiu-jitsu.svg', fit: BoxFit.cover),
-    );
+    const figura = CarrosselLutas();
 
     return Container(
       color: EstiloJJ.preto,
@@ -206,16 +204,16 @@ class HeroJJ extends StatelessWidget {
         child: largo
             ? Row(
                 children: [
-                  Expanded(flex: 11, child: texto),
-                  const SizedBox(width: 24),
-                  Expanded(flex: 9, child: AspectRatio(aspectRatio: 1, child: figura)),
+                  Expanded(flex: 10, child: texto),
+                  const SizedBox(width: 48),
+                  const Expanded(flex: 11, child: figura),
                 ],
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AspectRatio(aspectRatio: 3 / 2, child: figura),
-                  const SizedBox(height: 24),
+                  figura,
+                  const SizedBox(height: 32),
                   texto,
                 ],
               ),
@@ -250,7 +248,8 @@ class BeneficiosJJ extends StatelessWidget {
         children: [
           Text('O que o Jiu-Jitsu faz por você'.toUpperCase(),
               textAlign: TextAlign.center,
-              style: EstiloJJ.display(EstiloJJ.escala(context, 46, 32), color: EstiloJJ.ouro)),
+              style: EstiloJJ.display(EstiloJJ.escala(context, 46, 32),
+                  color: EstiloJJ.ouro)),
           const SizedBox(height: 48),
           Wrap(
             alignment: WrapAlignment.center,
@@ -265,12 +264,15 @@ class BeneficiosJJ extends StatelessWidget {
                       Icon(i.icone, size: 56, color: EstiloJJ.ouro),
                       const SizedBox(height: 16),
                       Text(i.titulo.toUpperCase(),
-                          textAlign: TextAlign.center, style: EstiloJJ.display(22)),
+                          textAlign: TextAlign.center,
+                          style: EstiloJJ.display(22)),
                       const SizedBox(height: 8),
                       Text(i.texto,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                              color: EstiloJJ.textoClaro, height: 1.5, fontSize: 15)),
+                              color: EstiloJJ.textoClaro,
+                              height: 1.5,
+                              fontSize: 15)),
                     ],
                   ),
                 ),
@@ -281,12 +283,16 @@ class BeneficiosJJ extends StatelessWidget {
             TextButton.icon(
               onPressed: () => WhatsAppService.abrirConversa(
                 telefone: cfg.whatsappProfessor,
-                mensagem: 'Olá, professor! Vi o site e quero saber mais sobre o Jiu-Jitsu.',
+                mensagem:
+                    'Olá, professor! Vi o site e quero saber mais sobre o Jiu-Jitsu.',
               ),
-              icon: const Icon(Icons.chat_outlined, color: EstiloJJ.ouro, size: 28),
+              icon: const Icon(Icons.chat_outlined,
+                  color: EstiloJJ.ouro, size: 28),
               label: Text(cfg.whatsappProfessor,
                   style: const TextStyle(
-                      color: EstiloJJ.ouro, fontSize: 18, fontWeight: FontWeight.w700)),
+                      color: EstiloJJ.ouro,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: 12),
           ],
@@ -336,7 +342,8 @@ class ProfessorJJ extends StatelessWidget {
               Container(
                 width: double.infinity,
                 color: EstiloJJ.ouro,
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                 child: Column(
                   children: [
                     Text(cfg.nomeProfessor.toUpperCase(),
@@ -357,7 +364,8 @@ class ProfessorJJ extends StatelessWidget {
     );
 
     final texto = Column(
-      crossAxisAlignment: largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment:
+          largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         TituloDuplo(
           contorno: 'Quem está no tatame',
@@ -368,7 +376,8 @@ class ProfessorJJ extends StatelessWidget {
         Text(
           cfg.bioProfessor,
           textAlign: largo ? TextAlign.start : TextAlign.center,
-          style: const TextStyle(color: EstiloJJ.textoClaro, fontSize: 17, height: 1.6),
+          style: const TextStyle(
+              color: EstiloJJ.textoClaro, fontSize: 17, height: 1.6),
         ),
         const SizedBox(height: 28),
         BotaoJJ('Fale com o professor', onTap: onContato),
@@ -378,7 +387,11 @@ class ProfessorJJ extends StatelessWidget {
     return BlocoJJ(
       cor: EstiloJJ.preto,
       child: largo
-          ? Row(children: [foto, const SizedBox(width: 72), Expanded(child: texto)])
+          ? Row(children: [
+              foto,
+              const SizedBox(width: 72),
+              Expanded(child: texto)
+            ])
           : Column(children: [foto, const SizedBox(height: 40), texto]),
     );
   }
@@ -422,7 +435,8 @@ class ValoresJJ extends StatelessWidget {
                 for (final i in itens)
                   Container(
                     width: largura,
-                    constraints: BoxConstraints(minHeight: colunas == 1 ? 0 : 300),
+                    constraints:
+                        BoxConstraints(minHeight: colunas == 1 ? 0 : 300),
                     padding: const EdgeInsets.all(26),
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
@@ -439,12 +453,15 @@ class ValoresJJ extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(i.titulo.toUpperCase(), style: EstiloJJ.display(24)),
+                          child: Text(i.titulo.toUpperCase(),
+                              style: EstiloJJ.display(24)),
                         ),
                         const SizedBox(height: 8),
                         Text(i.texto,
                             style: const TextStyle(
-                                color: EstiloJJ.textoClaro, height: 1.5, fontSize: 15)),
+                                color: EstiloJJ.textoClaro,
+                                height: 1.5,
+                                fontSize: 15)),
                       ],
                     ),
                   ),
@@ -503,7 +520,8 @@ class ProgramasJJ extends StatelessWidget {
         children: [
           Text('Uma turma para cada fase'.toUpperCase(),
               textAlign: TextAlign.center,
-              style: EstiloJJ.display(EstiloJJ.escala(context, 52, 34), color: EstiloJJ.ouro)),
+              style: EstiloJJ.display(EstiloJJ.escala(context, 52, 34),
+                  color: EstiloJJ.ouro)),
           const SizedBox(height: 12),
           const Text(
             'Cada um evolui no seu tempo: corpo, cabeça e valores, etapa por etapa.',
@@ -521,7 +539,8 @@ class ProgramasJJ extends StatelessWidget {
                   width: largo ? 340 : 340,
                   child: Column(
                     children: [
-                      Text(prog.nome.toUpperCase(), style: EstiloJJ.display(26)),
+                      Text(prog.nome.toUpperCase(),
+                          style: EstiloJJ.display(26)),
                       const SizedBox(height: 18),
                       Container(
                         width: 150,
@@ -549,14 +568,15 @@ class ProgramasJJ extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Container(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
                               border: Border.all(color: EstiloJJ.ouro),
                             ),
                             child: Text(h,
                                 style: const TextStyle(
-                                    color: EstiloJJ.ouro, fontWeight: FontWeight.w700)),
+                                    color: EstiloJJ.ouro,
+                                    fontWeight: FontWeight.w700)),
                           ),
                         ),
                     ],
@@ -608,7 +628,8 @@ class DepoimentosJJ extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lista = context.watch<ArenaProvider>().depoimentosDoSite(Modalidade.jiuJitsu);
+    final lista =
+        context.watch<ArenaProvider>().depoimentosDoSite(Modalidade.jiuJitsu);
     if (lista.isEmpty) return const SizedBox.shrink();
     final largo = MediaQuery.sizeOf(context).width >= 900;
     final titulo = Column(
@@ -635,14 +656,18 @@ class DepoimentosJJ extends StatelessWidget {
               children: [
                 const Align(
                   alignment: Alignment.topRight,
-                  child: Icon(Icons.format_quote, color: Colors.white, size: 48),
+                  child:
+                      Icon(Icons.format_quote, color: Colors.white, size: 48),
                 ),
                 Text(d.texto,
-                    style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.55)),
+                    style: const TextStyle(
+                        color: Colors.white, fontSize: 16, height: 1.55)),
                 const SizedBox(height: 14),
-                Text(d.nome.toUpperCase(), style: EstiloJJ.display(18, color: EstiloJJ.ouro)),
+                Text(d.nome.toUpperCase(),
+                    style: EstiloJJ.display(18, color: EstiloJJ.ouro)),
                 if (d.descricao.isNotEmpty)
-                  Text(d.descricao, style: const TextStyle(color: EstiloJJ.textoClaro)),
+                  Text(d.descricao,
+                      style: const TextStyle(color: EstiloJJ.textoClaro)),
               ],
             ),
           ),
@@ -663,6 +688,235 @@ class DepoimentosJJ extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [titulo, const SizedBox(height: 28), cartoes],
             ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Carrossel do topo: 6 cenas de luta passando sozinhas
+// ---------------------------------------------------------------------------
+
+class _Cena {
+  const _Cena(this.asset, this.nome, this.descricao);
+  final String asset;
+  final String nome;
+  final String descricao;
+}
+
+const _cenas = [
+  _Cena('luta-queda', 'Queda', 'Levar a luta para o chão com técnica.'),
+  _Cena('luta-guarda', 'Guarda fechada',
+      'Controlar o adversário mesmo de costas.'),
+  _Cena('luta-passagem', 'Passagem de guarda',
+      'Vencer as pernas e chegar ao controle.'),
+  _Cena('luta-montada', 'Montada', 'Posição dominante: equilíbrio e pressão.'),
+  _Cena('luta-raspagem', 'Raspagem', 'Inverter a posição usando alavanca.'),
+  _Cena('luta-kids', 'Turma Kids', 'Pegada, respeito e diversão no tatame.'),
+];
+
+class CarrosselLutas extends StatefulWidget {
+  const CarrosselLutas(
+      {super.key, this.intervalo = const Duration(seconds: 4)});
+  final Duration intervalo;
+
+  @override
+  State<CarrosselLutas> createState() => _CarrosselLutasState();
+}
+
+class _CarrosselLutasState extends State<CarrosselLutas>
+    with SingleTickerProviderStateMixin {
+  int _atual = 0;
+  bool _pausado = false;
+  late final AnimationController _tempo =
+      AnimationController(vsync: this, duration: widget.intervalo)
+        ..addStatusListener((s) {
+          if (s == AnimationStatus.completed) _ir(_atual + 1);
+        })
+        ..forward();
+
+  void _ir(int i) {
+    setState(() => _atual = i % _cenas.length);
+    _tempo.forward(from: 0);
+    if (_pausado) _tempo.stop();
+  }
+
+  void _pausar(bool p) {
+    _pausado = p;
+    p ? _tempo.stop() : _tempo.forward();
+  }
+
+  @override
+  void dispose() {
+    _tempo.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final semAnimacao = MediaQuery.of(context).disableAnimations;
+    final cena = _cenas[_atual];
+
+    final slides = AnimatedBuilder(
+      animation: _tempo,
+      builder: (context, _) => Stack(
+        fit: StackFit.expand,
+        children: [
+          for (final (i, c) in _cenas.indexed)
+            AnimatedOpacity(
+              opacity: i == _atual ? 1 : 0,
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeInOut,
+              child: Transform.scale(
+                // "Zoom lento" (efeito Ken Burns) na cena ativa.
+                scale: (i == _atual && !semAnimacao)
+                    ? 1.0 + 0.08 * _tempo.value
+                    : 1.0,
+                child: SvgPicture.asset('assets/images/arena/${c.asset}.svg',
+                    fit: BoxFit.cover),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    final legenda = Container(
+      width: double.infinity,
+      color: EstiloJJ.grafite,
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        layoutBuilder: (atual, anteriores) => Stack(
+          alignment: Alignment.topLeft,
+          children: [...anteriores, if (atual != null) atual],
+        ),
+        child: Column(
+          key: ValueKey(_atual),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('TÉCNICA ${_atual + 1}/${_cenas.length}',
+                style: GoogleFonts.oswald(
+                    color: EstiloJJ.ouro,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13)),
+            Text(cena.nome.toUpperCase(),
+                style: EstiloJJ.display(EstiloJJ.escala(context, 32, 24))),
+            Text(cena.descricao,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(color: EstiloJJ.textoClaro, fontSize: 14)),
+          ],
+        ),
+      ),
+    );
+
+    Widget seta(IconData icone, int destino, Alignment lado, String dica) =>
+        Align(
+          alignment: lado,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: IconButton.filled(
+              tooltip: dica,
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0x99000000),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => _ir(destino),
+              icon: Icon(icone),
+            ),
+          ),
+        );
+
+    // Barrinhas de progresso: a ativa enche no tempo da troca.
+    final progresso = AnimatedBuilder(
+      animation: _tempo,
+      builder: (context, _) => Row(
+        children: [
+          for (var i = 0; i < _cenas.length; i++) ...[
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: 'Ver ${_cenas[i].nome}',
+                child: InkWell(
+                  onTap: () => _ir(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                        minHeight: 4,
+                        value:
+                            i < _atual ? 1 : (i == _atual ? _tempo.value : 0),
+                        color: EstiloJJ.ouro,
+                        backgroundColor: Colors.white24,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (i < _cenas.length - 1) const SizedBox(width: 6),
+          ],
+        ],
+      ),
+    );
+
+    return MouseRegion(
+      onEnter: (_) => _pausar(true),
+      onExit: (_) => _pausar(false),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Bloco dourado deslocado: destaca a área.
+              const Positioned(
+                left: 16,
+                top: -16,
+                right: -16,
+                bottom: 16,
+                child: ColoredBox(color: EstiloJJ.ouro),
+              ),
+              Container(
+                decoration: const BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                        color: Colors.black54,
+                        blurRadius: 30,
+                        offset: Offset(0, 12))
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 3 / 2,
+                      child: ClipRect(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            slides,
+                            seta(Icons.chevron_left, _atual - 1 + _cenas.length,
+                                Alignment.centerLeft, 'Anterior'),
+                            seta(Icons.chevron_right, _atual + 1,
+                                Alignment.centerRight, 'Próxima'),
+                          ],
+                        ),
+                      ),
+                    ),
+                    legenda,
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          progresso,
+        ],
+      ),
     );
   }
 }
