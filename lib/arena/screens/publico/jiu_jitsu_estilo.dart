@@ -309,88 +309,206 @@ class ProfessorJJ extends StatelessWidget {
   const ProfessorJJ({super.key, required this.onContato});
   final VoidCallback onContato;
 
+  static const _pilares = [
+    (
+      'Disciplina',
+      'Pontualidade, constância e foco do início ao fim do treino.'
+    ),
+    ('Respeito', 'Pelo professor, pelo colega e por quem está começando.'),
+    (
+      'Evolução',
+      'Cada aluno acompanhado de perto, do primeiro dia à faixa preta.'
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final cfg = context.watch<ArenaProvider>().config;
     final largo = MediaQuery.sizeOf(context).width >= 900;
+    final partes = cfg.nomeProfessor
+        .replaceFirst(RegExp(r'^Prof\.?\s*', caseSensitive: false), '')
+        .split(' ');
+    final primeiro = partes.first;
+    final resto = partes.skip(1).join(' ');
 
-    final foto = SizedBox(
-      width: largo ? 400 : 320,
+    // Retrato: o professor recortado à frente do emblema da equipe.
+    final retrato = SizedBox(
+      width: largo ? 480 : 340,
+      height: largo ? 620 : 450,
       child: Stack(
-        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
         children: [
-          // Bloco dourado atrás da foto.
+          // Brilho vermelho atrás, como luz de palco (só dentro do círculo).
           Positioned(
-            left: 18,
-            top: -18,
-            right: -18,
-            bottom: 60,
-            child: Container(color: EstiloJJ.ouro.withValues(alpha: 0.85)),
+            top: largo ? 10 : 6,
+            child: Container(
+              width: largo ? 440 : 310,
+              height: largo ? 440 : 310,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [
+                  const Color(0xFFD71920).withValues(alpha: 0.28),
+                  const Color(0xFFD71920).withValues(alpha: 0),
+                ]),
+              ),
+            ),
           ),
-          Column(
-            children: [
-              AspectRatio(
-                aspectRatio: 4 / 5,
-                child: Image.asset(
-                  'assets/images/arena/prof_fabio_retrato.jpg',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                ),
+          // Emblema grande e discreto ao fundo.
+          Positioned(
+            top: largo ? 10 : 6,
+            child: Opacity(
+              opacity: 0.16,
+              child: SvgPicture.asset('assets/images/arena/fabinho-team.svg',
+                  width: largo ? 440 : 310),
+            ),
+          ),
+          // Anel dourado fino.
+          Positioned(
+            top: largo ? 10 : 6,
+            child: Container(
+              width: largo ? 440 : 310,
+              height: largo ? 440 : 310,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: EstiloJJ.ouro.withValues(alpha: 0.55), width: 1.5),
               ),
-              Container(
-                width: double.infinity,
-                color: EstiloJJ.ouro,
-                padding:
-                    const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-                child: Column(
-                  children: [
-                    Text(cfg.nomeProfessor.toUpperCase(),
-                        textAlign: TextAlign.center,
-                        style: EstiloJJ.display(26, color: EstiloJJ.preto)),
-                    Text('JIU-JITSU & FUNCIONAL',
-                        style: GoogleFonts.oswald(
-                            color: EstiloJJ.preto,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 2)),
-                  ],
-                ),
-              ),
-            ],
+            ),
+          ),
+          Image.asset(
+            'assets/images/arena/prof_fabio_recorte.webp',
+            height: largo ? 600 : 436,
+            fit: BoxFit.contain,
+            semanticLabel: cfg.nomeProfessor,
           ),
         ],
       ),
     );
 
+    final alinhar = largo ? TextAlign.start : TextAlign.center;
+    final cross = largo ? CrossAxisAlignment.start : CrossAxisAlignment.center;
+
     final texto = Column(
-      crossAxisAlignment:
-          largo ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: cross,
       children: [
-        TituloDuplo(
-          contorno: 'Quem está no tatame',
-          destaque: 'com você',
-          alinhar: largo ? TextAlign.start : TextAlign.center,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 36, height: 2, color: EstiloJJ.ouro),
+            const SizedBox(width: 12),
+            Text('O PROFESSOR',
+                style: GoogleFonts.oswald(
+                    color: EstiloJJ.ouro,
+                    letterSpacing: 4,
+                    fontWeight: FontWeight.w600)),
+          ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+        TituloDuplo(
+          contorno: primeiro,
+          destaque: resto.isEmpty ? primeiro : resto,
+          alinhar: alinhar,
+          tamanho: EstiloJJ.escala(context, 84, 52),
+        ),
+        const SizedBox(height: 14),
+        Text('FAIXA PRETA · FABINHO TEAM JIU-JITSU',
+            textAlign: alinhar,
+            style: GoogleFonts.oswald(
+                color: Colors.white70,
+                letterSpacing: 2.5,
+                fontSize: 15,
+                fontWeight: FontWeight.w500)),
+        const SizedBox(height: 26),
         Text(
           cfg.bioProfessor,
-          textAlign: largo ? TextAlign.start : TextAlign.center,
+          textAlign: alinhar,
           style: const TextStyle(
-              color: EstiloJJ.textoClaro, fontSize: 17, height: 1.6),
+              color: EstiloJJ.textoClaro, fontSize: 17, height: 1.65),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 32),
+        Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          alignment: largo ? WrapAlignment.start : WrapAlignment.center,
+          children: [
+            for (final (titulo, frase) in _pilares)
+              _Pilar(titulo: titulo, frase: frase, largura: largo ? 200 : 300),
+          ],
+        ),
+        const SizedBox(height: 36),
         BotaoJJ('Fale com o professor', onTap: onContato),
       ],
     );
 
-    return BlocoJJ(
-      cor: EstiloJJ.preto,
-      child: largo
-          ? Row(children: [
-              foto,
-              const SizedBox(width: 72),
-              Expanded(child: texto)
-            ])
-          : Column(children: [foto, const SizedBox(height: 40), texto]),
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [EstiloJJ.preto, Color(0xFF050906)],
+        ),
+      ),
+      child: Stack(
+        children: [
+          // "OSS" gigante ao fundo: o cumprimento de respeito do tatame.
+          Positioned(
+            right: largo ? -20 : -10,
+            top: largo ? 10 : 0,
+            child: IgnorePointer(
+              child: Text('OSS',
+                  style: EstiloJJ.contorno(largo ? 320 : 160,
+                      color: Colors.white.withValues(alpha: 0.06))),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: 24, vertical: EstiloJJ.escala(context, 72, 48)),
+            child: LarguraMax(
+              max: 1200,
+              child: largo
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        retrato,
+                        const SizedBox(width: 64),
+                        Expanded(child: texto),
+                      ],
+                    )
+                  : Column(
+                      children: [retrato, const SizedBox(height: 32), texto]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pilar extends StatelessWidget {
+  const _Pilar(
+      {required this.titulo, required this.frase, required this.largura});
+  final String titulo;
+  final String frase;
+  final double largura;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: largura,
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+      decoration: const BoxDecoration(
+        border: Border(left: BorderSide(color: EstiloJJ.ouro, width: 3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(titulo.toUpperCase(), style: EstiloJJ.display(20)),
+          const SizedBox(height: 6),
+          Text(frase,
+              style: const TextStyle(
+                  color: Colors.white60, fontSize: 14, height: 1.5)),
+        ],
+      ),
     );
   }
 }
