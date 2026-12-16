@@ -47,6 +47,7 @@ flutter:
     - assets/images/hero/
     - assets/images/eventos/
     - assets/images/arena/
+    - assets/images/arena/topo/
 
 flutter_launcher_icons:
   image_path: "assets/images/app_icon.png"
