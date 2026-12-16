@@ -194,29 +194,24 @@ class HeroJJ extends StatelessWidget {
       ],
     );
 
-    const figura = CarrosselLutas();
+    final alto = MediaQuery.sizeOf(context).height;
+    final altura = largo ? (alto - 64).clamp(560.0, 780.0) : 640.0;
 
-    return Container(
-      color: EstiloJJ.preto,
-      padding: EdgeInsets.symmetric(horizontal: 24, vertical: largo ? 72 : 40),
-      child: LarguraMax(
-        max: 1200,
-        child: largo
-            ? Row(
-                children: [
-                  Expanded(flex: 10, child: texto),
-                  const SizedBox(width: 48),
-                  const Expanded(flex: 11, child: figura),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  figura,
-                  const SizedBox(height: 32),
-                  texto,
-                ],
-              ),
+    return CarrosselFundo(
+      altura: altura,
+      child: Padding(
+        padding:
+            EdgeInsets.fromLTRB(24, largo ? 40 : 32, 24, largo ? 120 : 150),
+        child: LarguraMax(
+          max: 1200,
+          child: Align(
+            alignment: largo ? Alignment.centerLeft : Alignment.bottomLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: texto,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -693,37 +688,61 @@ class DepoimentosJJ extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Carrossel do topo: 6 cenas de luta passando sozinhas
+// Carrossel do topo: imagens de ponta a ponta passando sozinhas, texto por cima.
+// Para usar fotos reais, coloque os arquivos em assets/images/arena/ e troque
+// o caminho de cada cena abaixo (aceita .jpg, .png, .webp ou .svg).
 // ---------------------------------------------------------------------------
 
-class _Cena {
-  const _Cena(this.asset, this.nome, this.descricao);
+class CenaTopo {
+  const CenaTopo(this.asset, this.nome, this.descricao,
+      {this.foco = Alignment.center});
   final String asset;
   final String nome;
   final String descricao;
+
+  /// Parte da imagem que deve ficar sempre visível ao cortar.
+  final Alignment foco;
 }
 
-const _cenas = [
-  _Cena('luta-queda', 'Queda', 'Levar a luta para o chão com técnica.'),
-  _Cena('luta-guarda', 'Guarda fechada',
-      'Controlar o adversário mesmo de costas.'),
-  _Cena('luta-passagem', 'Passagem de guarda',
-      'Vencer as pernas e chegar ao controle.'),
-  _Cena('luta-montada', 'Montada', 'Posição dominante: equilíbrio e pressão.'),
-  _Cena('luta-raspagem', 'Raspagem', 'Inverter a posição usando alavanca.'),
-  _Cena('luta-kids', 'Turma Kids', 'Pegada, respeito e diversão no tatame.'),
+const cenasTopo = [
+  CenaTopo('assets/images/arena/luta-queda.svg', 'Queda',
+      'Levar a luta para o chão com técnica.',
+      foco: Alignment(0, 0.6)),
+  CenaTopo('assets/images/arena/luta-guarda.svg', 'Guarda fechada',
+      'Controlar o adversário mesmo de costas.',
+      foco: Alignment(0, 0.6)),
+  CenaTopo('assets/images/arena/luta-passagem.svg', 'Passagem de guarda',
+      'Vencer as pernas e chegar ao controle.',
+      foco: Alignment(0, 0.6)),
+  CenaTopo('assets/images/arena/luta-montada.svg', 'Montada',
+      'Posição dominante: equilíbrio e pressão.',
+      foco: Alignment(0, 0.6)),
+  CenaTopo('assets/images/arena/luta-raspagem.svg', 'Raspagem',
+      'Inverter a posição usando alavanca.',
+      foco: Alignment(0, 0.6)),
+  CenaTopo('assets/images/arena/luta-kids.svg', 'Turma Kids',
+      'Pegada, respeito e diversão no tatame.',
+      foco: Alignment(0, 0.6)),
 ];
 
-class CarrosselLutas extends StatefulWidget {
-  const CarrosselLutas(
-      {super.key, this.intervalo = const Duration(seconds: 4)});
+class CarrosselFundo extends StatefulWidget {
+  const CarrosselFundo({
+    super.key,
+    required this.child,
+    required this.altura,
+    this.cenas = cenasTopo,
+    this.intervalo = const Duration(seconds: 5),
+  });
+  final Widget child;
+  final double altura;
+  final List<CenaTopo> cenas;
   final Duration intervalo;
 
   @override
-  State<CarrosselLutas> createState() => _CarrosselLutasState();
+  State<CarrosselFundo> createState() => _CarrosselFundoState();
 }
 
-class _CarrosselLutasState extends State<CarrosselLutas>
+class _CarrosselFundoState extends State<CarrosselFundo>
     with SingleTickerProviderStateMixin {
   int _atual = 0;
   bool _pausado = false;
@@ -734,8 +753,10 @@ class _CarrosselLutasState extends State<CarrosselLutas>
         })
         ..forward();
 
+  int get _total => widget.cenas.length;
+
   void _ir(int i) {
-    setState(() => _atual = i % _cenas.length);
+    setState(() => _atual = i % _total);
     _tempo.forward(from: 0);
     if (_pausado) _tempo.stop();
   }
@@ -751,171 +772,190 @@ class _CarrosselLutasState extends State<CarrosselLutas>
     super.dispose();
   }
 
+  Widget _imagem(CenaTopo c) => c.asset.endsWith('.svg')
+      ? SvgPicture.asset(c.asset, fit: BoxFit.cover, alignment: c.foco)
+      : Image.asset(c.asset,
+          fit: BoxFit.cover, alignment: c.foco, gaplessPlayback: true);
+
   @override
   Widget build(BuildContext context) {
+    final largo = MediaQuery.sizeOf(context).width >= 900;
     final semAnimacao = MediaQuery.of(context).disableAnimations;
-    final cena = _cenas[_atual];
+    final cena = widget.cenas[_atual];
 
-    final slides = AnimatedBuilder(
+    final fundo = AnimatedBuilder(
       animation: _tempo,
       builder: (context, _) => Stack(
         fit: StackFit.expand,
         children: [
-          for (final (i, c) in _cenas.indexed)
+          for (final (i, c) in widget.cenas.indexed)
             AnimatedOpacity(
               opacity: i == _atual ? 1 : 0,
-              duration: const Duration(milliseconds: 900),
+              duration: const Duration(milliseconds: 1100),
               curve: Curves.easeInOut,
               child: Transform.scale(
-                // "Zoom lento" (efeito Ken Burns) na cena ativa.
+                // Zoom lento na imagem ativa (efeito "Ken Burns").
                 scale: (i == _atual && !semAnimacao)
-                    ? 1.0 + 0.08 * _tempo.value
+                    ? 1.0 + 0.07 * _tempo.value
                     : 1.0,
-                child: SvgPicture.asset('assets/images/arena/${c.asset}.svg',
-                    fit: BoxFit.cover),
+                child: _imagem(c),
               ),
             ),
         ],
       ),
     );
 
-    final legenda = Container(
-      width: double.infinity,
-      color: EstiloJJ.grafite,
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 400),
-        layoutBuilder: (atual, anteriores) => Stack(
-          alignment: Alignment.topLeft,
-          children: [...anteriores, if (atual != null) atual],
-        ),
-        child: Column(
-          key: ValueKey(_atual),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('TÉCNICA ${_atual + 1}/${_cenas.length}',
-                style: GoogleFonts.oswald(
-                    color: EstiloJJ.ouro,
-                    letterSpacing: 2,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13)),
-            Text(cena.nome.toUpperCase(),
-                style: EstiloJJ.display(EstiloJJ.escala(context, 32, 24))),
-            Text(cena.descricao,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(color: EstiloJJ.textoClaro, fontSize: 14)),
-          ],
-        ),
+    // Escurece à esquerda (onde fica o texto) e embaixo (legenda).
+    final veu = IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: largo ? Alignment.centerLeft : Alignment.topCenter,
+                end: largo ? Alignment.centerRight : Alignment.bottomCenter,
+                colors: largo
+                    ? const [
+                        Color(0xF00A120C),
+                        Color(0xB30A120C),
+                        Color(0x260A120C)
+                      ]
+                    : const [
+                        Color(0x330A120C),
+                        Color(0x990A120C),
+                        Color(0xF20A120C)
+                      ],
+                stops: largo ? const [0, 0.45, 1] : const [0, 0.4, 0.8],
+              ),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Color(0xE60A120C)],
+                stops: [0.65, 1],
+              ),
+            ),
+          ),
+        ],
       ),
     );
 
-    Widget seta(IconData icone, int destino, Alignment lado, String dica) =>
-        Align(
-          alignment: lado,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: IconButton.filled(
-              tooltip: dica,
-              style: IconButton.styleFrom(
-                backgroundColor: const Color(0x99000000),
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => _ir(destino),
-              icon: Icon(icone),
-            ),
+    Widget seta(IconData icone, int destino, String dica) =>
+        IconButton.outlined(
+          tooltip: dica,
+          style: IconButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: Colors.white54),
           ),
+          onPressed: () => _ir(destino),
+          icon: Icon(icone),
         );
 
-    // Barrinhas de progresso: a ativa enche no tempo da troca.
     final progresso = AnimatedBuilder(
       animation: _tempo,
       builder: (context, _) => Row(
         children: [
-          for (var i = 0; i < _cenas.length; i++) ...[
+          for (var i = 0; i < _total; i++) ...[
             Expanded(
               child: Semantics(
                 button: true,
-                label: 'Ver ${_cenas[i].nome}',
+                label: 'Ver ${widget.cenas[i].nome}',
                 child: InkWell(
                   onTap: () => _ir(i),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
-                        minHeight: 4,
-                        value:
-                            i < _atual ? 1 : (i == _atual ? _tempo.value : 0),
-                        color: EstiloJJ.ouro,
-                        backgroundColor: Colors.white24,
-                      ),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: LinearProgressIndicator(
+                      minHeight: 3,
+                      value: i < _atual ? 1 : (i == _atual ? _tempo.value : 0),
+                      color: EstiloJJ.ouro,
+                      backgroundColor: Colors.white24,
                     ),
                   ),
                 ),
               ),
             ),
-            if (i < _cenas.length - 1) const SizedBox(width: 6),
+            if (i < _total - 1) const SizedBox(width: 6),
           ],
         ],
+      ),
+    );
+
+    final legenda = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 400),
+      layoutBuilder: (atual, anteriores) => Stack(
+        alignment: Alignment.bottomLeft,
+        children: [...anteriores, if (atual != null) atual],
+      ),
+      child: Column(
+        key: ValueKey(_atual),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('POSIÇÃO ${_atual + 1}/$_total',
+              style: GoogleFonts.oswald(
+                  color: EstiloJJ.ouro,
+                  letterSpacing: 2,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12)),
+          Text(cena.nome.toUpperCase(),
+              style: EstiloJJ.display(largo ? 26 : 20)),
+          Text(cena.descricao,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: EstiloJJ.textoClaro, fontSize: 13)),
+        ],
+      ),
+    );
+
+    final rodape = Positioned(
+      left: 24,
+      right: 24,
+      bottom: 20,
+      child: LarguraMax(
+        max: 1200,
+        child: Align(
+          alignment: largo ? Alignment.bottomRight : Alignment.bottomLeft,
+          child: SizedBox(
+            width: largo ? 440 : double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(child: legenda),
+                    seta(Icons.chevron_left, _atual - 1 + _total, 'Anterior'),
+                    const SizedBox(width: 8),
+                    seta(Icons.chevron_right, _atual + 1, 'Próxima'),
+                  ],
+                ),
+                progresso,
+              ],
+            ),
+          ),
+        ),
       ),
     );
 
     return MouseRegion(
       onEnter: (_) => _pausar(true),
       onExit: (_) => _pausar(false),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // Bloco dourado deslocado: destaca a área.
-              const Positioned(
-                left: 16,
-                top: -16,
-                right: -16,
-                bottom: 16,
-                child: ColoredBox(color: EstiloJJ.ouro),
-              ),
-              Container(
-                decoration: const BoxDecoration(
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.black54,
-                        blurRadius: 30,
-                        offset: Offset(0, 12))
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 3 / 2,
-                      child: ClipRect(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            slides,
-                            seta(Icons.chevron_left, _atual - 1 + _cenas.length,
-                                Alignment.centerLeft, 'Anterior'),
-                            seta(Icons.chevron_right, _atual + 1,
-                                Alignment.centerRight, 'Próxima'),
-                          ],
-                        ),
-                      ),
-                    ),
-                    legenda,
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          progresso,
-        ],
+      child: SizedBox(
+        height: widget.altura,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: EstiloJJ.preto, child: ClipRect(child: fundo)),
+            veu,
+            widget.child,
+            rodape,
+          ],
+        ),
       ),
     );
   }
