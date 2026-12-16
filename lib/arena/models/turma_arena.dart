@@ -39,6 +39,25 @@ class TurmaArena {
 
   String get horarioTexto => '$horaInicio às $horaFim';
 
+  /// Duração em minutos, calculada de [horaInicio] e [horaFim]; null se inválida.
+  int? get duracaoMin {
+    int? m(String h) {
+      final p = h.split(':');
+      if (p.length != 2) return null;
+      final hh = int.tryParse(p[0]), mm = int.tryParse(p[1]);
+      return hh == null || mm == null ? null : hh * 60 + mm;
+    }
+
+    final a = m(horaInicio), b = m(horaFim);
+    if (a == null || b == null || b <= a) return null;
+    return b - a;
+  }
+
+  /// true para turmas Kids (pelo nome ou pelo público cadastrado).
+  bool get ehKids =>
+      nome.toLowerCase().contains('kids') ||
+      publico.toLowerCase().contains('kids');
+
   TurmaArena copyWith({
     String? nome,
     Modalidade? modalidade,

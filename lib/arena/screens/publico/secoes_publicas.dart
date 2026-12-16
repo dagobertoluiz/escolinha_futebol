@@ -9,6 +9,7 @@ import '../../arena_provider.dart';
 import '../../arena_theme.dart';
 import '../../models/modalidade.dart';
 import '../../models/turma_arena.dart';
+import '../../services/arena_analytics.dart';
 import '../../services/arena_regras.dart';
 import 'conteudo_modalidades.dart';
 
@@ -141,12 +142,9 @@ class _PaginaPublicaState extends State<PaginaPublica> {
               tooltip: 'Falar com o professor no WhatsApp',
               backgroundColor: const Color(0xFF25D366),
               foregroundColor: Colors.white,
-              onPressed: () => WhatsAppService.abrirConversa(
-                telefone: cfg.whatsappProfessor,
-                mensagem: atual == null
-                    ? 'Olá, professor! Vi o site e quero saber mais sobre as aulas.'
-                    : 'Olá, professor! Vi o site e quero saber mais sobre as aulas de ${atual.label}.',
-              ),
+              onPressed: () => abrirWhatsAppProfessor(
+                  cfg.whatsappProfessor, atual,
+                  origem: 'botao_flutuante'),
               child: const Icon(Icons.chat),
             ),
       body: Focus(
@@ -167,6 +165,8 @@ class _PaginaPublicaState extends State<PaginaPublica> {
             slivers: [
               SliverAppBar(
                 pinned: true,
+                toolbarHeight:
+                    atual == Modalidade.jiuJitsu ? 68 : kToolbarHeight,
                 automaticallyImplyLeading: false,
                 backgroundColor: ArenaTheme.marinho,
                 surfaceTintColor: Colors.transparent,
@@ -188,13 +188,28 @@ class _PaginaPublicaState extends State<PaginaPublica> {
                     children: [
                       if (atual == Modalidade.jiuJitsu)
                         SvgPicture.asset('assets/images/arena/fabinho-team.svg',
-                            height: 36,
+                            height: 56,
                             semanticsLabel: 'Fabinho Team Jiu-Jitsu')
                       else
                         const Icon(Icons.sports_martial_arts,
                             color: ArenaTheme.dourado),
-                      const SizedBox(width: 8),
-                      Text(largo ? cfg.nomeProfessor : 'Prof. Fábio'),
+                      const SizedBox(width: 10),
+                      if (atual == Modalidade.jiuJitsu)
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(largo ? cfg.nomeProfessor : 'Prof. Fábio'),
+                            const Text('FABINHO TEAM JIU-JITSU',
+                                style: TextStyle(
+                                    color: ArenaTheme.dourado,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.6)),
+                          ],
+                        )
+                      else
+                        Text(largo ? cfg.nomeProfessor : 'Prof. Fábio'),
                     ],
                   ),
                 ),
@@ -255,7 +270,7 @@ class _PaginaPublicaState extends State<PaginaPublica> {
                 ],
               ),
               ...slivers,
-              const SliverToBoxAdapter(child: RodapePublico()),
+              SliverToBoxAdapter(child: RodapePublico(modalidade: atual)),
             ],
           ),
         ),
@@ -265,6 +280,10 @@ class _PaginaPublicaState extends State<PaginaPublica> {
 }
 
 /// Bloco de seção com título centralizado.
+/// Cinza dos textos pequenos das páginas públicas, mais escuro que
+/// [ArenaTheme.textoSec] para ler bem sobre o fundo claro.
+const corTextoSec = Color(0xFF3F4A43);
+
 class SecaoPublica extends StatelessWidget {
   const SecaoPublica({
     super.key,
@@ -284,23 +303,25 @@ class SecaoPublica extends StatelessWidget {
     return Container(
       color: fundo,
       padding:
-          EdgeInsets.symmetric(horizontal: 20, vertical: estreito ? 36 : 56),
+          EdgeInsets.symmetric(horizontal: 20, vertical: estreito ? 28 : 40),
       child: LarguraMax(
         child: Column(
           children: [
-            Text(titulo,
-                textAlign: TextAlign.center,
-                style: ArenaTheme.titulo(estreito ? 26 : 32)),
+            Semantics(
+              headingLevel: 2,
+              child: Text(titulo,
+                  textAlign: TextAlign.center,
+                  style: ArenaTheme.titulo(estreito ? 26 : 32)),
+            ),
             if (subtitulo != null) ...[
               const SizedBox(height: 8),
               Text(
                 subtitulo!,
                 textAlign: TextAlign.center,
-                style:
-                    const TextStyle(color: ArenaTheme.textoSec, fontSize: 16),
+                style: const TextStyle(color: corTextoSec, fontSize: 16),
               ),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: 22),
             child,
           ],
         ),
@@ -355,10 +376,13 @@ class TopoModalidade extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          conteudo.titulo,
-          textAlign: largo ? TextAlign.start : TextAlign.center,
-          style: ArenaTheme.titulo(largo ? 46 : 32, color: Colors.white),
+        Semantics(
+          headingLevel: 1,
+          child: Text(
+            conteudo.titulo,
+            textAlign: largo ? TextAlign.start : TextAlign.center,
+            style: ArenaTheme.titulo(largo ? 46 : 32, color: Colors.white),
+          ),
         ),
         const SizedBox(height: 14),
         Text(
@@ -556,17 +580,31 @@ class HorariosSecao extends StatelessWidget {
           modalidade == null ? 'Horários' : 'Horários de ${modalidade!.label}',
       subtitulo: 'Grade semanal na arena coberta do condomínio.',
       fundo: Colors.white,
-      child: turmas.isEmpty
-          ? const Text(
-              'Grade em montagem — fale com o professor pelo formulário abaixo.',
-              textAlign: TextAlign.center,
-            )
-          : Wrap(
+      child: modalidade == Modalidade.jiuJitsu
+          ? Wrap(
               spacing: 12,
               runSpacing: 12,
               alignment: WrapAlignment.center,
-              children: [for (final t in turmas) _CartaoTurma(t)],
-            ),
+              children: [
+                for (final t in turmas) _CartaoTurma(t),
+                // Turma sem horário cadastrado no painel: avisa, sem inventar.
+                if (!turmas.any((t) => t.ehKids))
+                  const _TurmaAConfirmar('Jiu-Jitsu Kids'),
+                if (!turmas.any((t) => !t.ehKids))
+                  const _TurmaAConfirmar('Jiu-Jitsu Adulto'),
+              ],
+            )
+          : turmas.isEmpty
+              ? const Text(
+                  'Grade em montagem — fale com o professor pelo formulário abaixo.',
+                  textAlign: TextAlign.center,
+                )
+              : Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.center,
+                  children: [for (final t in turmas) _CartaoTurma(t)],
+                ),
     );
   }
 }
@@ -592,13 +630,43 @@ class _CartaoTurma extends StatelessWidget {
               const SizedBox(height: 6),
               Text(t.diasTexto,
                   style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(t.horarioTexto),
+              Text(t.duracaoMin == null
+                  ? t.horarioTexto
+                  : '${t.horarioTexto} (${t.duracaoMin} min)'),
               if (t.publico.isNotEmpty)
-                Text(t.publico,
-                    style: const TextStyle(color: ArenaTheme.textoSec)),
+                Text(t.publico, style: const TextStyle(color: corTextoSec)),
               Text('Até ${t.vagas} alunos por turma',
-                  style: const TextStyle(
-                      color: ArenaTheme.textoSec, fontSize: 12)),
+                  style: const TextStyle(color: corTextoSec, fontSize: 13)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Turma sem horário no painel: cartão "a confirmar com o professor".
+class _TurmaAConfirmar extends StatelessWidget {
+  const _TurmaAConfirmar(this.nome);
+  final String nome;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 250,
+      child: Card(
+        color: ArenaTheme.fundo,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ModalidadeChip(Modalidade.jiuJitsu),
+              const SizedBox(height: 10),
+              Text(nome, style: ArenaTheme.titulo(18)),
+              const SizedBox(height: 6),
+              const Text('Horários a confirmar com o professor.',
+                  style: TextStyle(color: corTextoSec)),
             ],
           ),
         ),
@@ -609,8 +677,11 @@ class _CartaoTurma extends StatelessWidget {
 
 /// Planos e preços. Na página de uma modalidade, destaca o plano dela.
 class PlanosSecao extends StatelessWidget {
-  const PlanosSecao({super.key, this.modalidade});
+  const PlanosSecao({super.key, this.modalidade, this.onQuero});
   final Modalidade? modalidade;
+
+  /// Botão "Quero este plano" (recebe o nome do plano). null = sem botão.
+  final void Function(String plano)? onQuero;
 
   @override
   Widget build(BuildContext context) {
@@ -664,9 +735,7 @@ class PlanosSecao extends StatelessWidget {
                                   destaque ? Colors.white : ArenaTheme.texto)),
                       Text(desc,
                           style: TextStyle(
-                              color: destaque
-                                  ? Colors.white70
-                                  : ArenaTheme.textoSec)),
+                              color: destaque ? Colors.white70 : corTextoSec)),
                       const SizedBox(height: 12),
                       Text(preco(valor),
                           style:
@@ -674,9 +743,58 @@ class PlanosSecao extends StatelessWidget {
                       if (valor > 0)
                         Text('por mês',
                             style: TextStyle(
-                                color: destaque
-                                    ? Colors.white70
-                                    : ArenaTheme.textoSec)),
+                                color:
+                                    destaque ? Colors.white70 : corTextoSec)),
+                      if (onQuero != null) ...[
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: destaque
+                              ? FilledButton(
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: ArenaTheme.dourado,
+                                      foregroundColor: ArenaTheme.verdeNoite),
+                                  onPressed: () => onQuero!(nome),
+                                  child: const Text('Quero este plano'),
+                                )
+                              : OutlinedButton(
+                                  onPressed: () => onQuero!(nome),
+                                  child: const Text('Quero este plano'),
+                                ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (modalidade != null)
+            SizedBox(
+              width: 240,
+              child: Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: ArenaTheme.dourado, width: 2),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.card_giftcard,
+                          size: 36, color: ArenaTheme.dourado),
+                      const SizedBox(height: 8),
+                      Text('Aula experimental', style: ArenaTheme.titulo(20)),
+                      const Text('Sem compromisso',
+                          style: TextStyle(color: corTextoSec)),
+                      const SizedBox(height: 12),
+                      Text('Grátis',
+                          style:
+                              ArenaTheme.titulo(28, color: ArenaTheme.dourado)),
+                      const Text(
+                          'Venha de roupa de treino e traga água. '
+                          'Veja abaixo como se preparar.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: corTextoSec, fontSize: 13)),
                     ],
                   ),
                 ),
@@ -871,6 +989,8 @@ class _FormularioExperimentalState extends State<FormularioExperimental> {
             modalidade: _modalidade,
             idadeOuObs: _obs.text,
           );
+      ArenaAnalytics.evento(
+          ArenaAnalytics.formularioEnviado, {'modalidade': _modalidade.label});
       if (mounted) setState(() => _enviado = true);
     } catch (_) {
       if (mounted) {
@@ -979,7 +1099,8 @@ class _FormularioExperimentalState extends State<FormularioExperimental> {
 }
 
 class RodapePublico extends StatelessWidget {
-  const RodapePublico({super.key});
+  const RodapePublico({super.key, this.modalidade});
+  final Modalidade? modalidade;
 
   @override
   Widget build(BuildContext context) {
@@ -1009,9 +1130,16 @@ class RodapePublico extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text('${cfg.nomeProfessor} · ${cfg.local}',
+            Text(cfg.nomeProfessor,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(cfg.localCompleto,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white)),
+            const SizedBox(height: 14),
+            ContatoBotoes(local: cfg.localCompleto, modalidade: modalidade),
             const SizedBox(height: 8),
             Wrap(
               alignment: WrapAlignment.center,
@@ -1037,6 +1165,91 @@ class RodapePublico extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Abre o WhatsApp do professor com a mensagem pronta e registra o clique.
+Future<void> abrirWhatsAppProfessor(String telefone, Modalidade? modalidade,
+    {required String origem}) {
+  ArenaAnalytics.evento(ArenaAnalytics.whatsapp, {
+    'origem': origem,
+    'pagina': modalidade?.label ?? 'Início',
+  });
+  final assunto = modalidade == null
+      ? 'as aulas de Jiu-Jitsu e Funcional'
+      : 'a aula experimental de ${modalidade.label}';
+  return WhatsAppService.abrirConversa(
+    telefone: telefone,
+    mensagem: 'Olá, prof. Fábio! Quero saber sobre $assunto.',
+  ).then((_) {});
+}
+
+/// Formata o número para exibir: (91) 9 8888-7777.
+String telefoneVisivel(String bruto) {
+  var d = bruto.replaceAll(RegExp(r'\D'), '');
+  if (d.startsWith('55') && d.length >= 12) d = d.substring(2);
+  if (d.length == 11) {
+    return '(${d.substring(0, 2)}) ${d.substring(2, 3)} '
+        '${d.substring(3, 7)}-${d.substring(7)}';
+  }
+  if (d.length == 10) {
+    return '(${d.substring(0, 2)}) ${d.substring(2, 6)}-${d.substring(6)}';
+  }
+  return bruto;
+}
+
+/// Botões de contato direto: WhatsApp e Ligar (só com o número cadastrado em
+/// Configurações) e o mapa da arena no Google Maps.
+class ContatoBotoes extends StatelessWidget {
+  const ContatoBotoes({super.key, required this.local, this.modalidade});
+  final String local;
+  final Modalidade? modalidade;
+
+  static Uri mapa(String local) => Uri.https('www.google.com', '/maps/search/',
+      {'api': '1', 'query': local.replaceAll('Arena coberta — ', '')});
+
+  @override
+  Widget build(BuildContext context) {
+    final fone = context.watch<ArenaProvider>().config.whatsappProfessor.trim();
+    const borda = BorderSide(color: ArenaTheme.dourado);
+    final estiloBorda =
+        OutlinedButton.styleFrom(foregroundColor: Colors.white, side: borda);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        if (fone.isNotEmpty) ...[
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF25D366),
+                foregroundColor: Colors.white),
+            onPressed: () =>
+                abrirWhatsAppProfessor(fone, modalidade, origem: 'rodape'),
+            icon: const Icon(Icons.chat),
+            label: const Text('Falar no WhatsApp'),
+          ),
+          OutlinedButton.icon(
+            style: estiloBorda,
+            onPressed: () {
+              ArenaAnalytics.evento(ArenaAnalytics.ligar);
+              WhatsAppService.ligarTelefone(fone);
+            },
+            icon: const Icon(Icons.call),
+            label: Text('Ligar · ${telefoneVisivel(fone)}'),
+          ),
+        ],
+        OutlinedButton.icon(
+          style: estiloBorda,
+          onPressed: () {
+            ArenaAnalytics.evento(ArenaAnalytics.mapa);
+            launchUrl(mapa(local), mode: LaunchMode.externalApplication);
+          },
+          icon: const Icon(Icons.place),
+          label: const Text('Ver no Google Maps'),
+        ),
+      ],
     );
   }
 }

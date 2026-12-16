@@ -273,7 +273,8 @@ class Depoimento {
     required this.criadoEm,
   });
 
-  bool valePara(Modalidade? m) => m == null || modalidade == null || modalidade == m;
+  bool valePara(Modalidade? m) =>
+      m == null || modalidade == null || modalidade == m;
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -321,7 +322,7 @@ class ArenaConfig {
     this.nomeProfessor = 'Prof. Fábio Peixoto',
     this.whatsappProfessor = '',
     this.instagram = '',
-    this.local = 'Arena coberta — Condomínio Flor do Ananin',
+    this.local = 'Arena coberta — Condomínio Flor do Ananin, Ananindeua/PA',
     this.sobre =
         'Aulas de Jiu-Jitsu e Treinamento Funcional dentro do condomínio, '
             'para crianças e adultos, com acompanhamento de perto do professor.',
@@ -333,6 +334,10 @@ class ArenaConfig {
     this.chavePix = '',
     this.aulasParaGrau = 30,
   });
+
+  /// [local] sempre com a cidade, mesmo se a configuração salva for antiga.
+  String get localCompleto =>
+      local.contains('Ananindeua') ? local : '${local.trim()}, Ananindeua/PA';
 
   static const bioPadrao =
       'Professor de Jiu-Jitsu e de treinamento funcional, dá aulas na arena '

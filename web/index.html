@@ -149,6 +149,22 @@
       letter-spacing: 0.02em;
     }
 
+    /* Arena (/arena/...): espera escura no tema Jiu-Jitsu, sem o campo */
+    #splash-carregamento.arena { background: #0A120C; }
+    #splash-carregamento.arena #splash-campo { display: none; }
+    #splash-carregamento.arena .splash-logo {
+      width: 104px; height: 104px; border-radius: 50%; background: transparent;
+    }
+    #splash-carregamento.arena .splash-titulo {
+      font-family: 'Oswald', 'Arial Narrow', sans-serif;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    #splash-carregamento.arena .splash-subtitulo { color: #D9DED9; }
+    #splash-carregamento.arena .splash-texto { color: #E0AE4F; }
+    #splash-carregamento.arena .splash-spinner {
+      border-color: rgba(224, 174, 79, 0.25); border-top-color: #E0AE4F;
+    }
+
     @keyframes splash-girar {
       to { transform: rotate(360deg); }
     }
@@ -183,6 +199,26 @@
     <div class="splash-spinner" aria-hidden="true"></div>
     <p class="splash-texto">Preparando o campo...</p>
   </div>
+  <script>
+    // Nas páginas da Arena (Jiu-Jitsu e Funcional) a espera não é o campo de
+    // futebol: troca textos e logo antes do primeiro quadro, sem atrasar nada.
+    (function () {
+      var p = location.pathname;
+      if (p.indexOf('/arena') !== 0) return;
+      var el = document.getElementById('splash-carregamento');
+      el.classList.add('arena');
+      var jiu = p.indexOf('jiu-jitsu') !== -1;
+      var logo = el.querySelector('.splash-logo');
+      if (jiu) {
+        logo.src = '/arena/assets/assets/images/arena/fabinho-team.svg';
+      } else {
+        logo.style.display = 'none';
+      }
+      el.querySelector('.splash-titulo').textContent = jiu ? 'Fabinho Team Jiu-Jitsu' : 'Prof. Fábio Peixoto';
+      el.querySelector('.splash-subtitulo').textContent = 'Condomínio Flor do Ananin • Ananindeua, PA';
+      el.querySelector('.splash-texto').textContent = 'Carregando...';
+    })();
+  </script>
 
 
   <script>
@@ -192,6 +228,8 @@
     (function () {
       var canvas = document.getElementById('splash-campo');
       if (!canvas || !canvas.getContext) return;
+      // Na Arena o campo fica escondido: nem começa a animação.
+      if (document.getElementById('splash-carregamento').classList.contains('arena')) return;
       var ctx = canvas.getContext('2d');
       var reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var W = 105, H = 68; // medidas do campo em metros, como no app

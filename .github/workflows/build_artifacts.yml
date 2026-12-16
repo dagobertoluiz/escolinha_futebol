@@ -74,6 +74,9 @@ jobs:
             --base-href /arena/ \
             --dart-define="SUPABASE_URL=${{ secrets.SUPABASE_URL }}" \
             --dart-define="SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
+          # Título, descrição, Open Graph (prévia no WhatsApp), og-image e GA4.
+          # GA4: crie a variável do repositório ARENA_GA4_ID (ex.: G-XXXXXXXXXX).
+          python3 tool/arena_html.py build/web "${{ vars.ARENA_GA4_ID }}"
           rm -rf build/web_arena && mv build/web build/web_arena
           mv build/web_escolinha build/web
           mv build/web_arena build/web/arena
@@ -96,6 +99,10 @@ jobs:
             Cache-Control: no-cache, no-store, must-revalidate
           /assets/*
             Cache-Control: public, max-age=31536000, immutable
+          /arena/assets/*
+            Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+          /arena/og-image.jpg
+            Cache-Control: public, max-age=86400
           /canvaskit/*
             Cache-Control: public, max-age=31536000, immutable
           EOF
