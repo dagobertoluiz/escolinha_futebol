@@ -195,7 +195,7 @@ class HeroJJ extends StatelessWidget {
     );
 
     final alto = MediaQuery.sizeOf(context).height;
-    final altura = largo ? (alto - 64).clamp(560.0, 780.0) : 640.0;
+    final altura = largo ? (alto - 64).clamp(560.0, 780.0) : 820.0;
 
     return CarrosselFundo(
       altura: altura,
@@ -705,24 +705,26 @@ class CenaTopo {
 }
 
 const cenasTopo = [
-  CenaTopo('assets/images/arena/luta-queda.svg', 'Queda',
-      'Levar a luta para o chão com técnica.',
-      foco: Alignment(0, 0.6)),
-  CenaTopo('assets/images/arena/luta-guarda.svg', 'Guarda fechada',
-      'Controlar o adversário mesmo de costas.',
-      foco: Alignment(0, 0.6)),
-  CenaTopo('assets/images/arena/luta-passagem.svg', 'Passagem de guarda',
-      'Vencer as pernas e chegar ao controle.',
-      foco: Alignment(0, 0.6)),
-  CenaTopo('assets/images/arena/luta-montada.svg', 'Montada',
-      'Posição dominante: equilíbrio e pressão.',
-      foco: Alignment(0, 0.6)),
-  CenaTopo('assets/images/arena/luta-raspagem.svg', 'Raspagem',
-      'Inverter a posição usando alavanca.',
-      foco: Alignment(0, 0.6)),
-  CenaTopo('assets/images/arena/luta-kids.svg', 'Turma Kids',
-      'Pegada, respeito e diversão no tatame.',
-      foco: Alignment(0, 0.6)),
+  CenaTopo('assets/images/arena/topo/raspagem.jpg', 'Raspagem',
+      'De baixo, os pés tiram o adversário do chão.',
+      foco: Alignment(0, -0.1)),
+  CenaTopo('assets/images/arena/topo/guarda-fechada.jpg', 'Guarda fechada',
+      'Controle com as pernas, mesmo de costas.',
+      foco: Alignment(0, 0.3)),
+  CenaTopo('assets/images/arena/topo/passagem-de-guarda.jpg',
+      'Passagem de guarda', 'Vencer as pernas para chegar ao controle.',
+      foco: Alignment(0, 0.2)),
+  CenaTopo('assets/images/arena/topo/controle-lateral.jpg', 'Controle lateral',
+      'Peso, pressão e posição antes de atacar.',
+      foco: Alignment(0, 0.4)),
+  CenaTopo('assets/images/arena/topo/cem-quilos.jpg', 'Cem quilos',
+      'Peito com peito: imobilização por cima.',
+      foco: Alignment(0, 0.3)),
+  CenaTopo(
+      'assets/images/arena/topo/pegada-nas-costas.jpg',
+      'Pegada nas costas',
+      'Ganchos e pegada: a posição mais forte do Jiu-Jitsu.',
+      foco: Alignment(0, 0.2)),
 ];
 
 class CarrosselFundo extends StatefulWidget {
@@ -817,16 +819,19 @@ class _CarrosselFundoState extends State<CarrosselFundo>
                 end: largo ? Alignment.centerRight : Alignment.bottomCenter,
                 colors: largo
                     ? const [
-                        Color(0xF00A120C),
-                        Color(0xB30A120C),
-                        Color(0x260A120C)
+                        Color(0xFF0A120C),
+                        Color(0xFF0A120C),
+                        Color(0x990A120C),
+                        Color(0x000A120C),
                       ]
                     : const [
-                        Color(0x330A120C),
-                        Color(0x990A120C),
+                        Color(0x000A120C),
+                        Color(0xB30A120C),
                         Color(0xF20A120C)
                       ],
-                stops: largo ? const [0, 0.45, 1] : const [0, 0.4, 0.8],
+                stops: largo
+                    ? const [0, 0.30, 0.48, 0.70]
+                    : const [0.25, 0.48, 0.66],
               ),
             ),
           ),
@@ -950,7 +955,12 @@ class _CarrosselFundoState extends State<CarrosselFundo>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(color: EstiloJJ.preto, child: ClipRect(child: fundo)),
+            const ColoredBox(color: EstiloJJ.preto),
+            Positioned.fill(
+              // No PC a foto começa à direita do texto e se funde ao fundo.
+              left: largo ? MediaQuery.sizeOf(context).width * 0.30 : 0,
+              child: ClipRect(child: fundo),
+            ),
             veu,
             widget.child,
             rodape,
