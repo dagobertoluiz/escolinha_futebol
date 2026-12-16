@@ -747,7 +747,6 @@ class CarrosselFundo extends StatefulWidget {
 class _CarrosselFundoState extends State<CarrosselFundo>
     with SingleTickerProviderStateMixin {
   int _atual = 0;
-  bool _pausado = false;
   late final AnimationController _tempo =
       AnimationController(vsync: this, duration: widget.intervalo)
         ..addStatusListener((s) {
@@ -757,15 +756,11 @@ class _CarrosselFundoState extends State<CarrosselFundo>
 
   int get _total => widget.cenas.length;
 
+  /// Vai para a imagem [i] e recomeça a contagem. O tempo nunca para:
+  /// só muda antes da hora quando alguém clica nas setas ou nas barrinhas.
   void _ir(int i) {
     setState(() => _atual = i % _total);
     _tempo.forward(from: 0);
-    if (_pausado) _tempo.stop();
-  }
-
-  void _pausar(bool p) {
-    _pausado = p;
-    p ? _tempo.stop() : _tempo.forward();
   }
 
   @override
@@ -947,25 +942,21 @@ class _CarrosselFundoState extends State<CarrosselFundo>
       ),
     );
 
-    return MouseRegion(
-      onEnter: (_) => _pausar(true),
-      onExit: (_) => _pausar(false),
-      child: SizedBox(
-        height: widget.altura,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const ColoredBox(color: EstiloJJ.preto),
-            Positioned.fill(
-              // No PC a foto começa à direita do texto e se funde ao fundo.
-              left: largo ? MediaQuery.sizeOf(context).width * 0.30 : 0,
-              child: ClipRect(child: fundo),
-            ),
-            veu,
-            widget.child,
-            rodape,
-          ],
-        ),
+    return SizedBox(
+      height: widget.altura,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: EstiloJJ.preto),
+          Positioned.fill(
+            // No PC a foto começa à direita do texto e se funde ao fundo.
+            left: largo ? MediaQuery.sizeOf(context).width * 0.30 : 0,
+            child: ClipRect(child: fundo),
+          ),
+          veu,
+          widget.child,
+          rodape,
+        ],
       ),
     );
   }
