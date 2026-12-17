@@ -62,7 +62,6 @@ def ic(nome, cls=''):
 # ============================================================ conteúdo
 BENEFICIOS_JJ = [
     ('shield', 'Defesa pessoal', 'Técnicas para sair de situações de risco usando alavanca, não força.'),
-    ('handshake', 'Disciplina e respeito', 'Cumprimentar, ouvir o professor e cuidar do colega de treino.'),
     ('psychology', 'Confiança e foco', 'Resolver problemas sob pressão, com calma — no tatame e fora dele.'),
     ('favorite_border', 'Condicionamento', 'Força, resistência e flexibilidade sem perceber que está malhando.'),
 ]
@@ -87,10 +86,27 @@ PRIMEIRA_FUNCIONAL = [
 ]
 FAQ_JJ = [
     ('Preciso ter experiência?', 'Não. A maioria começa do zero. As turmas são preparadas para iniciantes e o professor adapta cada exercício.'),
-    ('Com que idade a criança pode começar?', 'Veja as turmas Kids na grade de horários abaixo — a idade de cada turma está indicada. Na dúvida, chame o professor.'),
+    ('Com que idade a criança pode começar?', 'A partir dos 4 anos. A turma Kids vai dos 4 aos 15 anos; a partir dos 16, o aluno treina na turma Adulto. Na dúvida, chame o professor pelo formulário.'),
     ('Jiu-Jitsu é perigoso?', 'O treino é controlado: o colega sinaliza quando quer parar (“bater”) e o professor acompanha de perto. Segurança vem antes de tudo.'),
     ('Como funciona a graduação?', 'Cada presença é registrada no sistema. Com tempo de treino e evolução técnica, o aluno recebe graus (listras) e depois a próxima faixa.'),
     ('Preciso morar no condomínio?', 'As aulas acontecem na arena do condomínio. Para visitantes, fale com o professor sobre as regras de acesso.'),
+]
+# Preços: o professor prefere informar o valor no contato. Com False, os planos
+# mostram "Consulte" mesmo que haja preço cadastrado no painel.
+MOSTRAR_PRECOS = False
+# Grade de Jiu-Jitsu informada pelo Dagoberto em 17/12/2026. Vale enquanto a
+# turma não estiver cadastrada no painel; turma cadastrada no painel tem prioridade.
+# (nome, dias 1=seg..7=dom, início, fim, público, kids)
+GRADE_JJ = [
+    ('Jiu-Jitsu Kids', [2, 4], '19:00', '20:00', '4 a 15 anos', True),
+    ('Jiu-Jitsu Adulto', [2, 4], '20:00', '21:00', 'a partir de 16 anos', False),
+]
+IDADE_KIDS, IDADE_ADULTO = '4 a 15 anos', 'a partir de 16 anos'
+DIAS_CURTOS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+# Fotos reais (ponha o arquivo em web_arena/site/img/ e a página passa a mostrá-lo).
+FOTOS_REAIS = [
+    ('turma-kids.webp', 'Turma Kids de Jiu-Jitsu na arena', 'Foto real da turma Kids'),
+    ('tatame-arena.webp', 'Tatame na arena coberta do condomínio', 'Foto real do tatame na arena coberta'),
 ]
 SECOES_FUNCIONAL = [('treino', 'O treino'), ('horarios', 'Horários'), ('planos', 'Planos'), ('professor', 'Professor')]
 POR_QUE = [
@@ -123,11 +139,6 @@ VALORES = [
     ('self_improvement', 'Autocontrole', 'Manter a calma sob pressão e pensar antes de agir, dentro e fora do tatame.'),
     ('trending_up', 'Persistência', 'Errar, ajustar e tentar de novo. Cada grau é prova do caminho percorrido.'),
     ('groups_outlined', 'Companheirismo', 'Ninguém evolui sozinho: o colega de treino é parceiro, não adversário.'),
-]
-PILARES = [
-    ('Disciplina', 'Pontualidade, constância e foco do início ao fim do treino.'),
-    ('Respeito', 'Pelo professor, pelo colega e por quem está começando.'),
-    ('Evolução', 'Cada aluno acompanhado de perto, do primeiro dia à faixa preta.'),
 ]
 PROGRAMAS = [
     ('kids', 'Kids', 'child_care', 'Aprender brincando, crescer com limites.', [
@@ -192,7 +203,7 @@ def topo(atual, jj=False):
         nav = ''.join(paginas)
         menu = ''.join(f'<li>{a}</li>' for a in paginas) + '<li><hr></li>'
     # Na marca com subtítulo visível, o nome acessível é o próprio texto (evita divergência rótulo × texto).
-    rotulo = '' if atual == 'funcional' else f' aria-label="{NOME} — página inicial"'
+    rotulo = '' if atual == 'funcional' or jj else f' aria-label="{NOME} — página inicial"'
     return f'''<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo"><div class="in">
   <a class="marca" href="{P}"{rotulo}>{marca}</a>
@@ -221,17 +232,38 @@ def ilus(nome, alt='', eager=False):
             f'{carga} decoding="async"></div>')
 
 
-def horarios(mod, titulo):
-    if mod == 'jiu_jitsu':
-        corpo = ''.join(
-            f'<li class="cartao turma"><span class="chip">{ic("sports_martial_arts")}Jiu-Jitsu</span>'
-            f'<h3 class="t">{n}</h3><p class="p" style="margin-top:6px">Horários a confirmar com o professor.</p></li>'
-            for n in ('Jiu-Jitsu Kids', 'Jiu-Jitsu Adulto'))
-        vazio = ''
+def vezes(n):
+    return f'{n} vez por semana' if n == 1 else f'{n} vezes por semana'
+
+
+def cartao_turma_jj(nome, dias, ini, fim, publico):
+    m = lambda h: int(h[:2]) * 60 + int(h[3:])
+    return (f'<li class="cartao turma"><span class="chip">{ic("sports_martial_arts")}Jiu-Jitsu</span>'
+            f'<h3 class="t">{nome}</h3><p class="dias">{" · ".join(DIAS_CURTOS[d - 1] for d in dias)}</p>'
+            f'<p>{ini} às {fim} ({m(fim) - m(ini)} min)</p><p class="p">{publico}</p>'
+            f'<p class="v">{vezes(len(dias))}</p></li>')
+
+
+def fotos_reais():
+    h = ''
+    for arq, alt, rotulo in FOTOS_REAIS:
+        if (FONTE / 'img' / arq).exists():
+            h += (f'<figure class="foto-real"><img src="{P}img/{arq}" width="800" height="600" alt="{e(alt)}" '
+                  f'loading="lazy" decoding="async"></figure>')
+        else:
+            # Sem foto enviada: espaço reservado, sem foto de banco de imagem.
+            h += (f'<figure class="foto-real vaga">{ic("photo_camera")}<figcaption>{rotulo}<br>'
+                  '<small>em breve</small></figcaption></figure>')
+    return f'<div class="fotos-reais">{h}</div>'
+
+
+def horarios(mod, titulo, extra=''):
+    corpo, vazio = '', ''
+    if mod in ('jiu_jitsu', 'todas'):
+        corpo = ''.join(cartao_turma_jj(n, d, i, f, pub) for n, d, i, f, pub, _ in GRADE_JJ)
     else:
-        corpo = ''
         vazio = '<p class="centro" data-vazio>Grade em montagem — fale com o professor pelo formulário abaixo.</p>'
-    return secao(titulo, f'<ul class="grade" data-horarios="{mod}">{corpo}</ul>{vazio}',
+    return secao(titulo, f'<ul class="grade" data-horarios="{mod}">{corpo}</ul>{vazio}{extra}',
                  'Grade semanal na arena coberta do condomínio.', branca=True, id_='horarios')
 
 
@@ -282,7 +314,11 @@ def formulario(mod):
   <div class="seg">{opcao('jiu_jitsu', 'Jiu-Jitsu', 'sports_martial_arts')}{opcao('funcional', 'Funcional', 'fitness_center')}</div></fieldset>
   <label class="campo"><span>Seu nome</span><input name="nome" autocomplete="name" autocapitalize="words" aria-describedby="erro-nome" required><em id="erro-nome" data-erro="nome" hidden></em></label>
   <label class="campo"><span>WhatsApp</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(91) 9 0000-0000" aria-describedby="erro-whatsapp" required><em id="erro-whatsapp" data-erro="whatsapp" hidden></em></label>
-  <label class="campo"><span>Para quem é? (opcional)</span><input name="obs" placeholder="Ex.: meu filho de 8 anos / para mim, iniciante"></label>
+  <label class="campo"><span>Idade de quem vai treinar (opcional)</span><input name="idade" type="number" inputmode="numeric" min="3" max="99" placeholder="Ex.: 8"></label>
+  <label class="campo" data-campo-horario hidden><span>Dia e horário da aula experimental (opcional)</span><select name="horario"><option value="">Sem preferência</option></select></label>
+  <label class="campo"><span>Observação (opcional)</span><input name="obs" placeholder="Ex.: para meu filho / para mim, iniciante"></label>
+  <input type="hidden" name="plano"><p class="plano-esc" data-plano-esc hidden>Plano escolhido: <b></b></p>
+  <p class="priv">Seu nome e WhatsApp são usados só para o professor combinar a aula experimental com você.</p>
   <p class="erro" role="alert" hidden>Não conseguimos enviar agora. Tente de novo ou chame no WhatsApp.</p>
   <button class="btn btn-verde enviar" type="submit">Quero minha aula experimental</button>
 </form>
@@ -335,12 +371,12 @@ def por_que(branca=False):
     return secao('Por que treinar aqui', f'<div class="duas">{ilus("arena")}<ul class="itens">{itens}</ul></div>', branca=branca)
 
 
-def onde():
+def onde(ilustracao='funcional'):
     corpo = (f'<div class="duas"><div class="cartao roteiro"><h3 class="t" style="font-size:22px">Arena coberta — Flor do Ananin</h3>'
              '<p style="margin-top:8px;line-height:1.5">As aulas são na arena coberta do condomínio. É coberta, então chuva não cancela aula.</p>'
              f'<p style="margin-top:12px;color:var(--sec2)" data-cfg="local">{e(LOCAL)}</p>'
              f'<div class="btns" style="margin-top:18px"><a class="btn btn-verde" data-mapa href="{MAPA}" target="_blank" rel="noopener">{ic("place")}Ver no Google Maps</a>'
-             f'<a class="btn btn-linha" href="#formulario" data-agendar>Agendar aula</a></div></div>{ilus("funcional")}</div>')
+             f'<a class="btn btn-linha" href="#formulario" data-agendar>Agendar aula</a></div></div>{ilus(ilustracao)}</div>')
     return secao('Onde treinar', corpo, 'Dentro do Condomínio Flor do Ananin, em Ananindeua/PA.', branca=True)
 
 
@@ -438,14 +474,16 @@ def pagina_jiu_jitsu():
         figs += f'<figure{on} data-nome="{e(nome)}" data-desc="{e(desc)}">{img}</figure>'
         barras += f'<button type="button" aria-label="Ver {e(nome)}"{on}{atual}><i></i></button>'
     ben = ''.join(f'<li>{ic(i)}<h3 class="d">{t}</h3><p>{x}</p></li>' for i, t, x in BENEFICIOS_JJ)
-    pil = ''.join(f'<li><h3 class="d">{t}</h3><p>{x}</p></li>' for t, x in PILARES)
     val = ''.join(f'<li class="valor">{ic(i)}<h3 class="d">{t}</h3><p>{x}</p></li>' for i, t, x in VALORES)
     progs = ''
     for chave, nome, icone, chamada, pontos in PROGRAMAS:
         pts = ''.join(f'<li>– {p}</li>' for p in pontos)
-        progs += (f'<li data-prog="{chave}"><h3 class="d">{nome}</h3><p class="idade" data-idade hidden></p>'
+        idade = IDADE_KIDS if chave == 'kids' else IDADE_ADULTO
+        hors = ''.join(f'<li class="hor-jj">{" · ".join(DIAS_CURTOS[d - 1] for d in g[1])} · {g[2]}</li>'
+                       for g in GRADE_JJ if g[5] == (chave == 'kids'))
+        progs += (f'<li data-prog="{chave}"><h3 class="d">{nome}</h3><p class="idade" data-idade>{idade}</p>'
                   f'<span class="circ">{ic(icone)}</span><p class="d cham">{chamada}</p>'
-                  f'<ul class="pts">{pts}</ul><ul data-hors></ul></li>')
+                  f'<ul class="pts">{pts}</ul><ul data-hors>{hors}</ul></li>')
     def rotulo_grau(g):
         return 'sem grau' if g == 0 else f'{g} grau' if g == 1 else f'{g} graus'
     graus = ''.join(f'<li>{faixa("Branca", "#F5F5F5", None, g, 70, 14)}{rotulo_grau(g)}</li>' for g in range(5))
@@ -464,13 +502,13 @@ def pagina_jiu_jitsu():
   <div class="conteudo"><div class="wrap12"><div class="txt">
     <img class="logo" src="{P}img/fabinho-team.svg" width="110" height="110" alt="Fabinho Team Jiu-Jitsu">
     <p class="etq">JIU-JITSU · KIDS E ADULTO</p>
-    <h1 class="d tit-duplo"><span class="vazado">Mais forte, mais calmo,</span> <span class="ouro">mais confiante.</span></h1>
+    <h1 class="d tit-duplo"><span>Mais forte, mais calmo,</span> <span class="ouro">mais confiante.</span></h1>
     <p class="sub">Jiu-Jitsu para crianças e adultos na arena coberta do condomínio. Defesa pessoal, disciplina e condicionamento, do primeiro treino à faixa preta.</p>
     <div class="btns"><a class="bjj" href="#formulario" data-agendar>Agendar aula experimental</a><a class="bjj vazio" href="#turmas">Turma Kids</a></div>
   </div></div></div>
   <div class="base"><div class="wrap12"><div class="painel">
     <div class="leg-linha"><div class="leg" aria-live="polite"><small>POSIÇÃO 1/{len(CENAS)}</small><strong class="d">{CENAS[0][1]}</strong><span>{CENAS[0][2]}</span></div>
-      <button type="button" class="seta" aria-label="Anterior">{ic('chevron_left')}</button><button type="button" class="seta" aria-label="Próxima">{ic('chevron_right')}</button></div>
+      <button type="button" class="seta pausa" aria-label="Pausar apresentação" aria-pressed="false">{ic('pause')}{ic('play_arrow')}</button><button type="button" class="seta" aria-label="Anterior">{ic('chevron_left')}</button><button type="button" class="seta" aria-label="Próxima">{ic('chevron_right')}</button></div>
     <div class="barras">{barras}</div>
   </div></div></div>
 </section>
@@ -486,7 +524,6 @@ def pagina_jiu_jitsu():
     <h2 class="d tit-duplo"><span class="vazado" data-cfg="nome-1">Fábio</span> <span class="ouro" data-cfg="nome-2">Peixoto</span></h2>
     <p class="grad">FAIXA PRETA · FABINHO TEAM JIU-JITSU</p>
     <p class="bio" data-cfg="bio">{e(BIO)}</p>
-    <ul class="pilares">{pil}</ul>
     <a class="bjj" href="#formulario">Fale com o professor</a></div>
 </div></section>
 <section class="bloco branco"><div class="wrap12">
@@ -500,7 +537,7 @@ def pagina_jiu_jitsu():
   <ul class="progs">{progs}</ul>
 </div></section>
 {secao('Como funciona a graduação', faixas, 'Cada presença conta. Com tempo de treino e evolução, vêm os graus (listras brancas na ponta preta) e depois a próxima faixa.')}
-{horarios('jiu_jitsu', 'Horários de Jiu-Jitsu')}
+{horarios('jiu_jitsu', 'Horários de Jiu-Jitsu', fotos_reais())}
 <section class="bloco preto conv"><div class="wrap12">
   <h2 class="d tit-duplo"><span>A primeira aula é por nossa conta.</span> <span class="ouro">Venha conhecer o tatame!</span></h2>
   <a class="bjj" href="#formulario" data-agendar>Quero agendar</a>
@@ -513,6 +550,7 @@ def pagina_jiu_jitsu():
 {planos('jiu_jitsu')}
 {primeira_aula(PRIMEIRA_JJ, 'primeira-aula')}
 {perguntas(FAQ_JJ, idade=True)}
+{onde('arena')}
 {formulario('jiu_jitsu')}
 {outra('jiu_jitsu')}
 </main>'''
@@ -617,14 +655,17 @@ def gerar(destino: Path, ga4: str):
         css = css.replace(f'url(fonts/{n})', f'url({caminho})')
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     css = re.sub(r'\s*\n\s*', '', css)
-    usados = ('sports_martial_arts', 'fitness_center', 'format_quote')
+    usados = ('sports_martial_arts', 'fitness_center', 'format_quote', 'pause', 'play_arrow')
     js = (FONTE / 'arena.js').read_text(encoding='utf-8').replace(
         '/*ICONES*/ {}', json.dumps({k: ICONES[k] for k in usados}, ensure_ascii=False))
     js_url = versionar(destino, 'arena.js', js.encode('utf-8'))
 
     url = limpar(os.environ.get('SUPABASE_URL', '')).rstrip('/')
     chave = limpar(os.environ.get('SUPABASE_ANON_KEY', ''))
-    cfg_js = json.dumps({'url': url, 'key': chave, 'ga': ga4}, ensure_ascii=False).replace('</', '<\\/')
+    grade = [{'nome': n, 'modalidade': 'jiu_jitsu', 'dias_semana': d, 'hora_inicio': i, 'hora_fim': f,
+              'publico': pub, 'vagas': None, 'padrao': True} for n, d, i, f, pub, _ in GRADE_JJ]
+    cfg_js = json.dumps({'url': url, 'key': chave, 'ga': ga4, 'precos': MOSTRAR_PRECOS, 'grade': grade,
+                         'idadeKids': IDADE_KIDS, 'idadeAdulto': IDADE_ADULTO}, ensure_ascii=False).replace('</', '<\\/')
 
     for arquivo, chave_pg, titulo, desc, caminho, conteudo, jj in PAGINAS:
         # Fontes usadas na primeira tela já pedidas no início: sem a corrente

@@ -19,14 +19,22 @@ Segue o modelo enviado pelo Dagoberto (`fabio-site.zip`): topo com a foto do pro
 
 Diferença para o modelo do zip: horários, preços, WhatsApp e endereço vêm do painel, e o formulário grava o interessado no painel (o zip tinha tudo fixo no HTML e o formulário só abria o WhatsApp).
 
+### Fotos reais (Jiu-Jitsu)
+
+Na seção de horários há dois espaços reservados: `turma-kids.webp` e `tatame-arena.webp`. Basta pôr o arquivo em `web_arena/site/img/` (cerca de 800×600) e a página passa a mostrar a foto no lugar do quadro "em breve". Nada de foto de banco de imagem.
+
+### Formulário
+
+Além de nome e WhatsApp, pede idade (opcional) e dia/horário da experimental (opções vindas da grade). "Quero este plano" já marca plano e modalidade. Esses dados extras vão no texto do interessado (`idade_ou_obs`), por exemplo: `Plano: Combo · Idade: 8 anos · Experimental: Jiu-Jitsu Kids — Ter, 19:00 às 20:00`.
+
 ## De onde vêm os dados
 
 Os dados continuam no painel, como antes. A página lê do Supabase, pela API REST, os registros `turma`, `config` e `depoimento` publicados. A regra de segurança (RLS) é a mesma do app.
 
 | Dado do painel | Onde aparece |
 |---|---|
-| Preços | Cartões de planos ("Consulte" enquanto estiver zerado) |
-| Turmas | Grade de horários, faixa etária da turma Kids e chips de horário |
+| Preços | **Desligado** (`MOSTRAR_PRECOS = False` em `tool/arena_site.py`): os planos mostram "Consulte" e o valor é passado no contato |
+| Turmas | Grade de horários, faixa etária, chips de horário e opções de dia/horário do formulário. Jiu-Jitsu sem turma no painel usa `GRADE_JJ` (Kids ter/qui 19h–20h, Adulto ter/qui 20h–21h); turma cadastrada no painel tem prioridade |
 | WhatsApp | Botão flutuante, "Falar no WhatsApp", "Ligar" e telefone no bloco de benefícios |
 | Instagram | Rodapé |
 | Bio | Seção do professor |
