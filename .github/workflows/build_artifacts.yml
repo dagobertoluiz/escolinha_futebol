@@ -67,33 +67,46 @@ jobs:
           --dart-define="SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
 
       - name: Build Web release — Arena (Prof. Fábio, servido em /arena)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           cp -r build/web build/web_escolinha
-          # --wasm: navegadores modernos usam WebAssembly (menos travamento no
-          # celular); os demais recebem automaticamente a versão JavaScript.
+          # Área do Professor (app Flutter) em /arena/app/.
+          # --wasm: navegadores modernos usam WebAssembly; os demais, JavaScript.
           flutter build web --release --wasm \
             -t lib/main_arena.dart \
-            --base-href /arena/ \
-            --dart-define="SUPABASE_URL=${{ secrets.SUPABASE_URL }}" \
-            --dart-define="SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
-          # Título, descrição, Open Graph (prévia no WhatsApp), og-image e GA4.
-          # GA4: crie a variável do repositório ARENA_GA4_ID (ex.: G-XXXXXXXXXX).
-          python3 tool/arena_html.py build/web "${{ vars.ARENA_GA4_ID }}"
-          rm -rf build/web_arena && mv build/web build/web_arena
+            --base-href /arena/app/ \
+            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+            --dart-define="SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+          rm -rf build/arena_app && mv build/web build/arena_app
           mv build/web_escolinha build/web
-          mv build/web_arena build/web/arena
+          mkdir -p build/web/arena
+          mv build/arena_app build/web/arena/app
+          # Páginas públicas em HTML leve: /arena/, /arena/jiu-jitsu, /arena/funcional.
+          # GA4: crie a variável do repositório ARENA_GA4_ID (ex.: G-XXXXXXXXXX).
+          python3 tool/arena_site.py build/web/arena "${{ vars.ARENA_GA4_ID }}"
 
       - name: Package Web artifact
         run: |
-          printf '/arena/* /arena/index.html 200\n/* /index.html 200\n' > build/web/_redirects
+          cat << 'EOF' > build/web/_redirects
+          /arena/site /arena/ 301
+          /arena/jiu-jitsu /arena/jiu-jitsu.html 200
+          /arena/jiu-jitsu/ /arena/jiu-jitsu.html 200
+          /arena/funcional /arena/funcional.html 200
+          /arena/funcional/ /arena/funcional.html 200
+          /arena/app/* /arena/app/index.html 200
+          /arena/* /arena/index.html 200
+          /* /index.html 200
+          EOF
           cat << 'EOF' > build/web/_headers
           /index.html
             Cache-Control: no-cache, no-store, must-revalidate
-          /arena/index.html
+          /arena/app/index.html
             Cache-Control: no-cache, no-store, must-revalidate
-          /arena/flutter_bootstrap.js
+          /arena/app/flutter_bootstrap.js
             Cache-Control: no-cache, no-store, must-revalidate
-          /arena/flutter_service_worker.js
+          /arena/app/flutter_service_worker.js
             Cache-Control: no-cache, no-store, must-revalidate
           /flutter_bootstrap.js
             Cache-Control: no-cache, no-store, must-revalidate
@@ -101,7 +114,11 @@ jobs:
             Cache-Control: no-cache, no-store, must-revalidate
           /assets/*
             Cache-Control: public, max-age=31536000, immutable
-          /arena/assets/*
+          /arena/app/assets/*
+            Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+          /arena/s/*
+            Cache-Control: public, max-age=31536000, immutable
+          /arena/img/*
             Cache-Control: public, max-age=86400, stale-while-revalidate=604800
           /arena/og-image.jpg
             Cache-Control: public, max-age=86400

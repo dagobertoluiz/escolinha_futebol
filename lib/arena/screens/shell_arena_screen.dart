@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../arena_provider.dart';
 import '../arena_theme.dart';
@@ -107,7 +109,14 @@ class _ShellArenaScreenState extends State<ShellArenaScreen> {
                 MaterialPageRoute(builder: (_) => const DepoimentosScreen()),
               );
             } else if (v == 'site') {
-              Navigator.of(context).pushNamed('/site');
+              // Páginas públicas (HTML) em outra aba: o painel continua aberto.
+              launchUrl(
+                kIsWeb
+                    ? Uri.base.resolve('/arena/')
+                    : Uri.parse('https://futeboldacriancada.com.br/arena/'),
+                webOnlyWindowName: '_blank',
+                mode: LaunchMode.externalApplication,
+              );
             } else if (v == 'config') {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ConfigArenaScreen()),
