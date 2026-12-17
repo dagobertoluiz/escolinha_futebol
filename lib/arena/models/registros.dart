@@ -308,6 +308,8 @@ class ArenaConfig {
   final String nomeProfessor;
   final String whatsappProfessor;
   final String instagram;
+  final String facebook;
+  final String youtube;
   final String local;
   final String sobre;
   final String bioProfessor;
@@ -322,6 +324,8 @@ class ArenaConfig {
     this.nomeProfessor = 'Prof. Fábio Peixoto',
     this.whatsappProfessor = '',
     this.instagram = '',
+    this.facebook = '',
+    this.youtube = '',
     this.local = 'Arena coberta — Condomínio Flor do Ananin, Ananindeua/PA',
     this.sobre =
         'Aulas de Jiu-Jitsu e Treinamento Funcional dentro do condomínio, '
@@ -362,6 +366,8 @@ class ArenaConfig {
         'nome_professor': nomeProfessor,
         'whatsapp_professor': whatsappProfessor,
         'instagram': instagram,
+        'facebook': facebook,
+        'youtube': youtube,
         'local': local,
         'sobre': sobre,
         'bio_professor': bioProfessor,
@@ -379,6 +385,8 @@ class ArenaConfig {
       nomeProfessor: (m['nome_professor'] as String?) ?? p.nomeProfessor,
       whatsappProfessor: (m['whatsapp_professor'] as String?) ?? '',
       instagram: (m['instagram'] as String?) ?? '',
+      facebook: (m['facebook'] as String?) ?? '',
+      youtube: (m['youtube'] as String?) ?? '',
       local: (m['local'] as String?) ?? p.local,
       sobre: (m['sobre'] as String?) ?? p.sobre,
       bioProfessor: (m['bio_professor'] as String?) ?? bioPadrao,
