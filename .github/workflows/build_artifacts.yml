@@ -90,6 +90,7 @@ jobs:
       - name: Package Web artifact
         run: |
           cat << 'EOF' > build/web/_redirects
+          /.well-known/* /nao-encontrado.txt 404
           /arena/site /arena/ 301
           /arena/jiu-jitsu /arena/jiu-jitsu.html 200
           /arena/jiu-jitsu/ /arena/jiu-jitsu.html 200

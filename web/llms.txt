@@ -1,0 +1,16 @@
+# Futebol da Criançada — Flor do Ananin
+
+> Escolinha de futebol infantil colaborativa do Condomínio Flor do Ananin, Ananindeua, PA. No mesmo site fica a Arena do Prof. Fábio Peixoto, com aulas de Jiu-Jitsu e Treinamento Funcional na arena coberta do condomínio.
+
+## Páginas principais
+
+- [Futebol da Criançada](https://futeboldacriancada.com.br/): escolinha de futebol infantil do condomínio.
+- [Arena — Prof. Fábio Peixoto](https://futeboldacriancada.com.br/arena/): Jiu-Jitsu e Funcional para crianças e adultos; aula experimental grátis.
+- [Jiu-Jitsu](https://futeboldacriancada.com.br/arena/jiu-jitsu): turmas Kids (4 a 15 anos) e Adulto (a partir de 16 anos), graduação por faixas, horários e formulário de aula experimental.
+- [Funcional](https://futeboldacriancada.com.br/arena/funcional): treino funcional em grupo, roteiro da aula, horários e formulário de aula experimental.
+
+## Observações
+
+- Valores dos planos: informados pelo professor no contato ("Consulte" no site).
+- Horários e turmas podem mudar; a fonte atual é a página de cada modalidade.
+- A Área do Professor (https://futeboldacriancada.com.br/arena/app/) é restrita e não deve ser indexada.
