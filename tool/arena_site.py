@@ -101,13 +101,24 @@ GRADE_JJ = [
     ('Jiu-Jitsu Kids', [2, 4], '19:00', '20:00', '4 a 15 anos', True),
     ('Jiu-Jitsu Adulto', [2, 4], '20:00', '21:00', 'a partir de 16 anos', False),
 ]
+# Funcional: seg/qua/sex 19h-20h, informado pelo Dagoberto em 17/12/2026. Idade ainda não informada.
+GRADE_FUNCIONAL = [
+    ('Funcional (turma única)', [1, 3, 5], '19:00', '20:00', 'Idade a confirmar com o professor'),
+]
 IDADE_KIDS, IDADE_ADULTO = '4 a 15 anos', 'a partir de 16 anos'
 DIAS_CURTOS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 # Fotos reais (ponha o arquivo em web_arena/site/img/ e a página passa a mostrá-lo).
-FOTOS_REAIS = [
-    ('turma-kids.webp', 'Turma Kids de Jiu-Jitsu na arena', 'Foto real da turma Kids'),
-    ('tatame-arena.webp', 'Tatame na arena coberta do condomínio', 'Foto real do tatame na arena coberta'),
-]
+FOTOS_REAIS = {
+    'jiu_jitsu': [
+        ('turma-kids.webp', 'Turma Kids de Jiu-Jitsu na arena', 'Foto real da turma Kids'),
+        ('tatame-arena.webp', 'Tatame na arena coberta do condomínio', 'Foto real do tatame na arena coberta'),
+    ],
+    'funcional': [
+        ('arena-coberta.webp', 'Arena coberta do Condomínio Flor do Ananin', 'Foto real da arena coberta'),
+        ('equipamentos-funcional.webp', 'Equipamentos do treino funcional', 'Foto real dos equipamentos'),
+        ('aula-funcional.webp', 'Aula de Funcional na arena', 'Foto real de uma aula de Funcional'),
+    ],
+}
 SECOES_FUNCIONAL = [('treino', 'O treino'), ('horarios', 'Horários'), ('planos', 'Planos'), ('professor', 'Professor')]
 POR_QUE = [
     ('roofing', 'Arena coberta', 'Treino garantido com sol ou chuva, dentro do condomínio.'),
@@ -120,6 +131,10 @@ FAQ_FUNCIONAL = [
     ('Quantas vezes por semana devo treinar?', 'Para começar, 2 a 3 vezes por semana já trazem resultado. Veja os horários acima.'),
     ('Tenho alguma lesão. Posso fazer?', 'Conte ao professor antes da aula. Em casos de problema de saúde, traga a liberação do seu médico.'),
     ('A aula experimental é mesmo gratuita?', 'Sim. Deixe seu contato no formulário e o professor combina o melhor dia com você.'),
+    ('Quais são os dias e horários?', 'Segunda, quarta e sexta, das 19h às 20h, na arena coberta do condomínio. É um horário único.'),
+    ('Tem idade mínima?', 'A idade é combinada com o professor. Informe a idade no formulário e ele orienta.'),
+    ('Preciso morar no condomínio?', 'As aulas acontecem na arena do condomínio. Para visitantes, fale com o professor sobre as regras de acesso.'),
+    ('Quanto custa?', 'Os valores são passados no contato. Escolha um plano ou deixe seu contato no formulário e o professor responde pelo WhatsApp.'),
 ]
 FAQ_GERAIS = [
     ('A aula experimental é mesmo gratuita?', 'Sim. Deixe seu contato no formulário e o professor combina o melhor dia com você.'),
@@ -236,17 +251,19 @@ def vezes(n):
     return f'{n} vez por semana' if n == 1 else f'{n} vezes por semana'
 
 
-def cartao_turma_jj(nome, dias, ini, fim, publico):
+def cartao_turma(nome, dias, ini, fim, publico, mod='jiu_jitsu'):
     m = lambda h: int(h[:2]) * 60 + int(h[3:])
-    return (f'<li class="cartao turma"><span class="chip">{ic("sports_martial_arts")}Jiu-Jitsu</span>'
+    chip = (f'<span class="chip fun">{ic("fitness_center")}Funcional</span>' if mod == 'funcional'
+            else f'<span class="chip">{ic("sports_martial_arts")}Jiu-Jitsu</span>')
+    return (f'<li class="cartao turma">{chip}'
             f'<h3 class="t">{nome}</h3><p class="dias">{" · ".join(DIAS_CURTOS[d - 1] for d in dias)}</p>'
             f'<p>{ini} às {fim} ({m(fim) - m(ini)} min)</p><p class="p">{publico}</p>'
             f'<p class="v">{vezes(len(dias))}</p></li>')
 
 
-def fotos_reais():
+def fotos_reais(mod):
     h = ''
-    for arq, alt, rotulo in FOTOS_REAIS:
+    for arq, alt, rotulo in FOTOS_REAIS[mod]:
         if (FONTE / 'img' / arq).exists():
             h += (f'<figure class="foto-real"><img src="{P}img/{arq}" width="800" height="600" alt="{e(alt)}" '
                   f'loading="lazy" decoding="async"></figure>')
@@ -260,8 +277,10 @@ def fotos_reais():
 def horarios(mod, titulo, extra=''):
     corpo, vazio = '', ''
     if mod in ('jiu_jitsu', 'todas'):
-        corpo = ''.join(cartao_turma_jj(n, d, i, f, pub) for n, d, i, f, pub, _ in GRADE_JJ)
-    else:
+        corpo += ''.join(cartao_turma(n, d, i, f, pub) for n, d, i, f, pub, _ in GRADE_JJ)
+    if mod in ('funcional', 'todas'):
+        corpo += ''.join(cartao_turma(n, d, i, f, pub, 'funcional') for n, d, i, f, pub in GRADE_FUNCIONAL)
+    if not corpo:
         vazio = '<p class="centro" data-vazio>Grade em montagem — fale com o professor pelo formulário abaixo.</p>'
     return secao(titulo, f'<ul class="grade" data-horarios="{mod}">{corpo}</ul>{vazio}{extra}',
                  'Grade semanal na arena coberta do condomínio.', branca=True, id_='horarios')
@@ -273,6 +292,8 @@ def planos(mod):
         ('Funcional', 'Turmas de Funcional', 'funcional', 'fitness_center', mod == 'funcional'),
         ('Combo', 'Jiu-Jitsu + Funcional', 'combo', 'workspace_premium', mod is None),
     ]
+    if mod == 'funcional':
+        itens = [itens[1], itens[0], itens[2]]  # na página de Funcional, o Funcional vem primeiro
     h = ''
     for nome, desc, chave, icone, dest in itens:
         btn = 'btn btn-ouro' if dest else 'btn btn-linha'
@@ -308,6 +329,8 @@ def formulario(mod):
         marcado = ' checked' if valor == mod else ''
         return (f'<label><input type="radio" name="modalidade" value="{valor}"{marcado}>'
                 f'{ic(icone)}{rotulo}</label>')
+    exemplo = ('Ex.: perder peso, ganhar condicionamento, voltar a treinar' if mod == 'funcional'
+               else 'Ex.: para meu filho / para mim, iniciante')
     corpo = f'''<div class="cartao form">
 <form id="form-aula" novalidate>
   <fieldset style="border:0;margin:0;padding:0"><legend class="sr-only">Modalidade</legend>
@@ -316,7 +339,7 @@ def formulario(mod):
   <label class="campo"><span>WhatsApp</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(91) 9 0000-0000" aria-describedby="erro-whatsapp" required><em id="erro-whatsapp" data-erro="whatsapp" hidden></em></label>
   <label class="campo"><span>Idade de quem vai treinar (opcional)</span><input name="idade" type="number" inputmode="numeric" min="3" max="99" placeholder="Ex.: 8"></label>
   <label class="campo" data-campo-horario hidden><span>Dia e horário da aula experimental (opcional)</span><select name="horario"><option value="">Sem preferência</option></select></label>
-  <label class="campo"><span>Observação (opcional)</span><input name="obs" placeholder="Ex.: para meu filho / para mim, iniciante"></label>
+  <label class="campo"><span>Objetivo ou observação (opcional)</span><input name="obs" placeholder="{exemplo}"></label>
   <input type="hidden" name="plano"><p class="plano-esc" data-plano-esc hidden>Plano escolhido: <b></b></p>
   <p class="priv">Seu nome e WhatsApp são usados só para o professor combinar a aula experimental com você.</p>
   <p class="erro" role="alert" hidden>Não conseguimos enviar agora. Tente de novo ou chame no WhatsApp.</p>
@@ -328,10 +351,12 @@ def formulario(mod):
                  'Deixe seu contato e o professor responde pelo WhatsApp.', id_='formulario')
 
 
-def professor_claro():
+def professor_claro(foto=True):
+    retrato = (f'<div class="anel"><img src="{P}img/prof_fabio.jpg" width="180" height="180" alt="{NOME}" loading="lazy"></div>'
+               if foto else '')
     return f'''<section class="prof" id="professor"><div class="in">
 <h2 class="t">Quem é o professor</h2>
-<div class="lado"><div class="anel"><img src="{P}img/prof_fabio.jpg" width="180" height="180" alt="{NOME}" loading="lazy"></div>
+<div class="lado{'' if foto else ' so-texto'}">{retrato}
 <div><h3 class="t" data-cfg="nome">{NOME}</h3><p class="esp">Jiu-Jitsu &amp; Funcional</p><p class="bio" data-cfg="bio">{e(BIO)}</p></div></div>
 </div></section>'''
 
@@ -445,9 +470,9 @@ def pagina_funcional():
 {secao('Para quem é o Funcional', f'<ul class="grade">{topicos}</ul>', 'Escolha uma ou combine com o Jiu-Jitsu.', id_='treino')}
 {secao('Como é uma aula', f'<div class="duas">{ilus("funcional-turma")}<div class="cartao roteiro"><ol style="list-style:none;padding:0;margin:0">{etapas}</ol></div></div>', 'Cerca de 55 minutos, em grupo, com o professor corrigindo de perto.', branca=True)}
 {por_que()}
-{horarios('funcional', 'Horários')}
+{horarios('funcional', 'Horários', fotos_reais('funcional'))}
 {planos('funcional')}
-{professor_claro()}
+{professor_claro(foto=False)}
 {primeira_aula(PRIMEIRA_FUNCIONAL, 'funcional-turma')}
 {depoimentos_claros()}
 {perguntas(FAQ_FUNCIONAL)}
@@ -537,7 +562,7 @@ def pagina_jiu_jitsu():
   <ul class="progs">{progs}</ul>
 </div></section>
 {secao('Como funciona a graduação', faixas, 'Cada presença conta. Com tempo de treino e evolução, vêm os graus (listras brancas na ponta preta) e depois a próxima faixa.')}
-{horarios('jiu_jitsu', 'Horários de Jiu-Jitsu', fotos_reais())}
+{horarios('jiu_jitsu', 'Horários de Jiu-Jitsu', fotos_reais('jiu_jitsu'))}
 <section class="bloco preto conv"><div class="wrap12">
   <h2 class="d tit-duplo"><span>A primeira aula é por nossa conta.</span> <span class="ouro">Venha conhecer o tatame!</span></h2>
   <a class="bjj" href="#formulario" data-agendar>Quero agendar</a>
@@ -664,6 +689,8 @@ def gerar(destino: Path, ga4: str):
     chave = limpar(os.environ.get('SUPABASE_ANON_KEY', ''))
     grade = [{'nome': n, 'modalidade': 'jiu_jitsu', 'dias_semana': d, 'hora_inicio': i, 'hora_fim': f,
               'publico': pub, 'vagas': None, 'padrao': True} for n, d, i, f, pub, _ in GRADE_JJ]
+    grade += [{'nome': n, 'modalidade': 'funcional', 'dias_semana': d, 'hora_inicio': i, 'hora_fim': f,
+               'publico': pub, 'vagas': None, 'padrao': True} for n, d, i, f, pub in GRADE_FUNCIONAL]
     cfg_js = json.dumps({'url': url, 'key': chave, 'ga': ga4, 'precos': MOSTRAR_PRECOS, 'grade': grade,
                          'idadeKids': IDADE_KIDS, 'idadeAdulto': IDADE_ADULTO}, ensure_ascii=False).replace('</', '<\\/')
 

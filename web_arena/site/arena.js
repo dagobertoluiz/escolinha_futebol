@@ -113,11 +113,15 @@
       .map(function (l) { return turma(l.dados); })
       .filter(function (t) { return t.ativa; })
       .sort(function (a, b) { return (ordem[a.modalidade] - ordem[b.modalidade]) || a.inicio.localeCompare(b.inicio); });
-    // Jiu-Jitsu: turma ainda não cadastrada no painel usa a grade informada (window.ARENA.grade).
-    var jj = turmas.filter(function (t) { return t.modalidade === 'jiu_jitsu'; });
+    // Turma ainda não cadastrada no painel usa a grade informada (window.ARENA.grade).
+    // Jiu-Jitsu: Kids e Adulto contam separado; Funcional: qualquer turma do painel substitui.
+    var doPainel = turmas.slice();
     (A.grade || []).forEach(function (g) {
       var p = turma(g);
-      if (!jj.some(function (t) { return t.kids === p.kids; })) turmas.push(p);
+      var tem = doPainel.some(function (t) {
+        return t.modalidade === p.modalidade && (p.modalidade !== 'jiu_jitsu' || t.kids === p.kids);
+      });
+      if (!tem) turmas.push(p);
     });
     turmas.sort(function (a, b) { return (ordem[a.modalidade] - ordem[b.modalidade]) || a.inicio.localeCompare(b.inicio); });
     var cfg = {};
