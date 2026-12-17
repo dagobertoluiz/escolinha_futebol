@@ -50,35 +50,39 @@ header .btn{min-height:44px;padding:0 18px;font-size:15px}
 @media(max-width:480px){header .btn{display:none}}
 
 /* hero */
-.hero{background:var(--night);color:#fff;position:relative;overflow:hidden;padding-block:clamp(40px,6vw,80px) 0}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(24px,4vw,56px);align-items:center;padding-inline:max(5vw,16px)}
-.tag{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#cfe0d3;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);padding:8px 14px;border-radius:999px}
-.tag i{width:8px;height:8px;border-radius:50%;background:var(--cone);box-shadow:0 0 0 4px rgba(255,106,43,.25)}
-.hero h1{margin:20px 0 18px}
-.hero h1 span{display:block;color:#fff;opacity:.62;font-size:.55em;font-weight:800;margin-top:8px}
+.hero{background:var(--night);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);max-width:none;min-height:min(calc(100svh - 68px),780px)}
+.hero .txt{align-self:center;padding:clamp(40px,6vw,80px) clamp(24px,4vw,56px) clamp(40px,6vw,80px) max(5vw,16px,calc((100vw - 1240px)/2))}
+.hero h1{margin:0 0 20px;font-size:clamp(44px,6.4vw,84px)}
 .hero p{color:#c8d6cc;font-size:18px;max-width:46ch}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .facts{display:flex;flex-wrap:wrap;gap:28px;margin-top:36px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12)}
 .facts b{display:block;font:900 30px/1 Archivo,sans-serif;font-stretch:110%;color:#fff}
 .facts span{font-size:14px;color:#a9bbae}
-.hero{padding-bottom:clamp(40px,6vw,80px)}
-.car{position:relative;border-radius:28px;overflow:hidden;background:var(--night2);box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
-.trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/3}
+.car{position:relative;overflow:hidden;background:var(--night2);height:100%}
+.car::before{content:"";position:absolute;inset:0 auto 0 0;width:90px;background:linear-gradient(90deg,var(--night),transparent);z-index:1;pointer-events:none}
+.trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:100%}
 .trilho::-webkit-scrollbar{display:none}
 .trilho figure{flex:0 0 100%;margin:0;position:relative;scroll-snap-align:start}
 .trilho img{width:100%;height:100%;object-fit:cover}
-.trilho figcaption{position:absolute;inset:auto 0 0 0;padding:64px 22px 54px;background:linear-gradient(transparent,rgba(5,10,7,.85));color:#fff;font-weight:600;font-size:17px}
+.trilho figcaption{position:absolute;inset:auto 0 0 0;z-index:2;padding:80px max(22px,5%) 60px;background:linear-gradient(transparent,rgba(5,10,7,.85));color:#fff;font-weight:600;font-size:17px}
 .seta{position:absolute;top:50%;translate:0 -50%;width:48px;height:48px;border-radius:50%;border:0;background:rgba(12,22,17,.6);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:pointer}
 .seta:hover{background:var(--cone)}
 .seta svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.ant{left:14px}.prox{right:14px}
-.pontos{position:absolute;left:22px;bottom:20px;display:flex;gap:6px}
+.ant{left:24px;z-index:2}.prox{right:24px}
+.pontos{position:absolute;left:max(22px,5%);bottom:24px;z-index:2;display:flex;gap:6px}
 .pontos button{width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
 .pontos button::before{content:"";width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.5);transition:width .25s}
 .pontos button[aria-current=true]::before{width:24px;background:var(--cone)}
+.pausa{position:absolute;right:max(22px,5%);bottom:16px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(12,22,17,.6);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:pointer}
+.pausa:hover{background:var(--cone)}
+.pausa svg{width:18px;height:18px}
+.pausa .ii{stroke:#fff;stroke-width:3;stroke-linecap:round}
+.pausa .pl{fill:#fff;display:none}
+.pausa[aria-pressed=true] .ii{display:none}.pausa[aria-pressed=true] .pl{display:block}
 .ilustr{position:absolute;right:14px;top:14px;margin:0;font-size:13px;color:#fff;background:rgba(12,22,17,.55);backdrop-filter:blur(6px);padding:4px 10px;border-radius:99px}
-@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.seta{display:none}.car{border-radius:20px}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0}.hero .txt{padding-right:max(5vw,16px)}.car{height:auto}.car::before{display:none}.trilho{aspect-ratio:4/3;height:auto}}
+@media(max-width:520px){.seta{display:none}}
 
 /* para quem */
 .who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:40px}
@@ -229,9 +233,8 @@ button[disabled]{opacity:.6;cursor:wait}
 <main id="topo">
 <section class="hero">
   <div class="wrap">
-    <div>
-      <span class="tag"><i></i>Arena coberta · Flor do Ananin, Ananindeua/PA</span>
-      <h1>Treino funcional em Ananindeua<span>com o Prof. Fábio Peixoto</span></h1>
+    <div class="txt">
+      <h1>Treino funcional</h1>
       <p>Força, condicionamento e mobilidade em treinos dinâmicos, adaptados ao seu nível — do iniciante a quem já treina.</p>
       <div class="cta">
         <a class="btn hot" href="#agendar" data-agendar>Agendar aula experimental grátis</a>
@@ -248,6 +251,7 @@ button[disabled]{opacity:.6;cursor:wait}
       <button class="seta ant" id="ant" type="button" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="seta prox" id="prox" type="button" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="pontos" id="pontos"></div>
+      <button class="pausa" id="pausa" type="button" aria-pressed="false" aria-label="Pausar fotos"><svg viewBox="0 0 24 24"><path class="ii" d="M8 5v14M16 5v14"/><path class="pl" d="M7 5l12 7-12 7z"/></svg></button>
       <p class="ilustr">Fotos ilustrativas</p>
     </div>
   </div>
@@ -421,23 +425,24 @@ const fotos=[
  ['/arena/img/funcional/abdominal-720.webp','/arena/img/funcional/abdominal-1280.webp','Abdômen e lombar para fechar a aula']];
 {
  const tr=document.getElementById('trilho'),pt=document.getElementById('pontos');
- tr.innerHTML=fotos.map(([p,g,t],i)=>`<figure aria-roledescription="slide" aria-label="${i+1} de ${fotos.length}"><img src="${p}" srcset="${p} 720w, ${g} 1280w" sizes="(min-width: 860px) 55vw, 100vw" width="1280" height="960" alt="${t}"${i?' loading="lazy"':' fetchpriority="high"'}><figcaption>${t}</figcaption></figure>`).join('');
+ tr.innerHTML=fotos.map(([p,g,t],i)=>`<figure aria-roledescription="slide" aria-label="${i+1} de ${fotos.length}"><img src="${p}" srcset="${p} 720w, ${g} 1280w" sizes="(min-width: 860px) 52vw, 100vw" width="1280" height="960" alt="${t}"${i?' loading="lazy"':' fetchpriority="high"'}><figcaption>${t}</figcaption></figure>`).join('');
  pt.innerHTML=fotos.map((f,i)=>`<button type="button" aria-label="Foto ${i+1}"></button>`).join('');
- const figs=[...tr.children],bts=[...pt.children];let atual=0,timer=null;
- const ir=i=>{atual=(i+figs.length)%figs.length;tr.scrollTo({left:figs[atual].offsetLeft,behavior:'smooth'})};
+ const figs=[...tr.children],bts=[...pt.children],pa=document.getElementById('pausa');
+ const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let atual=0,timer=null,pausado=false;
+ const ir=i=>{atual=(i+figs.length)%figs.length;tr.scrollTo({left:figs[atual].offsetLeft,behavior:calmo?'auto':'smooth'})};
  const marcar=()=>{atual=Math.round(tr.scrollLeft/tr.clientWidth);bts.forEach((b,i)=>b.setAttribute('aria-current',i===atual))};
  tr.addEventListener('scroll',()=>requestAnimationFrame(marcar),{passive:true});marcar();
- document.getElementById('ant').onclick=()=>{ir(atual-1);parar()};
- document.getElementById('prox').onclick=()=>{ir(atual+1);parar()};
- bts.forEach((b,i)=>b.onclick=()=>{ir(i);parar()});
- tr.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){ir(atual-1);parar()}if(e.key==='ArrowRight'){ir(atual+1);parar()}});
- const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const tocar=()=>{if(!calmo&&!timer)timer=setInterval(()=>ir(atual+1),5000)};
- function parar(){clearInterval(timer);timer=null}
- const car=document.getElementById('car');
- car.addEventListener('mouseenter',parar);car.addEventListener('mouseleave',tocar);
- car.addEventListener('focusin',parar);tr.addEventListener('touchstart',parar,{passive:true});
- document.addEventListener('visibilitychange',()=>document.hidden?parar():tocar());
+ /* Troca sozinha a cada 5 s; mexer no carrossel só reinicia a contagem. Pausa só pelo botão ou com a aba escondida. */
+ const tocar=()=>{clearInterval(timer);timer=pausado||document.hidden?null:setInterval(()=>ir(atual+1),5000)};
+ const mexeu=()=>tocar();
+ document.getElementById('ant').onclick=()=>{ir(atual-1);mexeu()};
+ document.getElementById('prox').onclick=()=>{ir(atual+1);mexeu()};
+ bts.forEach((b,i)=>b.onclick=()=>{ir(i);mexeu()});
+ tr.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){ir(atual-1);mexeu()}if(e.key==='ArrowRight'){ir(atual+1);mexeu()}});
+ tr.addEventListener('touchend',mexeu,{passive:true});
+ pa.onclick=()=>{pausado=!pausado;pa.setAttribute('aria-pressed',pausado);pa.setAttribute('aria-label',pausado?'Continuar fotos':'Pausar fotos');tocar()};
+ document.addEventListener('visibilitychange',tocar);
  tocar();
 }
 const who=[
