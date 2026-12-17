@@ -88,3 +88,10 @@ Medido no ar com o Flutter, antes da mudança: Desempenho 60.
 - Cada ícone só aparece quando o professor preenche o dado em **Área do Professor → Configurações**:
   WhatsApp, Instagram, Facebook e YouTube. O Facebook e o YouTube aceitam o link completo ou só o usuário/@canal.
 - Nada preenchido = nenhum ícone (o site não inventa link).
+
+## Credencial do professor
+
+- Informada pelo Dagoberto em 17/12: **faixa preta de Jiu-Jitsu, diplomado pela CBJJ e pela IBJJF**.
+- Jiu-Jitsu: dois selos ("Diplomado pela CBJJ" e "Diplomado pela IBJJF") abaixo de "FAIXA PRETA · FABINHO TEAM JIU-JITSU".
+- Início e Funcional: linha com selo no bloco "Quem é o professor". Também citada no `web/llms.txt`.
+- Ainda sem dado (não publicar): grau da faixa preta, anos de experiência, número de registro, CREF.

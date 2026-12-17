@@ -369,13 +369,21 @@ def formulario(mod):
                  'Deixe seu contato e o professor responde pelo WhatsApp.', id_='formulario')
 
 
+# Credencial informada pelo Dagoberto (17/12): faixa preta, diplomado pela CBJJ e pela IBJJF.
+CREDENCIAL = 'Faixa preta de Jiu-Jitsu, diplomado pela CBJJ e pela IBJJF'
+SELOS = ('<ul class="selos">'
+         f'<li>{ic("verified")}<span>Diplomado pela <abbr title="Confederação Brasileira de Jiu-Jitsu">CBJJ</abbr></span></li>'
+         f'<li>{ic("verified")}<span>Diplomado pela <abbr title="International Brazilian Jiu-Jitsu Federation">IBJJF</abbr></span></li>'
+         '</ul>')
+
+
 def professor_claro(foto=True):
     retrato = (f'<div class="anel"><img src="{P}img/prof_fabio.jpg" width="180" height="180" alt="{NOME}" loading="lazy"></div>'
                if foto else '')
     return f'''<section class="prof" id="professor"><div class="in">
 <h2 class="t">Quem é o professor</h2>
 <div class="lado{'' if foto else ' so-texto'}">{retrato}
-<div><h3 class="t" data-cfg="nome">{NOME}</h3><p class="esp">Jiu-Jitsu &amp; Funcional</p><p class="bio" data-cfg="bio">{e(BIO)}</p></div></div>
+<div><h3 class="t" data-cfg="nome">{NOME}</h3><p class="esp">Jiu-Jitsu &amp; Funcional</p><p class="cred">{ic('verified')}<span>{CREDENCIAL}</span></p><p class="bio" data-cfg="bio">{e(BIO)}</p></div></div>
 </div></section>'''
 
 
@@ -567,6 +575,7 @@ def pagina_jiu_jitsu():
   <div class="txt"><p class="rotulo">O PROFESSOR</p>
     <h2 class="d tit-duplo"><span class="vazado" data-cfg="nome-1">Fábio</span> <span class="ouro" data-cfg="nome-2">Peixoto</span></h2>
     <p class="grad">FAIXA PRETA · FABINHO TEAM JIU-JITSU</p>
+    {SELOS}
     <p class="bio" data-cfg="bio">{e(BIO)}</p>
     <a class="bjj" href="#formulario">Fale com o professor</a></div>
 </div></section>
