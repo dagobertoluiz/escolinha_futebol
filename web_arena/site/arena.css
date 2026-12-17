@@ -276,7 +276,7 @@ section,[id]{scroll-margin-top:calc(var(--topo) + 3px)}
 .car figure{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 2.5s ease-in-out}
 .car figure.on{opacity:1}
 .car figure img{width:100%;height:100%;object-fit:cover}
-.car figure.on img{animation:zoom 50s linear forwards}
+.car figure.on img{animation:zoom 7s linear forwards}
 @keyframes zoom{from{transform:scale(1)}to{transform:scale(1.05)}}
 .car .veu{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,18,12,0) 15%,rgba(10,18,12,.82) 40%,rgba(10,18,12,.96) 60%)}
 .car .veu2{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 65%,rgba(10,18,12,.9))}
@@ -317,7 +317,7 @@ section,[id]{scroll-margin-top:calc(var(--topo) + 3px)}
 .barras i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.24);position:relative;overflow:hidden}
 .barras i::after{content:"";position:absolute;inset:0;background:var(--ouro);transform:scaleX(0);transform-origin:left}
 .barras .feita i::after{transform:scaleX(1)}
-.barras .on i::after{animation:enche 50s linear forwards}
+.barras .on i::after{animation:enche 7s linear forwards}
 @keyframes enche{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 /* Benefícios */

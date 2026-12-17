@@ -410,6 +410,19 @@
     var total = figs.length;
     var atual = 0;
     var relogio = null;
+    var TEMPO = 7000; // 7 s por foto (o mesmo tempo das animações no CSS)
+    // Ordem aleatória sem repetir: embaralha as fotos e só repete depois de mostrar todas.
+    var fila = [];
+    var sortear = function () {
+      if (!fila.length) {
+        for (var k = 0; k < total; k++) if (k !== atual) fila.push(k);
+        for (var j = fila.length - 1; j > 0; j--) {
+          var r = Math.floor(Math.random() * (j + 1));
+          var t = fila[j]; fila[j] = fila[r]; fila[r] = t;
+        }
+      }
+      return fila.shift();
+    };
     var carregarFoto = function (f) {
       var img = f.querySelector('img');
       if (img.getAttribute('data-srcset')) {
@@ -418,8 +431,8 @@
         img.removeAttribute('data-srcset');
       }
     };
-    // O tempo nunca para (nem com o mouse em cima): só muda antes da hora
-    // quando alguém clica nas setas ou nas barrinhas.
+    // O tempo nunca para (nem com o mouse em cima): troca sozinha a cada 7 s, em ordem
+    // aleatória; setas e barrinhas continuam indo para a foto anterior/seguinte/escolhida.
     var ir = function (n) {
       n = (n + total) % total;
       carregarFoto(figs[n]);
@@ -438,7 +451,7 @@
       leg.querySelector('span').textContent = f.getAttribute('data-desc');
       atual = n;
       clearTimeout(relogio);
-      if (!parado) relogio = setTimeout(function () { ir(atual + 1); }, 50000);
+      if (!parado) relogio = setTimeout(function () { ir(sortear()); }, TEMPO);
     };
     // Pausa só quando a pessoa pede (botão); o mouse em cima não para a troca.
     pausa.addEventListener('click', function () {
@@ -451,7 +464,7 @@
     setas[0].addEventListener('click', function () { ir(atual - 1); });
     setas[1].addEventListener('click', function () { ir(atual + 1); });
     barras.forEach(function (b, i) { b.addEventListener('click', function () { ir(i); }); });
-    relogio = setTimeout(function () { ir(1); }, 50000);
+    relogio = setTimeout(function () { ir(sortear()); }, TEMPO);
     // Depois que a página carregou, busca as outras fotos sem pressa.
     window.addEventListener('load', function () {
       setTimeout(function () { figs.slice(1).forEach(carregarFoto); }, 3000);
