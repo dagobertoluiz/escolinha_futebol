@@ -92,11 +92,18 @@ FAQ_JJ = [
     ('Como funciona a graduação?', 'Cada presença é registrada no sistema. Com tempo de treino e evolução técnica, o aluno recebe graus (listras) e depois a próxima faixa.'),
     ('Preciso morar no condomínio?', 'As aulas acontecem na arena do condomínio. Para visitantes, fale com o professor sobre as regras de acesso.'),
 ]
+SECOES_FUNCIONAL = [('treino', 'O treino'), ('horarios', 'Horários'), ('planos', 'Planos'), ('professor', 'Professor')]
+POR_QUE = [
+    ('roofing', 'Arena coberta', 'Treino garantido com sol ou chuva, dentro do condomínio.'),
+    ('groups', 'Turmas por idade', 'Kids e adultos em horários separados, com atenção a cada aluno.'),
+    ('verified', 'Acompanhamento', 'Presença, graduação e evolução registradas no sistema.'),
+]
 FAQ_FUNCIONAL = [
     ('Nunca treinei. Vou conseguir acompanhar?', 'Sim. Cada exercício tem versão mais fácil e mais difícil; você faz no seu ritmo.'),
     ('Qual a diferença para a academia?', 'É em grupo, com o professor corrigindo de perto e treino diferente a cada aula. Ninguém fica sozinho em um aparelho.'),
-    ('Quantas vezes por semana devo treinar?', 'Para começar, 2 a 3 vezes por semana já trazem resultado. Veja os horários abaixo.'),
+    ('Quantas vezes por semana devo treinar?', 'Para começar, 2 a 3 vezes por semana já trazem resultado. Veja os horários acima.'),
     ('Tenho alguma lesão. Posso fazer?', 'Conte ao professor antes da aula. Em casos de problema de saúde, traga a liberação do seu médico.'),
+    ('A aula experimental é mesmo gratuita?', 'Sim. Deixe seu contato no formulário e o professor combina o melhor dia com você.'),
 ]
 FAQ_GERAIS = [
     ('A aula experimental é mesmo gratuita?', 'Sim. Deixe seu contato no formulário e o professor combina o melhor dia com você.'),
@@ -171,15 +178,27 @@ def topo(atual, jj=False):
     else:
         marca = (ic('sports_martial_arts') + f'<span class="nome-longo" data-cfg="nome">{NOME}</span>'
                  '<span class="nome-curto">Prof. Fábio</span>')
-    links = (link(P, 'Início', atual == 'inicio') + link(P + 'jiu-jitsu', 'Jiu-Jitsu', atual == 'jiu_jitsu')
-             + link(P + 'funcional', 'Funcional', atual == 'funcional'))
+    paginas = [link(P, 'Início', atual == 'inicio'), link(P + 'jiu-jitsu', 'Jiu-Jitsu', atual == 'jiu_jitsu'),
+               link(P + 'funcional', 'Funcional', atual == 'funcional')]
+    if atual == 'funcional':
+        # Página de Funcional: o topo navega pelas seções; as outras páginas ficam no menu.
+        marca = (ic('sports_martial_arts') + f'<span class="nome-longo"><span data-cfg="nome">{NOME}</span>'
+                 '<small>JIU-JITSU &amp; FUNCIONAL</small></span><span class="nome-curto">Prof. Fábio</span>')
+        ancoras = [f'<a href="#{i}">{t}</a>' for i, t in SECOES_FUNCIONAL]
+        nav = ''.join(ancoras)
+        menu = ''.join(f'<li>{a}</li>' for a in ancoras) + '<li><hr></li>' + ''.join(
+            f'<li>{a}</li>' for a in (paginas[0], paginas[1]))
+    else:
+        nav = ''.join(paginas)
+        menu = ''.join(f'<li>{a}</li>' for a in paginas) + '<li><hr></li>'
+    # Na marca com subtítulo visível, o nome acessível é o próprio texto (evita divergência rótulo × texto).
+    rotulo = '' if atual == 'funcional' else f' aria-label="{NOME} — página inicial"'
     return f'''<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo"><div class="in">
-  <a class="marca" href="{P}" aria-label="{NOME} — página inicial">{marca}</a>
-  <nav class="nav" aria-label="Páginas">{links}<a class="prof" href="{P}app/">{ic('lock_outline')}Área do Professor</a></nav>
+  <a class="marca" href="{P}"{rotulo}>{marca}</a>
+  <nav class="nav" aria-label="{'Seções' if atual == 'funcional' else 'Páginas'}">{nav}<a class="prof" href="{P}app/">{ic('lock_outline')}Área do Professor</a></nav>
   <details class="menu"><summary aria-label="Menu">{ic('menu')}</summary>
-    <ul><li>{link(P, 'Início', atual == 'inicio')}</li><li>{link(P + 'jiu-jitsu', 'Jiu-Jitsu', atual == 'jiu_jitsu')}</li>
-    <li>{link(P + 'funcional', 'Funcional', atual == 'funcional')}</li><li><hr></li><li><a href="{P}app/">Área do Professor</a></li></ul>
+    <ul>{menu}<li><a href="{P}app/">Área do Professor</a></li></ul>
   </details>
 </div></header>'''
 
@@ -234,7 +253,7 @@ def planos(mod):
               '<p class="desc">Sem compromisso</p><p class="t preco">Grátis</p>'
               '<p class="obs">Venha de roupa de treino e traga água. Veja abaixo como se preparar.</p></li>')
     return secao('Planos', f'<ul class="grade">{h}</ul>',
-                 'Mensalidade simples. Quer as duas modalidades? Veja o Combo.')
+                 'Mensalidade simples. Quer as duas modalidades? Veja o Combo.', id_='planos')
 
 
 def primeira_aula(itens, ilustracao):
@@ -274,7 +293,7 @@ def formulario(mod):
 
 
 def professor_claro():
-    return f'''<section class="prof"><div class="in">
+    return f'''<section class="prof" id="professor"><div class="in">
 <h2 class="t">Quem é o professor</h2>
 <div class="lado"><div class="anel"><img src="{P}img/prof_fabio.jpg" width="180" height="180" alt="{NOME}" loading="lazy"></div>
 <div><h3 class="t" data-cfg="nome">{NOME}</h3><p class="esp">Jiu-Jitsu &amp; Funcional</p><p class="bio" data-cfg="bio">{e(BIO)}</p></div></div>
@@ -310,6 +329,21 @@ def rodape(mod):
 <a class="fab" href="https://wa.me/" data-wpp="botao_flutuante" data-wpp-mod="{wpp_mod}" data-so-fone hidden target="_blank" rel="noopener" aria-label="Falar com o professor no WhatsApp" title="Falar com o professor no WhatsApp">{ic('chat')}</a>'''
 
 
+def por_que(branca=False):
+    itens = ''.join(f'<li><span class="bolinha g">{ic(i)}</span><div><h3 class="t">{t}</h3><p>{x}</p></div></li>'
+                    for i, t, x in POR_QUE)
+    return secao('Por que treinar aqui', f'<div class="duas">{ilus("arena")}<ul class="itens">{itens}</ul></div>', branca=branca)
+
+
+def onde():
+    corpo = (f'<div class="duas"><div class="cartao roteiro"><h3 class="t" style="font-size:22px">Arena coberta — Flor do Ananin</h3>'
+             '<p style="margin-top:8px;line-height:1.5">As aulas são na arena coberta do condomínio. É coberta, então chuva não cancela aula.</p>'
+             f'<p style="margin-top:12px;color:var(--sec2)" data-cfg="local">{e(LOCAL)}</p>'
+             f'<div class="btns" style="margin-top:18px"><a class="btn btn-verde" data-mapa href="{MAPA}" target="_blank" rel="noopener">{ic("place")}Ver no Google Maps</a>'
+             f'<a class="btn btn-linha" href="#formulario" data-agendar>Agendar aula</a></div></div>{ilus("funcional")}</div>')
+    return secao('Onde treinar', corpo, 'Dentro do Condomínio Flor do Ananin, em Ananindeua/PA.', branca=True)
+
+
 def faixa(nome, base, listra, graus, w, h):
     ponta = '#B71C1C' if nome == 'Preta' else '#000'
     rot = nome if graus <= 0 else f'{nome} · {graus} {"grau" if graus == 1 else "graus"}'
@@ -329,11 +363,6 @@ def pagina_inicio():
                    f'<span class="chip{chip_cls}">{ic(icone)}{nome}</span>'
                    f'<h3 class="t" style="color:{cor}">{nome}</h3><p>{chamada}</p>'
                    f'<span class="ir" style="color:{cor}">Conhecer o {nome}{ic("arrow_forward")}</span></div></a>')
-    itens = ''.join(
-        f'<li><span class="bolinha g">{ic(i)}</span><div><h3 class="t">{t}</h3><p>{x}</p></div></li>'
-        for i, t, x in (('roofing', 'Arena coberta', 'Treino garantido com sol ou chuva, dentro do condomínio.'),
-                        ('groups', 'Turmas por idade', 'Kids e adultos em horários separados, com atenção a cada aluno.'),
-                        ('verified', 'Acompanhamento', 'Presença, graduação e evolução registradas no sistema.')))
     local_curto = LOCAL.split('—')[-1].strip()
     return f'''<main id="conteudo">
 <section class="hero ini"><div class="wrap in">
@@ -347,7 +376,7 @@ def pagina_inicio():
   </div>
 </div></section>
 {secao('Duas modalidades, um só lugar', f'<div class="portas">{portas}</div>', 'Escolha uma ou combine as duas.')}
-{secao('Por que treinar aqui', f'<div class="duas">{ilus("arena")}<ul class="itens">{itens}</ul></div>', branca=True)}
+{por_que(branca=True)}
 {horarios('todas', 'Horários')}
 {planos(None)}
 {professor_claro()}
@@ -367,21 +396,26 @@ def pagina_funcional():
         etapas += (f'<li class="etapa"><span class="n"><b>{n}</b>{linha}</span>'
                    f'<div class="x"><strong>{titulo} · {tempo}</strong><p>{texto}</p></div></li>')
     return f'''<main id="conteudo">
-<section class="hero mod"><div class="wrap in">
-  {ilus('funcional', eager=True)}
-  <div class="txt"><p class="etq">TREINAMENTO FUNCIONAL</p>
-    <h1 class="t">Funcional na arena do condomínio</h1>
-    <p class="sub">Treinos dinâmicos de força, condicionamento e mobilidade, adaptados ao seu nível — do iniciante a quem já treina.</p>
-    {botoes_chamada()}</div>
+<section class="hero ini"><div class="wrap in">
+  <div class="foto-anel"><img src="{P}img/prof_fabio.jpg" width="240" height="240" alt="{NOME}" fetchpriority="high"></div>
+  <div class="txt">
+    <span class="selo">ARENA FLOR DO ANANIN · ANANINDEUA/PA</span>
+    <h1 class="t nome" style="text-transform:uppercase">Treino funcional<br>em Ananindeua</h1>
+    <p class="t linha"><span data-cfg="nome">{NOME}</span><span class="ouro">  ·  <span>Jiu-Jitsu &amp; Funcional</span></span></p>
+    <p class="sobre">Treinos dinâmicos de força, condicionamento e mobilidade, adaptados ao seu nível — do iniciante a quem já treina. Na arena coberta do Condomínio Flor do Ananin.</p>
+    {botoes_chamada()}
+  </div>
 </div></section>
-{secao('Para quem é o Funcional', f'<ul class="grade">{topicos}</ul>')}
-{secao('Como é uma aula', f'<div class="duas">{ilus("funcional-turma")}<div class="cartao roteiro"><ol style="list-style:none;padding:0">{etapas}</ol></div></div>', 'Cerca de 55 minutos, em grupo, com o professor corrigindo de perto.', branca=True)}
-{horarios('funcional', 'Horários de Funcional')}
-{primeira_aula(PRIMEIRA_FUNCIONAL, 'funcional-turma')}
-{depoimentos_claros()}
+{secao('Para quem é o Funcional', f'<ul class="grade">{topicos}</ul>', 'Escolha uma ou combine com o Jiu-Jitsu.', id_='treino')}
+{secao('Como é uma aula', f'<div class="duas">{ilus("funcional-turma")}<div class="cartao roteiro"><ol style="list-style:none;padding:0;margin:0">{etapas}</ol></div></div>', 'Cerca de 55 minutos, em grupo, com o professor corrigindo de perto.', branca=True)}
+{por_que()}
+{horarios('funcional', 'Horários')}
 {planos('funcional')}
 {professor_claro()}
+{primeira_aula(PRIMEIRA_FUNCIONAL, 'funcional-turma')}
+{depoimentos_claros()}
 {perguntas(FAQ_FUNCIONAL)}
+{onde()}
 {formulario('funcional')}
 {outra('funcional')}
 </main>'''
@@ -493,10 +527,10 @@ PAGINAS = [
      'Jiu-Jitsu Kids e Adulto com o Prof. Fábio Peixoto (Fabinho Team) na arena coberta do '
      'Condomínio Flor do Ananin, Ananindeua-PA. Defesa pessoal, disciplina e graduação por faixas. '
      'Aula experimental gratuita.', 'jiu-jitsu', pagina_jiu_jitsu, True),
-    ('funcional.html', 'funcional', 'Funcional — Prof. Fábio Peixoto | Arena Flor do Ananin',
-     'Treinamento funcional em grupo com o Prof. Fábio Peixoto na arena coberta do Condomínio Flor '
+    ('funcional.html', 'funcional', 'Treino funcional em Ananindeua — Prof. Fábio Peixoto | Arena Flor do Ananin',
+     'Treino funcional em grupo com o Prof. Fábio Peixoto na arena coberta do Condomínio Flor '
      'do Ananin, Ananindeua-PA. Força, condicionamento e mobilidade no seu ritmo. '
-     'Aula experimental gratuita.', 'funcional', pagina_funcional, False),
+     'Aula experimental grátis.', 'funcional', pagina_funcional, False),
 ]
 
 

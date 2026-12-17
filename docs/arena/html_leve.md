@@ -13,6 +13,12 @@
 
 O visual, os textos, o formulário, o WhatsApp e os eventos do GA4 são os mesmos de antes.
 
+### Página de Funcional (layout novo, dez/2026)
+
+Segue o modelo enviado pelo Dagoberto (`fabio-site.zip`): topo com a foto do professor e o título "Treino funcional em Ananindeua", menu por seções (O treino, Horários, Planos, Professor) e o bloco novo "Onde treinar" com o link do Google Maps.
+
+Diferença para o modelo do zip: horários, preços, WhatsApp e endereço vêm do painel, e o formulário grava o interessado no painel (o zip tinha tudo fixo no HTML e o formulário só abria o WhatsApp).
+
 ## De onde vêm os dados
 
 Os dados continuam no painel, como antes. A página lê do Supabase, pela API REST, os registros `turma`, `config` e `depoimento` publicados. A regra de segurança (RLS) é a mesma do app.
