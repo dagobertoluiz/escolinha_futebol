@@ -74,6 +74,12 @@ header .btn{min-height:44px;padding:0 18px;font-size:15px}
 .pontos button{width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
 .pontos button::before{content:"";width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.5);transition:width .25s}
 .pontos button[aria-current=true]::before{width:24px;background:var(--cone)}
+.pausa{position:absolute;right:max(22px,5%);bottom:16px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(12,22,17,.6);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:pointer}
+.pausa:hover{background:var(--cone)}
+.pausa svg{width:18px;height:18px}
+.pausa .ii{stroke:#fff;stroke-width:3;stroke-linecap:round}
+.pausa .pl{fill:#fff;display:none}
+.pausa[aria-pressed=true] .ii{display:none}.pausa[aria-pressed=true] .pl{display:block}
 .ilustr{position:absolute;right:14px;top:14px;margin:0;font-size:13px;color:#fff;background:rgba(12,22,17,.55);backdrop-filter:blur(6px);padding:4px 10px;border-radius:99px}
 @media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0}.hero .txt{padding-right:max(5vw,16px)}.car{height:auto}.car::before{display:none}.trilho{aspect-ratio:4/3;height:auto}}
 @media(max-width:520px){.seta{display:none}}
@@ -245,6 +251,7 @@ button[disabled]{opacity:.6;cursor:wait}
       <button class="seta ant" id="ant" type="button" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="seta prox" id="prox" type="button" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="pontos" id="pontos"></div>
+      <button class="pausa" id="pausa" type="button" aria-pressed="false" aria-label="Pausar fotos"><svg viewBox="0 0 24 24"><path class="ii" d="M8 5v14M16 5v14"/><path class="pl" d="M7 5l12 7-12 7z"/></svg></button>
       <p class="ilustr">Fotos ilustrativas</p>
     </div>
   </div>
@@ -420,21 +427,22 @@ const fotos=[
  const tr=document.getElementById('trilho'),pt=document.getElementById('pontos');
  tr.innerHTML=fotos.map(([p,g,t],i)=>`<figure aria-roledescription="slide" aria-label="${i+1} de ${fotos.length}"><img src="${p}" srcset="${p} 720w, ${g} 1280w" sizes="(min-width: 860px) 52vw, 100vw" width="1280" height="960" alt="${t}"${i?' loading="lazy"':' fetchpriority="high"'}><figcaption>${t}</figcaption></figure>`).join('');
  pt.innerHTML=fotos.map((f,i)=>`<button type="button" aria-label="Foto ${i+1}"></button>`).join('');
- const figs=[...tr.children],bts=[...pt.children];let atual=0,timer=null;
- const ir=i=>{atual=(i+figs.length)%figs.length;tr.scrollTo({left:figs[atual].offsetLeft,behavior:'smooth'})};
+ const figs=[...tr.children],bts=[...pt.children],pa=document.getElementById('pausa');
+ const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let atual=0,timer=null,pausado=false;
+ const ir=i=>{atual=(i+figs.length)%figs.length;tr.scrollTo({left:figs[atual].offsetLeft,behavior:calmo?'auto':'smooth'})};
  const marcar=()=>{atual=Math.round(tr.scrollLeft/tr.clientWidth);bts.forEach((b,i)=>b.setAttribute('aria-current',i===atual))};
  tr.addEventListener('scroll',()=>requestAnimationFrame(marcar),{passive:true});marcar();
- document.getElementById('ant').onclick=()=>{ir(atual-1);parar()};
- document.getElementById('prox').onclick=()=>{ir(atual+1);parar()};
- bts.forEach((b,i)=>b.onclick=()=>{ir(i);parar()});
- tr.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){ir(atual-1);parar()}if(e.key==='ArrowRight'){ir(atual+1);parar()}});
- const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const tocar=()=>{if(!calmo&&!timer)timer=setInterval(()=>ir(atual+1),5000)};
- function parar(){clearInterval(timer);timer=null}
- const car=document.getElementById('car');
- car.addEventListener('mouseenter',parar);car.addEventListener('mouseleave',tocar);
- car.addEventListener('focusin',parar);tr.addEventListener('touchstart',parar,{passive:true});
- document.addEventListener('visibilitychange',()=>document.hidden?parar():tocar());
+ /* Troca sozinha a cada 5 s; mexer no carrossel só reinicia a contagem. Pausa só pelo botão ou com a aba escondida. */
+ const tocar=()=>{clearInterval(timer);timer=pausado||document.hidden?null:setInterval(()=>ir(atual+1),5000)};
+ const mexeu=()=>tocar();
+ document.getElementById('ant').onclick=()=>{ir(atual-1);mexeu()};
+ document.getElementById('prox').onclick=()=>{ir(atual+1);mexeu()};
+ bts.forEach((b,i)=>b.onclick=()=>{ir(i);mexeu()});
+ tr.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){ir(atual-1);mexeu()}if(e.key==='ArrowRight'){ir(atual+1);mexeu()}});
+ tr.addEventListener('touchend',mexeu,{passive:true});
+ pa.onclick=()=>{pausado=!pausado;pa.setAttribute('aria-pressed',pausado);pa.setAttribute('aria-label',pausado?'Continuar fotos':'Pausar fotos');tocar()};
+ document.addEventListener('visibilitychange',tocar);
  tocar();
 }
 const who=[
