@@ -80,3 +80,11 @@ Fontes e script levam um código no nome (`/arena/s/arena.<hash>.js`). Por isso 
 \* O único ponto perdido é o Google Analytics, bloqueado pela rede do ambiente de teste. No site no ar, ele carrega normalmente.
 
 Medido no ar com o Flutter, antes da mudança: Desempenho 60.
+
+## Redes sociais (topo e rodapé)
+
+- Computador: barra fina acima do cabeçalho com o local à esquerda e os ícones redondos à direita.
+- Celular: os ícones ficam dentro do menu (☰). No rodapé, aparecem centralizados acima dos botões.
+- Cada ícone só aparece quando o professor preenche o dado em **Área do Professor → Configurações**:
+  WhatsApp, Instagram, Facebook e YouTube. O Facebook e o YouTube aceitam o link completo ou só o usuário/@canal.
+- Nada preenchido = nenhum ícone (o site não inventa link).

@@ -19,6 +19,8 @@
     nome_professor: 'Prof. Fábio Peixoto',
     whatsapp_professor: '',
     instagram: '',
+    facebook: '',
+    youtube: '',
     local: 'Arena coberta — Condomínio Flor do Ananin, Ananindeua/PA',
     sobre: 'Aulas de Jiu-Jitsu e Treinamento Funcional dentro do condomínio, para crianças e adultos, com acompanhamento de perto do professor.',
     bio_professor: 'Professor de Jiu-Jitsu e de treinamento funcional, dá aulas na arena coberta do condomínio para crianças e adultos. Cada aluno é acompanhado de perto: presença, evolução e graduação ficam registradas.',
@@ -136,6 +138,15 @@
     return { turmas: turmas, cfg: cfg, depos: depos };
   }
 
+  // Aceita link completo (https://...), endereço sem https ou só o usuário.
+  function urlRede(v, base) {
+    v = String(v || '').trim();
+    if (!v) return '';
+    if (/^https?:\/\//i.test(v)) return v;
+    if (/\.(com|be)\b/i.test(v)) return 'https://' + v.replace(/^\/+/, '');
+    return base + v.replace(/^@/, '');
+  }
+
   // ------------------------------------------------------------ desenho
   function aplicar(d) {
     var c = d.cfg;
@@ -167,6 +178,18 @@
       a.hidden = !insta;
       if (insta) { a.href = 'https://instagram.com/' + insta; a.textContent = '@' + insta; }
     });
+    // Redes sociais: cada ícone só aparece se o professor preencheu o link no painel.
+    var redes = {
+      instagram: insta ? 'https://instagram.com/' + insta : '',
+      facebook: urlRede(c.facebook, 'https://www.facebook.com/'),
+      youtube: urlRede(c.youtube, 'https://www.youtube.com/@')
+    };
+    $$('[data-rede]').forEach(function (a) {
+      var u = redes[a.getAttribute('data-rede')];
+      a.hidden = !u;
+      if (u) a.href = u;
+    });
+    $$('[data-redes]').forEach(function (box) { box.hidden = !box.querySelector('a:not([hidden])'); });
     var precos = { jiu_jitsu: c.preco_jiu_jitsu, funcional: c.preco_funcional, combo: c.preco_combo };
     $$('[data-preco]').forEach(function (e) {
       // A.precos === false: o professor prefere informar o valor no contato.
@@ -288,13 +311,14 @@
 
   // ------------------------------------------------------------ cliques medidos
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('[data-agendar],[data-plano],[data-wpp],[data-ligar],[data-mapa]');
+    var a = e.target.closest && e.target.closest('[data-agendar],[data-plano],[data-wpp],[data-ligar],[data-mapa],[data-rede]');
     if (!a) return;
     if (a.hasAttribute('data-agendar')) track('agendar_aula_click', { pagina: nomePagina });
     else if (a.hasAttribute('data-plano')) { track('plano_click', { plano: a.getAttribute('data-plano'), pagina: nomePagina }); escolherPlano(a.getAttribute('data-plano')); }
     else if (a.hasAttribute('data-wpp')) track('whatsapp_click', { origem: a.getAttribute('data-wpp'), pagina: nomePagina });
     else if (a.hasAttribute('data-ligar')) track('ligar_click');
     else if (a.hasAttribute('data-mapa')) track('mapa_click');
+    else if (a.hasAttribute('data-rede')) track('rede_social_click', { rede: a.getAttribute('data-rede'), pagina: nomePagina });
   });
 
   // ------------------------------------------------------------ formulário

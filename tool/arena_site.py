@@ -193,6 +193,22 @@ FAIXAS = [
 
 
 # ============================================================ blocos comuns
+REDES = (('whatsapp', 'WhatsApp'), ('instagram', 'Instagram'), ('facebook', 'Facebook'), ('youtube', 'YouTube'))
+
+
+def redes(onde, wpp_mod=''):
+    """Ícones redondos das redes. Cada um só aparece quando o professor preenche o link no painel."""
+    itens = []
+    for rede, nome in REDES:
+        if rede == 'whatsapp':
+            attrs = f'href="https://wa.me/" data-wpp="redes_{onde}" data-wpp-mod="{wpp_mod}" data-so-fone'
+        else:
+            attrs = f'href="https://www.{rede}.com/" data-rede="{rede}"'
+        itens.append(f'<a {attrs} hidden target="_blank" rel="noopener" aria-label="{nome} do professor" '
+                     f'title="{nome}">{ic(rede)}</a>')
+    return f'<div class="redes" data-redes hidden>{"".join(itens)}</div>'
+
+
 def topo(atual, jj=False):
     def link(href, texto, ativo):
         cur = ' aria-current="page"' if ativo else ''
@@ -219,12 +235,14 @@ def topo(atual, jj=False):
         menu = ''.join(f'<li>{a}</li>' for a in paginas) + '<li><hr></li>'
     # Na marca com subtítulo visível, o nome acessível é o próprio texto (evita divergência rótulo × texto).
     rotulo = '' if atual == 'funcional' or jj else f' aria-label="{NOME} — página inicial"'
+    wpp_mod = '' if atual == 'inicio' else atual
     return f'''<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="barra-topo"><div class="in"><span>{ic('place')}<span data-cfg="local">{e(LOCAL)}</span></span>{redes('topo', wpp_mod)}</div></div>
 <header class="topo"><div class="in">
   <a class="marca" href="{P}"{rotulo}>{marca}</a>
   <nav class="nav" aria-label="{'Seções' if atual == 'funcional' else 'Páginas'}">{nav}<a class="prof" href="{P}app/">{ic('lock_outline')}Área do Professor</a></nav>
   <details class="menu"><summary aria-label="Menu">{ic('menu')}</summary>
-    <ul>{menu}<li><a href="{P}app/">Área do Professor</a></li></ul>
+    <ul>{menu}<li><a href="{P}app/">Área do Professor</a></li><li class="redes-menu">{redes('menu', wpp_mod)}</li></ul>
   </details>
 </div></header>'''
 
@@ -380,6 +398,7 @@ def rodape(mod):
     return f'''<footer class="rodape"><div class="wrap">
 <div class="logos"><img src="{P}img/futebol-criancada.webp" width="40" height="40" alt="Futebol da Criançada" loading="lazy">{ic('add')}<img class="r" src="{P}img/prof_fabio.jpg" width="40" height="40" alt="" loading="lazy"></div>
 <b data-cfg="nome">{NOME}</b><p class="local" data-cfg="local">{e(LOCAL)}</p>
+{redes('rodape', wpp_mod)}
 <div class="btns">
   <a class="btn btn-wpp" href="https://wa.me/" data-wpp="rodape" data-wpp-mod="{wpp_mod}" data-so-fone hidden target="_blank" rel="noopener">{ic('chat')}Falar no WhatsApp</a>
   <a class="btn btn-linha-ouro" href="tel:" data-ligar data-so-fone hidden>{ic('call')}Ligar · <span data-fone></span></a>

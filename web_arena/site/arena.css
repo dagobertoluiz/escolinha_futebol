@@ -270,7 +270,7 @@ section,[id]{scroll-margin-top:calc(var(--topo) + 3px)}
 
 /* Carrossel do topo */
 .car{position:relative;height:820px;background:var(--preto);overflow:hidden;color:#fff}
-@media (min-width:900px){.car{height:clamp(560px,calc(100vh - 64px),780px)}}
+@media (min-width:900px){.car{height:clamp(560px,calc(100vh - 104px),780px)}}
 .car .fotos{position:absolute;inset:0}
 @media (min-width:900px){.car .fotos{left:30%}}
 .car figure{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 2.5s ease-in-out}
@@ -440,3 +440,20 @@ section,[id]{scroll-margin-top:calc(var(--topo) + 3px)}
 .plano-esc{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--verde-claro);color:var(--verde);font-weight:500}
 .priv{margin-top:12px;font-size:13px;color:var(--sec)}
 .prof .lado.so-texto{justify-content:center;text-align:center;max-width:720px;margin-left:auto;margin-right:auto}
+
+/* Barra acima do cabeçalho (desktop) e ícones redondos das redes sociais */
+.barra-topo{display:none;background:#0C1A30;color:#D9DED9;font-size:13px}
+.barra-topo .in{display:flex;align-items:center;justify-content:space-between;gap:16px;height:40px;padding:0 16px}
+.barra-topo .in>span{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra-topo .in>span .ic{width:16px;height:16px;color:var(--ouro)}
+@media (min-width:900px){.barra-topo{display:block}}
+.redes{display:flex;align-items:center;gap:10px}
+.redes a{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.4);color:#fff;transition:background .2s,color .2s}
+.redes a .ic{width:17px;height:17px}
+.redes a:hover,.redes a:focus-visible{background:var(--ouro);border-color:var(--ouro);color:var(--marinho)}
+.rodape .redes{justify-content:center;gap:14px;margin-top:16px}
+.rodape .redes a{width:48px;height:48px;background:rgba(255,255,255,.08)}
+.rodape .redes a .ic{width:24px;height:24px}
+.menu .redes-menu .redes{padding:8px 16px;gap:12px}
+.menu .redes a{display:flex;padding:0;width:44px;height:44px;border-color:#C9CEC9;color:var(--marinho)}
+.menu .redes a:hover{background:var(--ouro)}
