@@ -462,3 +462,11 @@ section,[id]{scroll-margin-top:calc(var(--topo) + 3px)}
 .redes-nav{display:none}
 @media (min-width:1200px){.redes-nav{display:flex}.barra-topo .redes-topo{display:none}}
 .nav .redes a{padding:0;border-radius:50%}
+/* Credenciais do professor (CBJJ e IBJJF) */
+.pjj .selos{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0;padding:0}
+.pjj .selos li{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(224,174,79,.55);border-radius:999px;padding:7px 14px;font:600 14px Inter,sans-serif;color:#fff}
+.pjj .selos .ic,.prof .cred .ic{width:18px;height:18px;color:var(--ouro)}
+.selos abbr,.cred abbr{text-decoration:none}
+.prof .cred{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-weight:600;color:#fff}
+.prof .lado.so-texto .cred{justify-content:center}
+.pjj .selos{justify-content:center}@media (min-width:900px){.pjj .selos{justify-content:flex-start}}
