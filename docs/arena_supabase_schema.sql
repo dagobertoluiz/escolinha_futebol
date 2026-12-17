@@ -76,6 +76,16 @@ CREATE POLICY arena_publico_cria_lead ON public.arena_registros
   FOR INSERT TO anon, authenticated
   WITH CHECK (tipo = 'lead' AND excluido = FALSE);
 
+-- 4b. PERMISSÕES DE TABELA (GRANT)
+-- Sem isto, o site recebe 401 (Unauthorized) ao ler turmas e ao enviar o
+-- pedido de aula experimental. O RLS acima continua limitando o que cada
+-- papel vê/faz: o público só lê turma/config/depoimento publicado e só cria lead.
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT ON public.arena_registros TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.arena_registros TO authenticated;
+GRANT SELECT ON public.arena_equipe TO authenticated;
+GRANT EXECUTE ON FUNCTION public.arena_eh_equipe() TO anon, authenticated;
+
 -- 5. LIBERAR O PROFESSOR
 -- a) Crie o usuário em Authentication → Users → Add user (marque Auto Confirm).
 -- b) Troque o e-mail abaixo e rode:
