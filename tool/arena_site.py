@@ -544,7 +544,7 @@ def pagina_jiu_jitsu():
 </div></section>
 <section class="pjj"><span class="oss d" aria-hidden="true">OSS</span><div class="wrap12 in">
   <div class="retrato"><span class="glow"></span><img class="marca-fundo" src="{P}img/fabinho-team.svg" alt="" loading="lazy"><span class="anel"></span>
-    <img class="foto" src="{P}img/prof_fabio_recorte.webp" width="640" height="999" alt="{NOME}" loading="lazy"></div>
+    <img class="foto" src="{P}img/prof_fabio_recorte-480.webp" srcset="{P}img/prof_fabio_recorte-320.webp 320w, {P}img/prof_fabio_recorte-480.webp 480w, {P}img/prof_fabio_recorte-640.webp 640w" sizes="(min-width: 900px) 385px, 280px" width="640" height="999" alt="{NOME}" loading="lazy" decoding="async"></div>
   <div class="txt"><p class="rotulo">O PROFESSOR</p>
     <h2 class="d tit-duplo"><span class="vazado" data-cfg="nome-1">Fábio</span> <span class="ouro" data-cfg="nome-2">Peixoto</span></h2>
     <p class="grad">FAIXA PRETA · FABINHO TEAM JIU-JITSU</p>
@@ -656,6 +656,17 @@ def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload):
 </head>'''
 
 
+def versionar_imagens(destino: Path, doc: str) -> str:
+    """Põe ?v=<hash> em cada imagem de /arena/img/: o navegador guarda por 1 ano e,
+    quando a imagem muda, o endereço muda junto (cache nunca fica velho)."""
+    def troca(m):
+        arq = destino / 'img' / m.group(1)
+        if not arq.is_file():
+            return m.group(0)
+        return f'{m.group(0)}?v={hashlib.sha256(arq.read_bytes()).hexdigest()[:10]}'
+    return re.sub(rf'{re.escape(P)}img/([\w./-]+\.(?:webp|png|jpg|svg))', troca, doc)
+
+
 def gerar(destino: Path, ga4: str):
     destino.mkdir(parents=True, exist_ok=True)
     (destino / 's').mkdir(exist_ok=True)
@@ -663,7 +674,8 @@ def gerar(destino: Path, ga4: str):
 
     # Imagens: as do app (fonte única) + as otimizadas para a Web.
     for nome in ('arena.svg', 'funcional.svg', 'funcional-turma.svg', 'jiu-jitsu.svg',
-                 'primeira-aula.svg', 'fabinho-team.svg', 'prof_fabio.jpg', 'prof_fabio_recorte.webp'):
+                 'primeira-aula.svg', 'fabinho-team.svg', 'prof_fabio.jpg', 'prof_fabio_recorte.webp',
+                 'prof_fabio_recorte-320.webp', 'prof_fabio_recorte-480.webp', 'prof_fabio_recorte-640.webp'):
         shutil.copy2(IMAGENS / nome, destino / 'img' / nome)
     for arq in (FONTE / 'img').rglob('*'):
         if arq.is_file():
@@ -710,7 +722,7 @@ def gerar(destino: Path, ga4: str):
                + f'\n<body class="{"pg-jj" if jj else "pg"}" data-pagina="{chave_pg}">\n'
                + topo(chave_pg, jj) + '\n' + conteudo() + '\n' + rodape(chave_pg)
                + f'\n<script src="{js_url}" defer></script>\n</body>\n</html>\n')
-        (destino / arquivo).write_text(doc, encoding='utf-8')
+        (destino / arquivo).write_text(versionar_imagens(destino, doc), encoding='utf-8')
 
 
 def ajustar_app(pasta_app: Path):
