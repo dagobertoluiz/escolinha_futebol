@@ -20,7 +20,7 @@ Checklist do pedido "Ajustes na página /arena".
 | `manifest.json` da Arena com nome e cores próprios | ✅ |
 | Card no WhatsApp e validação no Facebook Sharing Debugger | 🔎 ver o teste abaixo |
 
-O HTML é ajustado no build por `tool/arena_html.py`, chamado no workflow. A escolinha (raiz do site) continua com o HTML dela.
+As páginas públicas agora são HTML leve geradas por `tool/arena_site.py` (veja `docs/arena/html_leve.md`). A escolinha (raiz do site) continua com o HTML dela.
 
 Simulação do card, montada com as meta tags geradas: `docs/arena/previa_whatsapp_simulada.png`.
 

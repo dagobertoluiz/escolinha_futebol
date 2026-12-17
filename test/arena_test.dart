@@ -3,7 +3,6 @@ import 'package:escolinha_futebol/arena/models/faixa.dart';
 import 'package:escolinha_futebol/arena/models/modalidade.dart';
 import 'package:escolinha_futebol/arena/models/registros.dart';
 import 'package:escolinha_futebol/arena/models/turma_arena.dart';
-import 'package:escolinha_futebol/arena/screens/publico/conteudo_modalidades.dart';
 import 'package:escolinha_futebol/arena/services/arena_cloud.dart';
 import 'package:escolinha_futebol/arena/services/arena_regras.dart';
 import 'package:escolinha_futebol/arena/services/arena_store.dart';
@@ -275,17 +274,6 @@ void main() {
       expect(ArenaConfig.fromMap(const {}).bioProfessor, ArenaConfig.bioPadrao);
       const c = ArenaConfig(bioProfessor: 'Faixa preta');
       expect(ArenaConfig.fromMap(c.toMap()).bioProfessor, 'Faixa preta');
-    });
-
-    test('rotas e textos das páginas', () {
-      expect(ConteudoModalidade.de(Modalidade.jiuJitsu).rota, '/jiu-jitsu');
-      expect(ConteudoModalidade.de(Modalidade.funcional).rota, '/funcional');
-      for (final m in Modalidade.values) {
-        final c = ConteudoModalidade.de(m);
-        expect(c.beneficios, isNotEmpty);
-        expect(c.perguntas, isNotEmpty);
-        expect(c.primeiraAula, isNotEmpty);
-      }
     });
   });
 

@@ -1,0 +1,68 @@
+# Arena — páginas públicas em HTML leve
+
+## O que mudou
+
+| Endereço | Antes | Agora |
+|---|---|---|
+| `/arena/` | App Flutter (cerca de 4 MB de código) | HTML + CSS + 1 script pequeno (cerca de 60 KB com fontes) |
+| `/arena/jiu-jitsu` | App Flutter | HTML leve |
+| `/arena/funcional` | App Flutter | HTML leve |
+| `/arena/app/` | — | App Flutter, só com login e painel (Área do Professor) |
+
+**Analogia:** a vitrine (HTML) abre na hora. O caminhão de mudança (Flutter) só é aberto quando o professor entra nos fundos da loja.
+
+O visual, os textos, o formulário, o WhatsApp e os eventos do GA4 são os mesmos de antes.
+
+## De onde vêm os dados
+
+Os dados continuam no painel, como antes. A página lê do Supabase, pela API REST, os registros `turma`, `config` e `depoimento` publicados. A regra de segurança (RLS) é a mesma do app.
+
+| Dado do painel | Onde aparece |
+|---|---|
+| Preços | Cartões de planos ("Consulte" enquanto estiver zerado) |
+| Turmas | Grade de horários, faixa etária da turma Kids e chips de horário |
+| WhatsApp | Botão flutuante, "Falar no WhatsApp", "Ligar" e telefone no bloco de benefícios |
+| Instagram | Rodapé |
+| Bio | Seção do professor |
+| Depoimentos publicados | Seção de depoimentos (a seção some se não houver nenhum) |
+
+- **Formulário:** grava o interessado (`tipo = lead`) e ele aparece no painel em **Interessados**.
+- **Sem internet:** a página mostra a última cópia salva no aparelho.
+
+## Como editar
+
+| O que mudar | Onde |
+|---|---|
+| Textos fixos (títulos, perguntas, benefícios, valores) | `tool/arena_site.py` |
+| Cores, tamanhos, layout | `web_arena/site/arena.css` |
+| Comportamento (dados, formulário, carrossel, eventos) | `web_arena/site/arena.js` |
+| Fotos do carrossel | `web_arena/site/img/topo/` (versões WebP de 720 e 1280 px) |
+
+Para conferir localmente:
+
+```bash
+python3 tool/arena_site.py /tmp/arena
+```
+
+## Deploy
+
+O deploy é feito pelo workflow `.github/workflows/build_artifacts.yml`, nesta ordem:
+
+1. `flutter build web --wasm -t lib/main_arena.dart --base-href /arena/app/`, que gera a Área do Professor.
+2. `python3 tool/arena_site.py build/web/arena "$ARENA_GA4_ID"`, que gera as páginas públicas. Ele usa `SUPABASE_URL` e `SUPABASE_ANON_KEY`, os mesmos secrets do app.
+3. `_redirects`: `/arena/jiu-jitsu` → `jiu-jitsu.html`, `/arena/funcional` → `funcional.html`, `/arena/app/*` → app.
+
+Fontes e script levam um código no nome (`/arena/s/arena.<hash>.js`). Por isso ficam em cache por 1 ano sem risco de ficar desatualizados.
+
+## Lighthouse (teste local, servidor com gzip)
+
+| Página | Desempenho | Acessibilidade | Práticas | SEO |
+|---|---|---|---|---|
+| `/arena/jiu-jitsu` (celular) | 100 | 100 | 96* | 100 |
+| `/arena/` (celular) | 100 | 100 | 96* | 100 |
+| `/arena/funcional` (celular) | 100 | 100 | 96* | 100 |
+| `/arena/jiu-jitsu` (computador) | 100 | 100 | 96* | 100 |
+
+\* O único ponto perdido é o Google Analytics, bloqueado pela rede do ambiente de teste. No site no ar, ele carrega normalmente.
+
+Medido no ar com o Flutter, antes da mudança: Desempenho 60.

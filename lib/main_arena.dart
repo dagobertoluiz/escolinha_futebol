@@ -5,24 +5,21 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:provider/provider.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import 'arena/arena_provider.dart';
 import 'arena/arena_theme.dart';
-import 'arena/models/modalidade.dart';
-import 'arena/screens/landing_arena_screen.dart';
 import 'arena/screens/login_arena_screen.dart' deferred as login;
-import 'arena/screens/publico/modalidade_publica_screen.dart';
-import 'arena/screens/publico/secoes_publicas.dart';
 import 'arena/screens/shell_arena_screen.dart' deferred as painel;
 import 'arena/services/arena_cloud.dart';
 
-/// Ponto de entrada do site do Prof. Fábio Peixoto (Jiu-Jitsu & Funcional).
+/// Área do Professor do Prof. Fábio Peixoto (Jiu-Jitsu & Funcional).
 ///
-/// Endereços (com --base-href /arena/):
-///   /arena/            página inicial (ou painel, se logado)
-///   /arena/jiu-jitsu   página do Jiu-Jitsu
-///   /arena/funcional   página do Funcional
+/// As páginas públicas (/arena/, /arena/jiu-jitsu, /arena/funcional) são
+/// HTML leve, geradas por tool/arena_site.py. Este app fica só com o
+/// login e o painel, em /arena/app/.
 ///
-/// Build Web:  flutter build web -t lib/main_arena.dart --base-href /arena/
+/// Build Web:  flutter build web -t lib/main_arena.dart --base-href /arena/app/
 /// Rodar local: flutter run -d chrome -t lib/main_arena.dart
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,37 +44,9 @@ class ArenaApp extends StatefulWidget {
 }
 
 class _ArenaAppState extends State<ArenaApp> {
-  /// Na Web o visitante vê primeiro a página pública; no celular do
-  /// professor o app abre direto no login/painel.
-  bool _mostrarLanding = kIsWeb;
-
-  void _abrirAreaProfessor() => setState(() => _mostrarLanding = false);
-
-  Route<dynamic>? _rotas(RouteSettings settings) {
-    Widget? pagina;
-    switch (settings.name) {
-      case NavPublica.inicio:
-        pagina = LandingArenaScreen(onAreaProfessor: _abrirAreaProfessor);
-      case '/jiu-jitsu':
-        pagina = ModalidadePublicaScreen(
-          modalidade: Modalidade.jiuJitsu,
-          onAreaProfessor: _abrirAreaProfessor,
-        );
-      case '/funcional':
-        pagina = ModalidadePublicaScreen(
-          modalidade: Modalidade.funcional,
-          onAreaProfessor: _abrirAreaProfessor,
-        );
-    }
-    if (pagina == null) return null;
-    final destino = pagina;
-    return PageRouteBuilder(
-      settings: settings,
-      pageBuilder: (_, __, ___) => destino,
-      transitionsBuilder: (_, anim, __, child) =>
-          FadeTransition(opacity: anim, child: child),
-    );
-  }
+  /// Volta para a página pública (HTML), na mesma aba.
+  void _irParaSite() =>
+      launchUrl(Uri.base.resolve('/arena/'), webOnlyWindowName: '_self');
 
   @override
   Widget build(BuildContext context) {
@@ -88,26 +57,20 @@ class _ArenaAppState extends State<ArenaApp> {
       home = _Adiado(
         key: const ValueKey('painel'),
         carregar: painel.loadLibrary,
-        construir: () => painel.ShellArenaScreen(
-          onSair: () => setState(() => _mostrarLanding = kIsWeb),
-        ),
+        construir: () => painel.ShellArenaScreen(onSair: () {}),
       );
-    } else if (_mostrarLanding) {
-      home = LandingArenaScreen(onAreaProfessor: _abrirAreaProfessor);
     } else {
       home = _Adiado(
         key: const ValueKey('login'),
         carregar: login.loadLibrary,
         construir: () => login.LoginArenaScreen(
-          onVoltar:
-              kIsWeb ? () => setState(() => _mostrarLanding = true) : null,
+          onVoltar: kIsWeb ? _irParaSite : null,
         ),
       );
     }
 
     return MaterialApp(
-      title:
-          'Prof. Fábio Peixoto — Jiu-Jitsu & Funcional | Arena Flor do Ananin',
+      title: 'Área do Professor — Fabinho Team',
       debugShowCheckedModeBanner: false,
       theme: ArenaTheme.tema,
       locale: const Locale('pt', 'BR'),
@@ -118,16 +81,15 @@ class _ArenaAppState extends State<ArenaApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: home,
-      onGenerateRoute: _rotas,
-      // Endereço desconhecido (ex.: /arena/xyz) cai na página inicial.
+      // Qualquer endereço dentro de /arena/app/ abre o login ou o painel.
       onUnknownRoute: (s) =>
           MaterialPageRoute(settings: s, builder: (_) => home),
     );
   }
 }
 
-/// Área do Professor carregada só quando é aberta: o visitante da página
-/// pública não baixa o código do painel.
+/// Login e painel carregados em partes: a tela de login abre antes de o
+/// código do painel terminar de baixar.
 class _Adiado extends StatefulWidget {
   const _Adiado({super.key, required this.carregar, required this.construir});
   final Future<void> Function() carregar;
