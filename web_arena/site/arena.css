@@ -457,3 +457,8 @@ section,[id]{scroll-margin-top:calc(var(--topo) + 3px)}
 .menu .redes-menu .redes{padding:8px 16px;gap:12px}
 .menu .redes a{display:flex;padding:0;width:44px;height:44px;border-color:#C9CEC9;color:var(--marinho)}
 .menu .redes a:hover{background:var(--ouro)}
+/* Ícones no mesmo nível do menu (à esquerda de "Início"); em telas médias ficam na barra de cima */
+.nav .redes{margin-right:10px}
+.redes-nav{display:none}
+@media (min-width:1200px){.redes-nav{display:flex}.barra-topo .redes-topo{display:none}}
+.nav .redes a{padding:0;border-radius:50%}

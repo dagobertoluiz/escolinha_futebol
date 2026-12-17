@@ -206,7 +206,7 @@ def redes(onde, wpp_mod=''):
             attrs = f'href="https://www.{rede}.com/" data-rede="{rede}"'
         itens.append(f'<a {attrs} hidden target="_blank" rel="noopener" aria-label="{nome} do professor" '
                      f'title="{nome}">{ic(rede)}</a>')
-    return f'<div class="redes" data-redes hidden>{"".join(itens)}</div>'
+    return f'<div class="redes redes-{onde}" data-redes hidden>{"".join(itens)}</div>'
 
 
 def topo(atual, jj=False):
@@ -240,7 +240,7 @@ def topo(atual, jj=False):
 <div class="barra-topo"><div class="in"><span>{ic('place')}<span data-cfg="local">{e(LOCAL)}</span></span>{redes('topo', wpp_mod)}</div></div>
 <header class="topo"><div class="in">
   <a class="marca" href="{P}"{rotulo}>{marca}</a>
-  <nav class="nav" aria-label="{'Seções' if atual == 'funcional' else 'Páginas'}">{nav}<a class="prof" href="{P}app/">{ic('lock_outline')}Área do Professor</a></nav>
+  <nav class="nav" aria-label="{'Seções' if atual == 'funcional' else 'Páginas'}">{redes('nav', wpp_mod)}{nav}<a class="prof" href="{P}app/">{ic('lock_outline')}Área do Professor</a></nav>
   <details class="menu"><summary aria-label="Menu">{ic('menu')}</summary>
     <ul>{menu}<li><a href="{P}app/">Área do Professor</a></li><li class="redes-menu">{redes('menu', wpp_mod)}</li></ul>
   </details>
