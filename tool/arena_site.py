@@ -474,41 +474,6 @@ def pagina_inicio():
 </main>'''
 
 
-def pagina_funcional():
-    topicos = ''.join(
-        f'<li class="cartao topico"><span class="bolinha">{ic(i)}</span><h3 class="t">{t}</h3><p>{x}</p></li>'
-        for i, t, x in PARA_QUEM_FUNCIONAL)
-    etapas = ''
-    for n, (tempo, titulo, texto) in enumerate(ROTEIRO_FUNCIONAL, 1):
-        linha = '<i></i>' if n < len(ROTEIRO_FUNCIONAL) else ''
-        etapas += (f'<li class="etapa"><span class="n"><b>{n}</b>{linha}</span>'
-                   f'<div class="x"><strong>{titulo} · {tempo}</strong><p>{texto}</p></div></li>')
-    return f'''<main id="conteudo">
-<section class="hero ini"><div class="wrap in">
-  <div class="foto-anel"><img src="{P}img/prof_fabio.jpg" width="240" height="240" alt="{NOME}" fetchpriority="high"></div>
-  <div class="txt">
-    <span class="selo">ARENA FLOR DO ANANIN · ANANINDEUA/PA</span>
-    <h1 class="t nome" style="text-transform:uppercase">Treino funcional<br>em Ananindeua</h1>
-    <p class="t linha"><span data-cfg="nome">{NOME}</span><span class="ouro">  ·  <span>Jiu-Jitsu &amp; Funcional</span></span></p>
-    <p class="sobre">Treinos dinâmicos de força, condicionamento e mobilidade, adaptados ao seu nível — do iniciante a quem já treina. Na arena coberta do Condomínio Flor do Ananin.</p>
-    {botoes_chamada()}
-  </div>
-</div></section>
-{secao('Para quem é o Funcional', f'<ul class="grade">{topicos}</ul>', 'Escolha uma ou combine com o Jiu-Jitsu.', id_='treino')}
-{secao('Como é uma aula', f'<div class="duas">{ilus("funcional-turma")}<div class="cartao roteiro"><ol style="list-style:none;padding:0;margin:0">{etapas}</ol></div></div>', 'Cerca de 55 minutos, em grupo, com o professor corrigindo de perto.', branca=True)}
-{por_que()}
-{horarios('funcional', 'Horários', fotos_reais('funcional'))}
-{planos('funcional')}
-{professor_claro(foto=False)}
-{primeira_aula(PRIMEIRA_FUNCIONAL, 'funcional-turma')}
-{depoimentos_claros()}
-{perguntas(FAQ_FUNCIONAL)}
-{onde()}
-{formulario('funcional')}
-{outra('funcional')}
-</main>'''
-
-
 def pagina_jiu_jitsu():
     figs, barras = '', ''
     for i, (arq, nome, desc, foco) in enumerate(CENAS):
@@ -621,7 +586,7 @@ PAGINAS = [
     ('funcional.html', 'funcional', 'Treino funcional em Ananindeua — Prof. Fábio Peixoto | Arena Flor do Ananin',
      'Treino funcional em grupo com o Prof. Fábio Peixoto na arena coberta do Condomínio Flor '
      'do Ananin, Ananindeua-PA. Força, condicionamento e mobilidade no seu ritmo. '
-     'Aula experimental grátis.', 'funcional', pagina_funcional, False),
+     'Aula experimental grátis.', 'funcional', None, False),
 ]
 
 
@@ -641,26 +606,24 @@ def versionar(destino, nome, dados):
     return f'{P}s/{arq}'
 
 
-def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload):
+def analytics_js(ga4):
+    if ga4:
+        g = json.dumps(ga4)
+        return (f"window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}"
+                f"gtag('js',new Date());gtag('config',{g});"
+                "window.arenaTrack=function(n,p){gtag('event',n,p||{});};")
+    return 'window.arenaTrack=function(){};'
+
+
+def metas(titulo, desc, caminho, cor='#14294A'):
+    """Título, descrição, canonical, Open Graph e ícones (iguais em todas as páginas)."""
     url = f'{SITE}{P}{caminho}'
     img = f'{SITE}{P}og-image.jpg'
     t, d = e(titulo), e(desc)
-    if ga4:
-        g = json.dumps(ga4)
-        analytics = (f"window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}"
-                     f"gtag('js',new Date());gtag('config',{g});"
-                     "window.arenaTrack=function(n,p){gtag('event',n,p||{});};")
-    else:
-        analytics = 'window.arenaTrack=function(){};'
-    return f'''<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{t}</title>
+    return f'''<title>{t}</title>
 <meta name="description" content="{d}">
 <link rel="canonical" href="{url}">
-<meta name="theme-color" content="#14294A">
+<meta name="theme-color" content="{cor}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Futebol da Criançada">
@@ -677,11 +640,31 @@ def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload):
 <meta name="twitter:description" content="{d}">
 <meta name="twitter:image" content="{img}">
 <link rel="icon" type="image/png" sizes="64x64" href="{P}img/favicon-64.png">
-<link rel="apple-touch-icon" href="{P}img/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="{P}img/apple-touch-icon.png">'''
+
+
+def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload):
+    return f'''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{metas(titulo, desc, caminho)}
 {preload}
 <style>{css}</style>
-<script>window.ARENA={cfg_js};{analytics}</script>
+<script>window.ARENA={cfg_js};{analytics_js(ga4)}</script>
 </head>'''
+
+
+def pagina_funcional_nova(titulo, desc, caminho, ga4, cfg_js):
+    """Funcional usa um modelo próprio (web_arena/site/funcional.html): visual
+    novo, com CSS e script dentro da página. Os dados continuam vindo do mesmo
+    Supabase (turmas, configurações, depoimentos) e o pedido de aula
+    experimental é gravado como "lead", igual às outras páginas."""
+    modelo = (FONTE / 'funcional.html').read_text(encoding='utf-8')
+    topo_ = (metas(titulo, desc, caminho, '#0c1611')
+             + f'\n<script>window.ARENA={cfg_js};{analytics_js(ga4)}</script>')
+    return modelo.replace('{{CABECA}}', topo_, 1)
 
 
 def versionar_imagens(destino: Path, doc: str) -> str:
@@ -735,6 +718,10 @@ def gerar(destino: Path, ga4: str):
                          'idadeKids': IDADE_KIDS, 'idadeAdulto': IDADE_ADULTO}, ensure_ascii=False).replace('</', '<\\/')
 
     for arquivo, chave_pg, titulo, desc, caminho, conteudo, jj in PAGINAS:
+        if conteudo is None:  # Funcional: modelo próprio, sem arena.js
+            doc = pagina_funcional_nova(titulo, desc, caminho, ga4, cfg_js)
+            (destino / arquivo).write_text(versionar_imagens(destino, doc), encoding='utf-8')
+            continue
         # Fontes usadas na primeira tela já pedidas no início: sem a corrente
         # HTML -> CSS -> fonte (Space Grotesk aparece no nome do topo).
         preload = ''.join(
