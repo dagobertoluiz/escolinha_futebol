@@ -86,28 +86,40 @@
     } catch (e) { return null; }
   }
 
+  function turma(t) {
+    var r = {
+      nome: t.nome || '', modalidade: t.modalidade === 'funcional' ? 'funcional' : 'jiu_jitsu',
+      dias: (t.dias_semana || []).map(Number).sort(function (a, b) { return a - b; }),
+      inicio: t.hora_inicio || '19:00', fim: t.hora_fim || '20:00',
+      publico: t.publico || '', vagas: t.padrao ? null : (t.vagas == null ? 20 : t.vagas),
+      ativa: t.ativa !== false, padrao: !!t.padrao
+    };
+    r.kids = (r.nome + ' ' + r.publico).toLowerCase().indexOf('kids') >= 0;
+    r.idadePainel = t.padrao ? '' : r.publico.trim();
+    // Jiu-Jitsu sem idade no painel: mostra a faixa da graduação (Kids 4 a 15, Adulto 16+).
+    if (r.modalidade === 'jiu_jitsu' && !r.publico.trim()) r.publico = r.kids ? (A.idadeKids || '') : (A.idadeAdulto || '');
+    r.diasTexto = r.dias.map(function (d) { return DIAS[d - 1]; }).join(' · ');
+    var m = function (h) { var p = h.split(':'); return p.length === 2 ? (+p[0]) * 60 + (+p[1]) : NaN; };
+    var dur = m(r.fim) - m(r.inicio);
+    r.horario = r.inicio + ' às ' + r.fim + (dur > 0 ? ' (' + dur + ' min)' : '');
+    r.vezes = r.dias.length ? r.dias.length + (r.dias.length === 1 ? ' vez' : ' vezes') + ' por semana' : '';
+    return r;
+  }
+
   function montar(linhas) {
     var vivos = (linhas || []).filter(function (l) { return l && !l.excluido && l.dados; });
     var ordem = { jiu_jitsu: 0, funcional: 1 };
     var turmas = vivos.filter(function (l) { return l.tipo === 'turma'; })
-      .map(function (l) {
-        var t = l.dados;
-        return {
-          nome: t.nome || '', modalidade: t.modalidade === 'funcional' ? 'funcional' : 'jiu_jitsu',
-          dias: (t.dias_semana || []).map(Number).sort(function (a, b) { return a - b; }),
-          inicio: t.hora_inicio || '19:00', fim: t.hora_fim || '20:00',
-          publico: t.publico || '', vagas: t.vagas == null ? 20 : t.vagas, ativa: t.ativa !== false
-        };
-      })
+      .map(function (l) { return turma(l.dados); })
       .filter(function (t) { return t.ativa; })
       .sort(function (a, b) { return (ordem[a.modalidade] - ordem[b.modalidade]) || a.inicio.localeCompare(b.inicio); });
-    turmas.forEach(function (t) {
-      t.kids = (t.nome + ' ' + t.publico).toLowerCase().indexOf('kids') >= 0;
-      t.diasTexto = t.dias.map(function (d) { return DIAS[d - 1]; }).join(' · ');
-      var m = function (h) { var p = h.split(':'); return p.length === 2 ? (+p[0]) * 60 + (+p[1]) : NaN; };
-      var dur = m(t.fim) - m(t.inicio);
-      t.horario = t.inicio + ' às ' + t.fim + (dur > 0 ? ' (' + dur + ' min)' : '');
+    // Jiu-Jitsu: turma ainda não cadastrada no painel usa a grade informada (window.ARENA.grade).
+    var jj = turmas.filter(function (t) { return t.modalidade === 'jiu_jitsu'; });
+    (A.grade || []).forEach(function (g) {
+      var p = turma(g);
+      if (!jj.some(function (t) { return t.kids === p.kids; })) turmas.push(p);
     });
+    turmas.sort(function (a, b) { return (ordem[a.modalidade] - ordem[b.modalidade]) || a.inicio.localeCompare(b.inicio); });
     var cfg = {};
     var linhaCfg = vivos.filter(function (l) { return l.tipo === 'config'; })[0];
     Object.keys(PADRAO).forEach(function (k) {
@@ -153,31 +165,29 @@
     });
     var precos = { jiu_jitsu: c.preco_jiu_jitsu, funcional: c.preco_funcional, combo: c.preco_combo };
     $$('[data-preco]').forEach(function (e) {
-      var v = Number(precos[e.getAttribute('data-preco')]) || 0;
+      // A.precos === false: o professor prefere informar o valor no contato.
+      var v = A.precos === false ? 0 : (Number(precos[e.getAttribute('data-preco')]) || 0);
       e.textContent = v > 0 ? moeda(v) : 'Consulte';
       var mes = e.nextElementSibling;
       if (mes && mes.hasAttribute('data-mes')) mes.hidden = !(v > 0);
     });
     horarios(d.turmas);
     programas(d.turmas);
+    opcoesHorario(d.turmas);
     depoimentos(d.depos);
   }
 
-  function cartaoTurma(t, aConfirmar) {
+  function cartaoTurma(t) {
     var card = el('li', 'cartao turma');
     var chip = el('span', 'chip' + (t.modalidade === 'funcional' ? ' fun' : ''));
     chip.appendChild(icone(t.modalidade === 'funcional' ? 'fitness_center' : 'sports_martial_arts'));
     chip.appendChild(document.createTextNode(ROTULO[t.modalidade]));
     card.appendChild(chip);
     card.appendChild(el('h3', 't', t.nome));
-    if (aConfirmar) {
-      card.appendChild(el('p', 'p', 'Horários a confirmar com o professor.')).style.marginTop = '6px';
-      return card;
-    }
     card.appendChild(el('p', 'dias', t.diasTexto));
     card.appendChild(el('p', null, t.horario));
     if (t.publico) card.appendChild(el('p', 'p', t.publico));
-    card.appendChild(el('p', 'v', 'Até ' + t.vagas + ' alunos por turma'));
+    card.appendChild(el('p', 'v', t.vezes + (t.vagas != null ? ' · até ' + t.vagas + ' alunos' : '')));
     return card;
   }
 
@@ -187,13 +197,8 @@
       var ts = turmas.filter(function (t) { return mod === 'todas' || t.modalidade === mod; });
       lista.textContent = '';
       ts.forEach(function (t) { lista.appendChild(cartaoTurma(t)); });
-      if (mod === 'jiu_jitsu') {
-        // Turma sem horário cadastrado no painel: avisa, sem inventar.
-        if (!ts.some(function (t) { return t.kids; })) lista.appendChild(cartaoTurma({ nome: 'Jiu-Jitsu Kids', modalidade: 'jiu_jitsu' }, true));
-        if (!ts.some(function (t) { return !t.kids; })) lista.appendChild(cartaoTurma({ nome: 'Jiu-Jitsu Adulto', modalidade: 'jiu_jitsu' }, true));
-      }
       var vazio = lista.parentNode.querySelector('[data-vazio]');
-      if (vazio) vazio.hidden = ts.length > 0 || mod === 'jiu_jitsu';
+      if (vazio) vazio.hidden = ts.length > 0;
     });
   }
 
@@ -206,13 +211,13 @@
       var idade = ts.map(function (t) { return t.publico.trim(); }).filter(Boolean);
       var eIdade = bloco.querySelector('[data-idade]');
       eIdade.hidden = !idade.length;
-      eIdade.textContent = idade[0] || '';
+      eIdade.textContent = idade.join(' / ');
       var hs = bloco.querySelector('[data-hors]');
       hs.textContent = '';
       ts.forEach(function (t) { hs.appendChild(el('li', 'hor-jj', t.diasTexto + ' · ' + t.inicio)); });
     });
     jj.forEach(function (t) {
-      if (t.kids && t.publico.trim() && idadesKids.indexOf(t.publico.trim()) < 0) idadesKids.push(t.publico.trim());
+      if (t.kids && t.idadePainel && idadesKids.indexOf(t.idadePainel) < 0) idadesKids.push(t.idadePainel);
     });
     $$('[data-faq-idade]').forEach(function (p) {
       if (!p.hasAttribute('data-original')) p.setAttribute('data-original', p.textContent);
@@ -220,6 +225,25 @@
         ? 'A turma Kids é para ' + idadesKids.join(' / ') + '. Na dúvida, chame o professor pelo formulário.'
         : p.getAttribute('data-original');
     });
+  }
+
+  /** Dia e horário da aula experimental: uma opção por turma e dia da modalidade escolhida. */
+  var turmasForm = [];
+  function opcoesHorario(turmas) {
+    turmasForm = turmas;
+    var f = document.getElementById('form-aula');
+    if (!f) return;
+    var mod = f.elements.modalidade.value;
+    var sel = f.elements.horario;
+    var antes = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    turmas.filter(function (t) { return t.modalidade === mod; }).forEach(function (t) {
+      t.dias.forEach(function (d) {
+        var v = t.nome + ' — ' + DIAS[d - 1] + ', ' + t.inicio + ' às ' + t.fim;
+        sel.add(new Option(v, v, false, v === antes));
+      });
+    });
+    f.querySelector('[data-campo-horario]').hidden = sel.options.length < 2;
   }
 
   function depoimentos(depos) {
@@ -244,8 +268,7 @@
 
   function carregar() {
     if (A.url && A.key) {
-      var cache = lerCache();
-      if (cache) aplicar(montar(cache));
+      aplicar(montar(lerCache() || [])); // sem cache: só a grade padrão e os textos fixos
       fetch(A.url + '/rest/v1/arena_registros?select=id,tipo,dados,excluido&tipo=in.(turma,config,depoimento)&excluido=eq.false', {
         headers: { apikey: A.key, Authorization: 'Bearer ' + A.key }
       }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -255,8 +278,7 @@
         })
         .catch(function () { /* sem internet: fica o que já está na tela */ });
     } else {
-      var locais = lerDadosDoApp();
-      if (locais) aplicar(montar(locais));
+      aplicar(montar(lerDadosDoApp() || []));
     }
   }
 
@@ -265,7 +287,7 @@
     var a = e.target.closest && e.target.closest('[data-agendar],[data-plano],[data-wpp],[data-ligar],[data-mapa]');
     if (!a) return;
     if (a.hasAttribute('data-agendar')) track('agendar_aula_click', { pagina: nomePagina });
-    else if (a.hasAttribute('data-plano')) track('plano_click', { plano: a.getAttribute('data-plano'), pagina: nomePagina });
+    else if (a.hasAttribute('data-plano')) { track('plano_click', { plano: a.getAttribute('data-plano'), pagina: nomePagina }); escolherPlano(a.getAttribute('data-plano')); }
     else if (a.hasAttribute('data-wpp')) track('whatsapp_click', { origem: a.getAttribute('data-wpp'), pagina: nomePagina });
     else if (a.hasAttribute('data-ligar')) track('ligar_click');
     else if (a.hasAttribute('data-mapa')) track('mapa_click');
@@ -273,7 +295,21 @@
 
   // ------------------------------------------------------------ formulário
   var form = document.getElementById('form-aula');
+  /** "Quero este plano": deixa plano e modalidade já marcados no formulário. */
+  function escolherPlano(plano) {
+    if (!form) return;
+    var mod = { 'Jiu-Jitsu': 'jiu_jitsu', 'Funcional': 'funcional' }[plano];
+    if (mod) $$('input[name="modalidade"]', form).forEach(function (r) { r.checked = r.value === mod; });
+    form.elements.plano.value = plano;
+    var nota = form.querySelector('[data-plano-esc]');
+    nota.querySelector('b').textContent = plano;
+    nota.hidden = false;
+    opcoesHorario(turmasForm);
+  }
   if (form) {
+    $$('input[name="modalidade"]', form).forEach(function (r) {
+      r.addEventListener('change', function () { opcoesHorario(turmasForm); });
+    });
     var erroCampo = function (nome, msg) {
       var input = form.elements[nome];
       var em = form.querySelector('[data-erro="' + nome + '"]');
@@ -286,7 +322,14 @@
       e.preventDefault();
       var nome = form.elements.nome.value.trim();
       var whats = form.elements.whatsapp.value.trim();
-      var obs = form.elements.obs.value.trim();
+      // Os campos extras vão juntos no texto do interessado, como o painel já mostra.
+      var idade = form.elements.idade.value.trim();
+      var obs = [
+        form.elements.plano.value ? 'Plano: ' + form.elements.plano.value : '',
+        idade ? 'Idade: ' + idade + ' anos' : '',
+        form.elements.horario.value ? 'Experimental: ' + form.elements.horario.value : '',
+        form.elements.obs.value.trim()
+      ].filter(Boolean).join(' · ');
       var mod = form.elements.modalidade.value || 'jiu_jitsu';
       var ok1 = erroCampo('nome', nome.length < 2 ? 'Informe seu nome' : '');
       var ok2 = erroCampo('whatsapp', digitos(whats).length < 10 ? 'Informe um WhatsApp com DDD' : '');
@@ -332,7 +375,9 @@
   if (car) {
     var figs = $$('figure', car);
     var barras = $$('.barras button', car);
-    var setas = $$('.seta', car);
+    var pausa = car.querySelector('.pausa');
+    var setas = $$('.seta:not(.pausa)', car);
+    var parado = false;
     var leg = car.querySelector('.leg');
     var total = figs.length;
     var atual = 0;
@@ -365,8 +410,16 @@
       leg.querySelector('span').textContent = f.getAttribute('data-desc');
       atual = n;
       clearTimeout(relogio);
-      relogio = setTimeout(function () { ir(atual + 1); }, 50000);
+      if (!parado) relogio = setTimeout(function () { ir(atual + 1); }, 50000);
     };
+    // Pausa só quando a pessoa pede (botão); o mouse em cima não para a troca.
+    pausa.addEventListener('click', function () {
+      parado = !parado;
+      car.classList.toggle('parado', parado);
+      pausa.setAttribute('aria-pressed', String(parado));
+      pausa.setAttribute('aria-label', parado ? 'Continuar apresentação' : 'Pausar apresentação');
+      if (parado) clearTimeout(relogio); else ir(atual);
+    });
     setas[0].addEventListener('click', function () { ir(atual - 1); });
     setas[1].addEventListener('click', function () { ir(atual + 1); });
     barras.forEach(function (b, i) { b.addEventListener('click', function () { ir(i); }); });
