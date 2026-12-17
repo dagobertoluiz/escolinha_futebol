@@ -61,9 +61,24 @@ header .btn{min-height:44px;padding:0 18px;font-size:15px}
 .facts{display:flex;flex-wrap:wrap;gap:28px;margin-top:36px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12)}
 .facts b{display:block;font:900 30px/1 Archivo,sans-serif;font-stretch:110%;color:#fff}
 .facts span{font-size:14px;color:#a9bbae}
-.art{align-self:end}
-.art svg{width:100%;height:auto;display:block}
-@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.art{margin-inline:calc(-1*max(5vw,16px))}}
+.hero{padding-bottom:clamp(40px,6vw,80px)}
+.car{position:relative;border-radius:28px;overflow:hidden;background:var(--night2);box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+.trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/3}
+.trilho::-webkit-scrollbar{display:none}
+.trilho figure{flex:0 0 100%;margin:0;position:relative;scroll-snap-align:start}
+.trilho img{width:100%;height:100%;object-fit:cover}
+.trilho figcaption{position:absolute;inset:auto 0 0 0;padding:64px 22px 54px;background:linear-gradient(transparent,rgba(5,10,7,.85));color:#fff;font-weight:600;font-size:17px}
+.seta{position:absolute;top:50%;translate:0 -50%;width:48px;height:48px;border-radius:50%;border:0;background:rgba(12,22,17,.6);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:pointer}
+.seta:hover{background:var(--cone)}
+.seta svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ant{left:14px}.prox{right:14px}
+.pontos{position:absolute;left:22px;bottom:20px;display:flex;gap:6px}
+.pontos button{width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.pontos button::before{content:"";width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.5);transition:width .25s}
+.pontos button[aria-current=true]::before{width:24px;background:var(--cone)}
+.ilustr{position:absolute;right:14px;top:14px;margin:0;font-size:13px;color:#fff;background:rgba(12,22,17,.55);backdrop-filter:blur(6px);padding:4px 10px;border-radius:99px}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.seta{display:none}.car{border-radius:20px}}
 
 /* para quem */
 .who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:40px}
@@ -228,77 +243,12 @@ button[disabled]{opacity:.6;cursor:wait}
         <div><b id="f-hora">19h</b><span id="f-dias">seg · qua · sex</span></div>
       </div>
     </div>
-    <div class="art" aria-hidden="true">
-      <svg viewBox="0 0 640 460">
-        <defs>
-          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1611"/><stop offset="1" stop-color="#1b3326"/></linearGradient>
-          <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a9a4f"/><stop offset="1" stop-color="#16602f"/></linearGradient>
-          <radialGradient id="glow" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
-          <linearGradient id="bell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f3c"/><stop offset="1" stop-color="#121513"/></linearGradient>
-        </defs>
-        <rect width="640" height="460" fill="url(#sky)"/>
-        <!-- roof -->
-        <path d="M20 120 Q320 30 620 120 L620 140 Q320 52 20 140Z" fill="#2c3d33"/>
-        <path d="M20 140 Q320 52 620 140" fill="none" stroke="#4a6355" stroke-width="2"/>
-        <g stroke="#3a4f43" stroke-width="10"><line x1="40" y1="134" x2="40" y2="400"/><line x1="600" y1="134" x2="600" y2="400"/><line x1="230" y1="76" x2="230" y2="400"/><line x1="410" y1="76" x2="410" y2="400"/></g>
-        <!-- lights -->
-        <g fill="#fff6d8"><rect x="120" y="96" width="36" height="8" rx="3"/><rect x="302" y="70" width="36" height="8" rx="3"/><rect x="484" y="96" width="36" height="8" rx="3"/></g>
-        <path d="M100 104 L176 104 L260 400 L20 400Z" fill="url(#glow)"/>
-        <path d="M282 78 L358 78 L470 400 L170 400Z" fill="url(#glow)"/>
-        <path d="M464 104 L540 104 L620 400 L380 400Z" fill="url(#glow)"/>
-        <!-- net / fence -->
-        <g stroke="#3d5a49" stroke-width="1.2" opacity=".7">
-          <path d="M40 230 H600 M40 260 H600 M40 290 H600"/>
-          <path d="M80 220 V310 M130 220 V310 M180 220 V310 M280 220 V310 M330 220 V310 M380 220 V310 M460 220 V310 M510 220 V310 M560 220 V310"/>
-        </g>
-        <!-- turf -->
-        <path d="M0 310 H640 V460 H0Z" fill="url(#turf)"/>
-        <g fill="#ffffff" opacity=".08"><rect x="0" y="310" width="80" height="150"/><rect x="160" y="310" width="80" height="150"/><rect x="320" y="310" width="80" height="150"/><rect x="480" y="310" width="80" height="150"/></g>
-        <path d="M0 372 H640" stroke="#e9f7ec" stroke-width="3" opacity=".6"/>
-        <!-- timer -->
-        <rect x="448" y="166" width="132" height="54" rx="8" fill="#050906" stroke="#3a4f43" stroke-width="3"/>
-        <text x="514" y="205" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="900" font-size="32" fill="#ff6a2b">0:45</text>
-        <!-- shadows -->
-        <g fill="#0c3a1c" opacity=".55"><ellipse cx="150" cy="420" rx="58" ry="9"/><ellipse cx="330" cy="404" rx="82" ry="9"/><ellipse cx="500" cy="420" rx="50" ry="9"/><ellipse cx="74" cy="404" rx="24" ry="5"/><ellipse cx="580" cy="400" rx="22" ry="5"/></g>
-        <!-- athlete 1 squat with kettlebell -->
-        <g>
-          <circle cx="150" cy="282" r="17" fill="#8a5a3c"/>
-          <path d="M133 276 Q150 258 167 276" fill="#1a1a1a"/>
-          <path d="M130 300 Q150 292 170 300 L176 350 L124 350Z" fill="#ff6a2b"/>
-          <path d="M150 300 L176 350" stroke="#d9531c" stroke-width="2"/>
-          <path d="M126 350 L106 384 L118 414 M174 350 L194 384 L182 414" stroke="#0f1f16" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          <path d="M106 414 h22 M172 414 h22" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
-          <path d="M134 312 L142 346 M166 312 L158 346" stroke="#8a5a3c" stroke-width="10" stroke-linecap="round"/>
-          <path d="M138 350 a12 10 0 0 1 24 0" fill="none" stroke="#2b302d" stroke-width="5"/>
-          <circle cx="150" cy="368" r="18" fill="url(#bell)"/>
-          <path d="M138 360 a14 14 0 0 1 10 -8" stroke="#6b726e" stroke-width="3" fill="none" stroke-linecap="round"/>
-        </g>
-        <!-- athlete 2 plank -->
-        <g>
-          <circle cx="398" cy="364" r="15" fill="#c48a63"/>
-          <path d="M384 358 Q398 344 412 358" fill="#3b2418"/>
-          <path d="M382 370 L262 384 L262 396 L384 386Z" fill="#f2f4ef"/>
-          <path d="M262 390 L236 398" stroke="#0f1f16" stroke-width="13" stroke-linecap="round"/>
-          <path d="M378 380 L378 404 M392 378 L396 404" stroke="#c48a63" stroke-width="9" stroke-linecap="round"/>
-          <path d="M370 404 h34" stroke="#0f1f16" stroke-width="5" stroke-linecap="round"/>
-          <path d="M226 400 h18" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-          <rect x="248" y="401" width="170" height="6" rx="3" fill="#0d4f25" opacity=".8"/>
-        </g>
-        <!-- athlete 3 jumping jack -->
-        <g>
-          <circle cx="500" cy="276" r="16" fill="#5c3a26"/>
-          <path d="M484 270 Q500 254 516 270" fill="#111"/>
-          <path d="M482 296 Q500 288 518 296 L514 352 L486 352Z" fill="#1f7a3d"/>
-          <path d="M484 300 L456 250 M516 300 L544 250" stroke="#5c3a26" stroke-width="10" stroke-linecap="round"/>
-          <path d="M488 352 L466 412 M512 352 L534 412" stroke="#0f1f16" stroke-width="14" stroke-linecap="round"/>
-          <path d="M456 414 h20 M526 414 h20" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-        </g>
-        <!-- cones -->
-        <g><path d="M66 404 L74 374 L82 404Z" fill="#ff6a2b"/><path d="M70 390 h8" stroke="#fff" stroke-width="3"/><rect x="60" y="402" width="28" height="4" rx="2" fill="#d9531c"/></g>
-        <g><path d="M572 400 L580 370 L588 400Z" fill="#ff6a2b"/><path d="M576 386 h8" stroke="#fff" stroke-width="3"/><rect x="566" y="398" width="28" height="4" rx="2" fill="#d9531c"/></g>
-        <!-- agility ladder -->
-        <g stroke="#ffd34a" stroke-width="3" opacity=".9"><path d="M210 438 L430 438 M216 452 L424 452"/><path d="M236 438 V452 M266 438 V452 M296 438 V452 M326 438 V452 M356 438 V452 M386 438 V452"/></g>
-      </svg>
+    <div class="car" id="car" aria-roledescription="carrossel" aria-label="Fotos de treino funcional">
+      <div class="trilho" id="trilho" tabindex="0"></div>
+      <button class="seta ant" id="ant" type="button" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="seta prox" id="prox" type="button" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="pontos" id="pontos"></div>
+      <p class="ilustr">Fotos ilustrativas</p>
     </div>
   </div>
 </section>
@@ -460,6 +410,36 @@ const ico={
  group:'<circle cx="26" cy="26" r="26" fill="#1f7a3d"/><circle cx="19" cy="21" r="5" fill="#fff"/><circle cx="34" cy="23" r="4" fill="#ffb48f"/><path d="M10 38a9 9 0 0 1 18 0M28 38a7 7 0 0 1 13 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
  track:'<circle cx="26" cy="26" r="26" fill="#ff6a2b"/><path d="M14 36V28M22 36V22M30 36V25M38 36V16" stroke="#1a0b03" stroke-width="4" stroke-linecap="round"/>'
 };
+/* Carrossel do topo: fotos ilustrativas (Unsplash) até chegarem as fotos reais da arena.
+   Para trocar: ponha as fotos (720 e 1280 px de largura, 4:3) em web_arena/site/img/funcional/ e ajuste a lista. */
+const fotos=[
+ ['/arena/img/funcional/corda-naval-720.webp','/arena/img/funcional/corda-naval-1280.webp','Corda naval: condicionamento em poucos segundos'],
+ ['/arena/img/funcional/colchonete-720.webp','/arena/img/funcional/colchonete-1280.webp','Mobilidade e core no colchonete'],
+ ['/arena/img/funcional/flexao-halteres-720.webp','/arena/img/funcional/flexao-halteres-1280.webp','Força com halteres e o peso do corpo'],
+ ['/arena/img/funcional/grupo-ao-ar-livre-720.webp','/arena/img/funcional/grupo-ao-ar-livre-1280.webp','Treino em grupo, cada um no seu ritmo'],
+ ['/arena/img/funcional/levantamento-720.webp','/arena/img/funcional/levantamento-1280.webp','Técnica corrigida de perto, antes da carga'],
+ ['/arena/img/funcional/abdominal-720.webp','/arena/img/funcional/abdominal-1280.webp','Abdômen e lombar para fechar a aula']];
+{
+ const tr=document.getElementById('trilho'),pt=document.getElementById('pontos');
+ tr.innerHTML=fotos.map(([p,g,t],i)=>`<figure aria-roledescription="slide" aria-label="${i+1} de ${fotos.length}"><img src="${p}" srcset="${p} 720w, ${g} 1280w" sizes="(min-width: 860px) 55vw, 100vw" width="1280" height="960" alt="${t}"${i?' loading="lazy"':' fetchpriority="high"'}><figcaption>${t}</figcaption></figure>`).join('');
+ pt.innerHTML=fotos.map((f,i)=>`<button type="button" aria-label="Foto ${i+1}"></button>`).join('');
+ const figs=[...tr.children],bts=[...pt.children];let atual=0,timer=null;
+ const ir=i=>{atual=(i+figs.length)%figs.length;tr.scrollTo({left:figs[atual].offsetLeft,behavior:'smooth'})};
+ const marcar=()=>{atual=Math.round(tr.scrollLeft/tr.clientWidth);bts.forEach((b,i)=>b.setAttribute('aria-current',i===atual))};
+ tr.addEventListener('scroll',()=>requestAnimationFrame(marcar),{passive:true});marcar();
+ document.getElementById('ant').onclick=()=>{ir(atual-1);parar()};
+ document.getElementById('prox').onclick=()=>{ir(atual+1);parar()};
+ bts.forEach((b,i)=>b.onclick=()=>{ir(i);parar()});
+ tr.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){ir(atual-1);parar()}if(e.key==='ArrowRight'){ir(atual+1);parar()}});
+ const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const tocar=()=>{if(!calmo&&!timer)timer=setInterval(()=>ir(atual+1),5000)};
+ function parar(){clearInterval(timer);timer=null}
+ const car=document.getElementById('car');
+ car.addEventListener('mouseenter',parar);car.addEventListener('mouseleave',tocar);
+ car.addEventListener('focusin',parar);tr.addEventListener('touchstart',parar,{passive:true});
+ document.addEventListener('visibilitychange',()=>document.hidden?parar():tocar());
+ tocar();
+}
 const who=[
  ['start','Quem está começando','Exercícios com o peso do corpo, aprendendo o movimento antes da carga.'],
  ['burn','Quem quer emagrecer','Circuitos que aceleram o coração e gastam energia em pouco tempo.'],
