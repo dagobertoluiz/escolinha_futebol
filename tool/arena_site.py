@@ -593,15 +593,17 @@ def gerar(destino: Path, ga4: str):
     cfg_js = json.dumps({'url': url, 'key': chave, 'ga': ga4}, ensure_ascii=False).replace('</', '<\\/')
 
     for arquivo, chave_pg, titulo, desc, caminho, conteudo, jj in PAGINAS:
-        preload = f'<link rel="preload" href="{fontes["inter.woff2"]}" as="font" type="font/woff2" crossorigin>'
+        # Fontes usadas na primeira tela já pedidas no início: sem a corrente
+        # HTML -> CSS -> fonte (Space Grotesk aparece no nome do topo).
+        preload = ''.join(
+            f'<link rel="preload" href="{fontes[f]}" as="font" type="font/woff2" crossorigin>\n'
+            for f in ('inter.woff2', 'space-grotesk.woff2')).rstrip('\n')
         if jj:
             preload = (f'<link rel="preload" as="image" href="{P}img/topo/{CENAS[0][0]}-720.webp" '
                        f'imagesrcset="{P}img/topo/{CENAS[0][0]}-720.webp 720w, {P}img/topo/{CENAS[0][0]}-1280.webp 1280w" '
                        'imagesizes="(min-width: 900px) 70vw, 100vw" fetchpriority="high">\n'
                        f'<link rel="preload" href="{fontes["oswald.woff2"]}" as="font" type="font/woff2" crossorigin>\n'
                        + preload)
-        else:
-            preload += f'\n<link rel="preload" href="{fontes["space-grotesk.woff2"]}" as="font" type="font/woff2" crossorigin>'
         doc = (cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload)
                + f'\n<body class="{"pg-jj" if jj else "pg"}" data-pagina="{chave_pg}">\n'
                + topo(chave_pg, jj) + '\n' + conteudo() + '\n' + rodape(chave_pg)
