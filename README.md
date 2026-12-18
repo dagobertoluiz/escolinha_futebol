@@ -38,7 +38,7 @@ Site separado do parceiro, construído **sobre a mesma base** da escolinha (mesm
 | Banco (Supabase) | `docs/arena_supabase_schema.sql` (tabelas `arena_*`) |
 | Endereço publicado | `https://SEU-DOMINIO/arena/` |
 
-**Endereços públicos:** `/arena/` (início), `/arena/jiu-jitsu` e `/arena/funcional`. Os textos dessas páginas ficam em `lib/arena/screens/publico/conteudo_modalidades.dart`; as ilustrações, em `assets/images/arena/`.
+**Endereços públicos:** `/arena/` (início), `/arena/jiu-jitsu` e `/arena/funcional`, em HTML leve gerado por `tool/arena_site.py` (textos nesse arquivo; visual em `web_arena/site/`; veja `docs/arena/html_leve.md`). Endereço inexistente em `/arena/` responde 404, e `/arena/jit-jitsu` redireciona (301) para `/arena/jiu-jitsu`. As ilustrações ficam em `assets/images/arena/`.
 
 **O que tem:**
 - **Páginas de cada modalidade**: benefícios, turmas Kids e Adulto, como funciona a graduação (Jiu-Jitsu), como é uma aula (Funcional), primeira aula, horários, planos, perguntas frequentes e formulário.

@@ -10,10 +10,12 @@ Checklist do pedido "Ajustes na página /arena".
 
 | Item | Status |
 |---|---|
-| `<title>` "Prof. Fábio Peixoto — Jiu-Jitsu & Funcional \| Arena Flor do Ananin" | ✅ |
+| `<title>` até 60 caracteres: "Jiu-Jitsu e Funcional em Ananindeua \| Prof. Fábio Peixoto" (dez/2026; o gerador recusa título maior que 60 e descrição maior que 155) | ✅ |
 | `meta description` (texto do pedido) | ✅ |
 | `canonical` = https://futeboldacriancada.com.br/arena/ | ✅ |
-| Open Graph: type, locale, site_name, title, description, url, image (+ largura, altura e alt) | ✅ |
+| Open Graph: type, locale, site_name, title, description, url, image (+ largura, altura e alt). `og:site_name` = "Prof. Fábio Peixoto — Fabinho Team" (antes era "Futebol da Criançada") | ✅ |
+| Dados estruturados (JSON-LD): `SportsActivityLocation`/`LocalBusiness` (endereço e horários das aulas), `Person` (professor) e `FAQPage` igual às perguntas visíveis de cada página. Sem telefone: o WhatsApp oficial ainda não está no código | ✅ |
+| 404 de verdade em `/arena/` e 301 de `/arena/jit-jitsu` → `/arena/jiu-jitsu` | ✅ |
 | Twitter: card summary_large_image, title, description, image | ✅ |
 | `og-image.jpg` 1200x630, 75 KB, com foto do professor e o texto do pedido | ✅ (`web_arena/og-image.jpg`) |
 | Título do app Flutter igual ao do HTML | ✅ (as páginas internas usam "Jiu-Jitsu — Prof. Fábio Peixoto \| Arena Flor do Ananin") |

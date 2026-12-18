@@ -96,11 +96,22 @@ jobs:
           /arena/jiu-jitsu/ /arena/jiu-jitsu.html 200
           /arena/funcional /arena/funcional.html 200
           /arena/funcional/ /arena/funcional.html 200
+          # Erros de digitação comuns de "jiu-jitsu": 301 para a página certa.
+          /arena/jit-jitsu /arena/jiu-jitsu 301
+          /arena/jit-jitsu/ /arena/jiu-jitsu 301
+          /arena/jiujitsu /arena/jiu-jitsu 301
+          /arena/jiujitsu/ /arena/jiu-jitsu 301
+          /arena/jiu_jitsu /arena/jiu-jitsu 301
+          /arena/jiu_jitsu/ /arena/jiu-jitsu 301
           /arena/app/* /arena/app/index.html 200
-          /arena/* /arena/index.html 200
+          # Qualquer outro endereço da Arena: 404 de verdade (antes devolvia a home com 200).
+          /arena/* /arena/404.html 404
           /* /index.html 200
           EOF
           cat << 'EOF' > build/web/_headers
+          /*
+            X-Content-Type-Options: nosniff
+            Referrer-Policy: strict-origin-when-cross-origin
           /index.html
             Cache-Control: no-cache, no-store, must-revalidate
           /arena/app/index.html
