@@ -711,13 +711,13 @@ def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload, robots='', dados=''
 
 # Ícones (SVG) do Funcional: "para quem" (círculo 48) e "por que treinar aqui" (círculo 52).
 ICONES_FUNCIONAL = {
-    'start': '<circle cx="24" cy="24" r="24" fill="#ff6a2b"/><circle cx="24" cy="13" r="4" fill="#1a0b03"/><path d="M24 18v12m0 0l-6 9m6-9l6 9M15 23h18" stroke="#1a0b03" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
-    'burn': '<circle cx="24" cy="24" r="24" fill="#1f7a3d"/><path d="M24 11c2 6 9 8 9 17a9 9 0 0 1-18 0c0-5 3-7 4-10 1 3 3 4 3 4 0-4 0-8 2-11z" fill="#fff"/><path d="M24 30c1 2 4 3 4 6a4 4 0 0 1-8 0c0-2 2-3 4-6z" fill="#ff6a2b"/>',
-    'strong': '<circle cx="24" cy="24" r="24" fill="#0c1611"/><rect x="10" y="20" width="5" height="10" rx="1.5" fill="#ff6a2b"/><rect x="33" y="20" width="5" height="10" rx="1.5" fill="#ff6a2b"/><rect x="15" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="29" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="19" y="23.5" width="10" height="3" fill="#fff"/>',
-    'mob': '<circle cx="24" cy="24" r="24" fill="#2a9a4f"/><circle cx="30" cy="12" r="4" fill="#fff"/><path d="M14 36l10-12 6-6m-6 6l10 4m-10-4l-8-4" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
-    'roof': '<circle cx="26" cy="26" r="26" fill="#0c1611"/><path d="M10 26 Q26 12 42 26" stroke="#ff6a2b" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M15 24v14M37 24v14M12 38h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M20 15l-2 4M26 12l-2 4M32 15l-2 4" stroke="#9fd0ff" stroke-width="2" stroke-linecap="round"/>',
-    'group': '<circle cx="26" cy="26" r="26" fill="#1f7a3d"/><circle cx="19" cy="21" r="5" fill="#fff"/><circle cx="34" cy="23" r="4" fill="#ffb48f"/><path d="M10 38a9 9 0 0 1 18 0M28 38a7 7 0 0 1 13 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
-    'track': '<circle cx="26" cy="26" r="26" fill="#ff6a2b"/><path d="M14 36V28M22 36V22M30 36V25M38 36V16" stroke="#1a0b03" stroke-width="4" stroke-linecap="round"/>',
+    'start': '<circle cx="24" cy="24" r="24" fill="#fac775"/><circle cx="24" cy="13" r="4" fill="#080d24"/><path d="M24 18v12m0 0l-6 9m6-9l6 9M15 23h18" stroke="#080d24" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
+    'burn': '<circle cx="24" cy="24" r="24" fill="#0014f8"/><path d="M24 11c2 6 9 8 9 17a9 9 0 0 1-18 0c0-5 3-7 4-10 1 3 3 4 3 4 0-4 0-8 2-11z" fill="#fff"/><path d="M24 30c1 2 4 3 4 6a4 4 0 0 1-8 0c0-2 2-3 4-6z" fill="#fac775"/>',
+    'strong': '<circle cx="24" cy="24" r="24" fill="#080d24"/><rect x="10" y="20" width="5" height="10" rx="1.5" fill="#fac775"/><rect x="33" y="20" width="5" height="10" rx="1.5" fill="#fac775"/><rect x="15" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="29" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="19" y="23.5" width="10" height="3" fill="#fff"/>',
+    'mob': '<circle cx="24" cy="24" r="24" fill="#2337ff"/><circle cx="30" cy="12" r="4" fill="#fff"/><path d="M14 36l10-12 6-6m-6 6l10 4m-10-4l-8-4" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
+    'roof': '<circle cx="26" cy="26" r="26" fill="#080d24"/><path d="M10 26 Q26 12 42 26" stroke="#fac775" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M15 24v14M37 24v14M12 38h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M20 15l-2 4M26 12l-2 4M32 15l-2 4" stroke="#9fd0ff" stroke-width="2" stroke-linecap="round"/>',
+    'group': '<circle cx="26" cy="26" r="26" fill="#0014f8"/><circle cx="19" cy="21" r="5" fill="#fff"/><circle cx="34" cy="23" r="4" fill="#9fb6ff"/><path d="M10 38a9 9 0 0 1 18 0M28 38a7 7 0 0 1 13 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    'track': '<circle cx="26" cy="26" r="26" fill="#fac775"/><path d="M14 36V28M22 36V22M30 36V25M38 36V16" stroke="#080d24" stroke-width="4" stroke-linecap="round"/>',
 }
 
 
@@ -741,7 +741,7 @@ def blocos_funcional():
         f'<article><svg viewBox="0 0 48 48" aria-hidden="true">{ICONES_FUNCIONAL[i]}</svg>'
         f'<h3>{e(t)}</h3><p>{e(x)}</p></article>'
         for i, (_, t, x) in zip(('start', 'burn', 'strong', 'mob'), PARA_QUEM_FUNCIONAL))
-    cores = ['#bfe3c8', '#ff6a2b', '#ffd34a', '#ffffff']
+    cores = ['#cfe0ff', '#fac775', '#7dd3fc', '#ffffff']
     mins = [int(m.split()[0]) for m, _, _ in ROTEIRO_FUNCIONAL]
     tot = sum(mins)
     trilha = ''.join(f'<div style="width:{m / tot * 100}%;background:{cores[n % 4]}">{m}′</div>'
@@ -793,7 +793,7 @@ def pagina_funcional_nova(titulo, desc, caminho, ga4, cfg_js, fontes):
     (turmas, configurações, depoimentos) e o pedido de aula experimental é
     gravado como "lead", igual às outras páginas."""
     modelo = (FONTE / 'funcional.html').read_text(encoding='utf-8')
-    topo_ = (metas(titulo, desc, caminho, '#0c1611') + json_ld('funcional')
+    topo_ = (metas(titulo, desc, caminho, '#080d24') + json_ld('funcional')
              + f'\n<script>window.ARENA={cfg_js};{analytics_js(ga4)}</script>')
     fontes_ = (f'<link rel="preload" href="{fontes["archivo.woff2"]}" as="font" type="font/woff2" crossorigin>\n'
                f'<link rel="preload" href="{fontes["inter.woff2"]}" as="font" type="font/woff2" crossorigin>\n'
