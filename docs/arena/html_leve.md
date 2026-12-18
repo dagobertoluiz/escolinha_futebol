@@ -23,7 +23,9 @@ A página de Funcional usa um modelo próprio, `web_arena/site/funcional.html`, 
 - **HTML pronto, sem depender de JavaScript:** "para quem", roteiro (barra e etapas), "por que", semana, nota de horários, números do topo, opções de dia do formulário e planos (com "Consulte") são montados pelo gerador (`blocos_funcional()`), a partir de `PARA_QUEM_FUNCIONAL`, `ROTEIRO_FUNCIONAL`, `POR_QUE`, `GRADE_FUNCIONAL` e `PLANOS_FUNCIONAL`. A página aparece completa com JS desligado e sem "piscar". O script só refaz semana, nota, números, opções e planos quando chegam dados do painel (turmas ou preços). Se mudar a marcação de um desses blocos, mude nos dois lugares (gerador e `drawWeek`/`drawPlans` no modelo).
 - **Cabeçalho:** o gerador põe no lugar de `{{CABECA}}` o SEO, o JSON-LD, o `window.ARENA` e o GA4, e no lugar de `{{FONTES}}` as fontes Archivo e Inter servidas pelo próprio site.
 - **Dados vivos e formulário:** iguais às outras páginas (turmas, WhatsApp, depoimentos e lead no Supabase), mas com código próprio no modelo. Se mudar o formato do lead em `arena.js`, mude também em `funcional.html`.
-- **Tema:** só claro, como Início e Jiu-Jitsu. A paleta (verde-gramado e laranja) é própria do Funcional.
+- **Tema (dez/2026, estilo Viabella):** escuro azul-marinho, só no Funcional. Fundo `#080d24` com grade azul de 64 px, seções `#0d1733`, cards `#142044`, botões azul `#0014f8`, destaques âmbar `#fac775`, títulos em caixa alta (Archivo 900). O CSS fica todo no `<style>` do modelo; os ícones SVG usam a mesma paleta (`ICONES_FUNCIONAL` no gerador). `theme-color` `#080d24`.
+- **Fundo do topo:** `img/funcional/fundo-hero.webp` (10 KB) é a foto do grupo já escurecida no próprio arquivo, no lugar de gradiente sobre a foto de 180 KB. Se trocar a foto, gere de novo escurecida (82% no alto, 94% embaixo).
+- **Carrossel:** as duas primeiras fotos carregam com a página; as outras só quando a anterior aparece.
 
 ### Fotos reais
 
