@@ -263,8 +263,8 @@ button[disabled]{opacity:.6;cursor:wait}
       </div>
       <div class="facts">
         <div><b>55 min</b><span>por aula, em grupo</span></div>
-        <div><b id="f-vezes">3×</b><span>por semana</span></div>
-        <div><b id="f-hora">19h</b><span id="f-dias">seg · qua · sex</span></div>
+        <div><b id="f-vezes">{{F_VEZES}}</b><span>por semana</span></div>
+        <div><b id="f-hora">{{F_HORA}}</b><span id="f-dias">{{F_DIAS}}</span></div>
       </div>
     </div>
     <div class="car" id="car" aria-roledescription="carrossel" aria-label="Fotos de treino funcional">
@@ -282,7 +282,7 @@ button[disabled]{opacity:.6;cursor:wait}
   <div class="wrap">
     <h2>Para quem é o Funcional</h2>
     <p class="lead">Escolha uma modalidade ou combine com o Jiu-Jitsu.</p>
-    <div class="who" id="who"></div>
+    <div class="who" id="who">{{PARA_QUEM}}</div>
   </div>
 </section>
 
@@ -290,8 +290,8 @@ button[disabled]{opacity:.6;cursor:wait}
   <div class="wrap">
     <h2>Como é uma aula</h2>
     <p class="lead">Cerca de 55 minutos, em grupo, com o professor corrigindo de perto.</p>
-    <div class="track" id="track" role="img" aria-label="Divisão da aula: 10 minutos de aquecimento, 30 de circuito, 10 de core e 5 de alongamento"></div>
-    <div class="steps" id="steps"></div>
+    <div class="track" id="track" role="img" aria-label="{{TRILHA_ROTULO}}">{{TRILHA}}</div>
+    <div class="steps" id="steps">{{ROTEIRO}}</div>
   </div>
 </section>
 
@@ -316,7 +316,7 @@ button[disabled]{opacity:.6;cursor:wait}
     </figure>
     <div>
       <h2>Por que treinar aqui</h2>
-      <ul id="why"></ul>
+      <ul id="why">{{POR_QUE}}</ul>
     </div>
   </div>
 </section>
@@ -325,8 +325,8 @@ button[disabled]{opacity:.6;cursor:wait}
   <div class="wrap">
     <h2>Horários</h2>
     <p class="lead">Turma única de Funcional, na arena coberta do condomínio.</p>
-    <div class="week" id="week"></div>
-    <div class="note" id="note"></div>
+    <div class="week" id="week">{{SEMANA}}</div>
+    <div class="note" id="note">{{NOTA}}</div>
   </div>
 </section>
 
@@ -334,7 +334,7 @@ button[disabled]{opacity:.6;cursor:wait}
   <div class="wrap">
     <h2>Planos</h2>
     <p class="lead">Mensalidade simples. Quer as duas modalidades? Veja o Combo.</p>
-    <div class="plans" id="plans"></div>
+    <div class="plans" id="plans">{{PLANOS}}</div>
   </div>
 </section>
 
@@ -395,7 +395,7 @@ button[disabled]{opacity:.6;cursor:wait}
       </div>
       <div class="row">
         <div class="f"><label for="idade">Idade de quem vai treinar</label><input id="idade" name="idade" inputmode="numeric" placeholder="Opcional"></div>
-        <div class="f"><label for="dia">Dia da aula experimental</label><select id="dia" name="horario"><option value="">Sem preferência</option></select></div>
+        <div class="f"><label for="dia">Dia da aula experimental</label><select id="dia" name="horario"><option value="">Sem preferência</option>{{OPCOES_DIA}}</select></div>
       </div>
       <div class="f"><label for="obs">Objetivo ou observação</label><textarea id="obs" name="obs" placeholder="Opcional — ex.: quero perder peso, tenho dor no joelho"></textarea></div>
       <p class="err" id="err" role="alert"></p>
@@ -426,17 +426,8 @@ button[disabled]{opacity:.6;cursor:wait}
 
 <script>
 {
-const D={{DADOS}};
 document.querySelector('.menu').addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.open=false});
-const ico={
- start:'<circle cx="24" cy="24" r="24" fill="#ff6a2b"/><circle cx="24" cy="13" r="4" fill="#1a0b03"/><path d="M24 18v12m0 0l-6 9m6-9l6 9M15 23h18" stroke="#1a0b03" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
- burn:'<circle cx="24" cy="24" r="24" fill="#1f7a3d"/><path d="M24 11c2 6 9 8 9 17a9 9 0 0 1-18 0c0-5 3-7 4-10 1 3 3 4 3 4 0-4 0-8 2-11z" fill="#fff"/><path d="M24 30c1 2 4 3 4 6a4 4 0 0 1-8 0c0-2 2-3 4-6z" fill="#ff6a2b"/>',
- strong:'<circle cx="24" cy="24" r="24" fill="#0c1611"/><rect x="10" y="20" width="5" height="10" rx="1.5" fill="#ff6a2b"/><rect x="33" y="20" width="5" height="10" rx="1.5" fill="#ff6a2b"/><rect x="15" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="29" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="19" y="23.5" width="10" height="3" fill="#fff"/>',
- mob:'<circle cx="24" cy="24" r="24" fill="#2a9a4f"/><circle cx="30" cy="12" r="4" fill="#fff"/><path d="M14 36l10-12 6-6m-6 6l10 4m-10-4l-8-4" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
- roof:'<circle cx="26" cy="26" r="26" fill="#0c1611"/><path d="M10 26 Q26 12 42 26" stroke="#ff6a2b" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M15 24v14M37 24v14M12 38h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M20 15l-2 4M26 12l-2 4M32 15l-2 4" stroke="#9fd0ff" stroke-width="2" stroke-linecap="round"/>',
- group:'<circle cx="26" cy="26" r="26" fill="#1f7a3d"/><circle cx="19" cy="21" r="5" fill="#fff"/><circle cx="34" cy="23" r="4" fill="#ffb48f"/><path d="M10 38a9 9 0 0 1 18 0M28 38a7 7 0 0 1 13 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
- track:'<circle cx="26" cy="26" r="26" fill="#ff6a2b"/><path d="M14 36V28M22 36V22M30 36V25M38 36V16" stroke="#1a0b03" stroke-width="4" stroke-linecap="round"/>'
-};
+/* Para quem, roteiro, por que, horários e planos já vêm prontos no HTML (gerados em tool/arena_site.py). */
 /* Carrossel do topo: fotos ilustrativas (Unsplash) até chegarem as fotos reais da arena.
    Para trocar: ponha as fotos (720 e 1280 px de largura, 4:3) em web_arena/site/img/funcional/ e ajuste a lista. */
 const fotos=[
@@ -468,16 +459,6 @@ const fotos=[
  document.addEventListener('visibilitychange',tocar);
  tocar();
 }
-const who=D.paraQuem.map((x,i)=>[['start','burn','strong','mob'][i]||'start',...x]);
-document.getElementById('who').innerHTML=who.map(([i,t,d])=>`<article><svg viewBox="0 0 48 48" aria-hidden="true">${ico[i]}</svg><h3>${t}</h3><p>${d}</p></article>`).join('');
-
-const steps=D.roteiro.map((x,i)=>[...x,['#bfe3c8','#ff6a2b','#ffd34a','#ffffff'][i%4]]);
-const tot=steps.reduce((s,x)=>s+x[1],0);
-document.getElementById('track').innerHTML=steps.map(s=>`<div style="width:${s[1]/tot*100}%;background:${s[3]}">${s[1]}′</div>`).join('');
-document.getElementById('steps').innerHTML=steps.map(s=>`<div><em>${s[1]} min</em><h3>${s[0]}</h3><p>${s[2]}</p></div>`).join('');
-
-const why=D.porQue.map((x,i)=>[['roof','group','track'][i]||'track',...x]);
-document.getElementById('why').innerHTML=why.map(([i,t,d])=>`<li><svg viewBox="0 0 52 52" aria-hidden="true">${ico[i]}</svg><div><h3>${t}</h3><p>${d}</p></div></li>`).join('');
 
 const turma=t=>({nome:t.nome||'',mod:t.modalidade==='funcional'?'funcional':'jiu_jitsu',dias:(t.dias_semana||[]).map(Number).sort((a,b)=>a-b),
  ini:t.hora_inicio||'19:00',fim:t.hora_fim||'20:00',pub:t.publico||'',ativa:t.ativa!==false});
@@ -519,7 +500,6 @@ function drawPlans(cfg){
  $('plans').innerHTML=plans.map(([c,t,s,k,per,b])=>{const v=k&&A.precos&&Number(cfg[k])>0?brl(cfg[k]):(k?'Consulte':'Grátis');
   return `<div class="plan ${c}"><h3>${t}</h3><small>${s}</small><div class="price">${v}</div><p class="per">${per}</p><a class="btn" href="#agendar" data-plano="${k?t:''}">${b}</a></div>`}).join('');
 }
-drawPlans({});
 $('plans').addEventListener('click',e=>{const a=e.target.closest('[data-plano]');if(!a)return;const p=a.dataset.plano;
  $('plano').value=p;const pk=$('picked');pk.hidden=!p;pk.querySelector('b').textContent=p;
  if(p==='Jiu-Jitsu')$('m-jj').checked=true;else if(p)$('m-func').checked=true;fillHorario()});
