@@ -13,15 +13,20 @@
 
 O visual, os textos, o formulário, o WhatsApp e os eventos do GA4 são os mesmos de antes.
 
-### Página de Funcional (layout novo, dez/2026)
+### Página de Funcional (visual próprio, dez/2026)
 
-Segue o modelo enviado pelo Dagoberto (`fabio-site.zip`): topo com a foto do professor e o título "Treino funcional em Ananindeua", menu por seções (O treino, Horários, Planos, Professor) e o bloco novo "Onde treinar" com o link do Google Maps.
+A página de Funcional usa um modelo próprio, `web_arena/site/funcional.html`, com CSS e script dentro da página (não carrega `arena.js`):
 
-Diferença para o modelo do zip: horários, preços, WhatsApp e endereço vêm do painel, e o formulário grava o interessado no painel (o zip tinha tudo fixo no HTML e o formulário só abria o WhatsApp).
+- **Topo:** à esquerda, o título "Treino funcional", a descrição, os focos do treino (Força, Condicionamento, Mobilidade e Core), os botões e os números da aula. À direita, um carrossel de fotos que ocupa a metade da tela, troca sozinho a cada 5 s e tem botão de pausar.
+- **Fotos do carrossel:** são **ilustrativas** (Unsplash, licença livre para uso comercial), com o selo "Fotos ilustrativas". Ficam em `web_arena/site/img/funcional/` (WebP 720 e 1280 px, 4:3); para trocar pelas reais, substitua os arquivos e ajuste a lista `fotos` no modelo.
+- **Textos:** FAQ, "primeira aula", "para quem", roteiro e "por que" vêm das listas de `tool/arena_site.py` (as mesmas dos dados estruturados). Não edite esses textos no modelo.
+- **Cabeçalho:** o gerador põe no lugar de `{{CABECA}}` o SEO, o JSON-LD, o `window.ARENA` e o GA4, e no lugar de `{{FONTES}}` as fontes Archivo e Inter servidas pelo próprio site.
+- **Dados vivos e formulário:** iguais às outras páginas (turmas, WhatsApp, depoimentos e lead no Supabase), mas com código próprio no modelo. Se mudar o formato do lead em `arena.js`, mude também em `funcional.html`.
+- **Tema:** só claro, como Início e Jiu-Jitsu. A paleta (verde-gramado e laranja) é própria do Funcional.
 
 ### Fotos reais
 
-Na seção de horários há espaços reservados. Jiu-Jitsu: `turma-kids.webp` e `tatame-arena.webp`. Funcional: `arena-coberta.webp`, `equipamentos-funcional.webp` e `aula-funcional.webp`. Basta pôr o arquivo em `web_arena/site/img/` (cerca de 800×600) e a página passa a mostrar a foto no lugar do quadro "em breve". Nada de foto de banco de imagem.
+Na seção de horários há espaços reservados. Jiu-Jitsu: `turma-kids.webp` e `tatame-arena.webp`. Funcional: `arena-coberta.webp`, `equipamentos-funcional.webp` e `aula-funcional.webp`. Basta pôr o arquivo em `web_arena/site/img/` (cerca de 800×600) e a página passa a mostrar a foto no lugar do quadro "em breve". (No Funcional, o carrossel do topo usa fotos ilustrativas por decisão do Dagoberto em dez/2026, até chegarem as reais.)
 
 ### Formulário
 
@@ -47,7 +52,9 @@ Os dados continuam no painel, como antes. A página lê do Supabase, pela API RE
 
 | O que mudar | Onde |
 |---|---|
-| Textos fixos (títulos, perguntas, benefícios, valores) | `tool/arena_site.py` |
+| Textos fixos (títulos, perguntas, benefícios, valores), inclusive os do Funcional | `tool/arena_site.py` |
+| Título e descrição de cada página (limite de 60 e 155 caracteres, conferido no gerador) | lista `PAGINAS` em `tool/arena_site.py` |
+| Visual e comportamento do Funcional | `web_arena/site/funcional.html` |
 | Cores, tamanhos, layout | `web_arena/site/arena.css` |
 | Comportamento (dados, formulário, carrossel, eventos) | `web_arena/site/arena.js` |
 | Fotos do carrossel | `web_arena/site/img/topo/` (versões WebP de 720 e 1280 px) |
@@ -64,7 +71,12 @@ O deploy é feito pelo workflow `.github/workflows/build_artifacts.yml`, nesta o
 
 1. `flutter build web --wasm -t lib/main_arena.dart --base-href /arena/app/`, que gera a Área do Professor.
 2. `python3 tool/arena_site.py build/web/arena "$ARENA_GA4_ID"`, que gera as páginas públicas. Ele usa `SUPABASE_URL` e `SUPABASE_ANON_KEY`, os mesmos secrets do app.
-3. `_redirects`: `/arena/jiu-jitsu` → `jiu-jitsu.html`, `/arena/funcional` → `funcional.html`, `/arena/app/*` → app.
+3. `_redirects`:
+   - `/arena/jiu-jitsu` → `jiu-jitsu.html` e `/arena/funcional` → `funcional.html` (200);
+   - erros de digitação (`/arena/jit-jitsu`, `/arena/jiujitsu`, `/arena/jiu_jitsu`, com ou sem barra) → `/arena/jiu-jitsu` (301);
+   - `/arena/app/*` → app (200);
+   - qualquer outro endereço em `/arena/` → `404.html` com **status 404** (antes devolvia a home com 200, o que o Google trata como "soft 404" e conteúdo duplicado).
+4. `_headers`: cache e, em todas as respostas, `X-Content-Type-Options: nosniff` e `Referrer-Policy: strict-origin-when-cross-origin`.
 
 Fontes e script levam um código no nome (`/arena/s/arena.<hash>.js`). Por isso ficam em cache por 1 ano sem risco de ficar desatualizados.
 

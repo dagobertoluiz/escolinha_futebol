@@ -5,14 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {{CABECA}}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500;62..125,800;62..125,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+{{FONTES}}
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --night:#0c1611;--night2:#13231a;--turf:#1f7a3d;--turf2:#2a9a4f;--cone:#ff6a2b;--cone2:#ffb48f;
---bg:light-dark(#f5f6f1,#0a120d);--card:light-dark(#ffffff,#13201a);--ink:light-dark(#0f1712,#eef2ec);--mute:light-dark(#4d5a52,#a9b5ad);--line:light-dark(#dde3da,#25352c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+--bg:#f5f6f1;--card:#ffffff;--ink:#0f1712;--mute:#4d5a52;--line:#dde3da}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
@@ -46,7 +43,17 @@ nav{display:flex;gap:4px}
 nav a{padding:10px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;color:#dfe8e1}
 nav a:hover{background:rgba(255,255,255,.08)}
 header .btn{min-height:44px;padding:0 18px;font-size:15px}
-@media(max-width:900px){nav{display:none}}
+.pular{position:absolute;left:16px;top:-60px;z-index:50;background:var(--cone);color:#1a0b03;padding:12px 18px;border-radius:12px;font-weight:700}
+.pular:focus{top:12px}
+.menu{display:none;position:relative}
+.menu summary{list-style:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary svg{width:24px;height:24px;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.menu ul{position:absolute;right:0;top:52px;list-style:none;margin:0;padding:8px;min-width:240px;background:var(--night2);border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.menu a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;text-decoration:none;color:#eef2ec;font-weight:600}
+.menu a:hover{background:rgba(255,255,255,.08)}
+.menu hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:6px 4px}
+@media(max-width:900px){nav{display:none}.menu{display:block}}
 @media(max-width:480px){header .btn{display:none}}
 
 /* hero */
@@ -96,13 +103,13 @@ header .btn{min-height:44px;padding:0 18px;font-size:15px}
 
 /* aula */
 .class{background:var(--turf);color:#fff}
-.class .lead{color:#d6eedb}
+.class .lead{color:#f1faf3}
 .track{display:flex;margin-top:40px;border-radius:18px;overflow:hidden;height:72px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .track div{display:flex;align-items:center;justify-content:center;font:900 22px Archivo,sans-serif;color:#0c1611;border-right:2px solid var(--turf)}
 .track div:last-child{border:0}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:24px}
 .steps h3{margin-bottom:6px}
-.steps p{color:#d6eedb;font-size:15px}
+.steps p{color:#f1faf3;font-size:15px}
 .steps em{font-style:normal;font-weight:700;color:#fff;background:rgba(0,0,0,.18);padding:2px 10px;border-radius:999px;font-size:14px;display:inline-block;margin-bottom:10px}
 @media(max-width:760px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.track{height:56px}.track div{font-size:16px}}
 
@@ -125,7 +132,7 @@ header .btn{min-height:44px;padding:0 18px;font-size:15px}
 .day.on b{color:#1a0b03}
 .day.on strong{font:900 clamp(18px,2.2vw,26px)/1 Archivo,sans-serif;font-stretch:105%}
 .day.on small{font-size:13px;font-weight:600}
-.day .rest{margin-top:auto;font-size:13px;color:#6f8277}
+.day .rest{margin-top:auto;font-size:13px;color:#9db0a5}
 .note{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:24px;color:#b9c7bd;font-size:15px}
 .note b{color:#fff}
 @media(max-width:620px){.week{gap:6px}.day{min-height:120px;padding:12px 4px}.day.on small{display:none}.day .rest{display:none}}
@@ -209,7 +216,7 @@ footer b{color:#fff;font:800 18px Archivo,sans-serif;display:block;margin-bottom
 footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 footer a{text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
 footer a:hover{color:#fff}
-.wa{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.wa{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;width:58px;height:58px;border-radius:50%;background:#15803d;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .wa svg{width:30px;height:30px}
 .mark{font-size:13px;color:var(--mute);margin-top:14px}
 .depos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:36px;list-style:none;padding:0}
@@ -223,18 +230,22 @@ button[disabled]{opacity:.6;cursor:wait}
 </style>
 </head>
 <body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
 <header>
   <div class="wrap">
-    <a class="brand" href="#topo"><img src="/arena/img/prof_fabio.jpg" alt="" width="40" height="40"><span><b>Prof. Fábio Peixoto</b><small>Jiu-Jitsu e Funcional</small></span></a>
+    <a class="brand" href="/arena/"><img src="/arena/img/prof_fabio.jpg" alt="" width="40" height="40"><span><b>Prof. Fábio Peixoto</b><small>Jiu-Jitsu e Funcional</small></span></a>
     <nav aria-label="Seções">
-      <a href="#aula">O treino</a><a href="#horarios">Horários</a><a href="#planos">Planos</a><a href="#professor">Professor</a><a href="#duvidas">Dúvidas</a>
+      <a href="#aula">O treino</a><a href="#horarios">Horários</a><a href="#planos">Planos</a><a href="#professor">Professor</a><a href="#duvidas">Dúvidas</a><a href="/arena/jiu-jitsu">Jiu-Jitsu</a>
     </nav>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+      <ul><li><a href="#aula">O treino</a></li><li><a href="#horarios">Horários</a></li><li><a href="#planos">Planos</a></li><li><a href="#professor">Professor</a></li><li><a href="#duvidas">Dúvidas</a></li><li><a href="#agendar">Aula experimental grátis</a></li><li><hr></li><li><a href="/arena/">Início da Arena</a></li><li><a href="/arena/jiu-jitsu">Jiu-Jitsu</a></li><li><a href="/arena/app/">Área do Professor</a></li></ul>
+    </details>
     <a class="btn hot" href="#agendar" data-agendar>Aula grátis</a>
   </div>
 </header>
 
-<main id="topo">
+<main id="conteudo">
 <section class="hero">
   <div class="wrap">
     <div class="txt">
@@ -350,11 +361,11 @@ button[disabled]{opacity:.6;cursor:wait}
     <div>
       <h2>Sua primeira aula</h2>
       <p class="lead">O que levar e como se preparar.</p>
-      <ul class="check" id="check"></ul>
+      <ul class="check" id="check">{{PRIMEIRA}}</ul>
     </div>
     <div>
       <h2>Perguntas frequentes</h2>
-      <div class="faq" id="faq"></div>
+      <div class="faq" id="faq">{{FAQ}}</div>
     </div>
   </div>
 </section>
@@ -415,6 +426,8 @@ button[disabled]{opacity:.6;cursor:wait}
 
 <script>
 {
+const D={{DADOS}};
+document.querySelector('.menu').addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.open=false});
 const ico={
  start:'<circle cx="24" cy="24" r="24" fill="#ff6a2b"/><circle cx="24" cy="13" r="4" fill="#1a0b03"/><path d="M24 18v12m0 0l-6 9m6-9l6 9M15 23h18" stroke="#1a0b03" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
  burn:'<circle cx="24" cy="24" r="24" fill="#1f7a3d"/><path d="M24 11c2 6 9 8 9 17a9 9 0 0 1-18 0c0-5 3-7 4-10 1 3 3 4 3 4 0-4 0-8 2-11z" fill="#fff"/><path d="M24 30c1 2 4 3 4 6a4 4 0 0 1-8 0c0-2 2-3 4-6z" fill="#ff6a2b"/>',
@@ -455,26 +468,15 @@ const fotos=[
  document.addEventListener('visibilitychange',tocar);
  tocar();
 }
-const who=[
- ['start','Quem está começando','Exercícios com o peso do corpo, aprendendo o movimento antes da carga.'],
- ['burn','Quem quer emagrecer','Circuitos que aceleram o coração e gastam energia em pouco tempo.'],
- ['strong','Quem quer força','Pesos e peso do corpo para ganhar força útil no dia a dia.'],
- ['mob','Quem quer mobilidade','Menos dor nas costas e mais disposição para as tarefas da rotina.']];
+const who=D.paraQuem.map((x,i)=>[['start','burn','strong','mob'][i]||'start',...x]);
 document.getElementById('who').innerHTML=who.map(([i,t,d])=>`<article><svg viewBox="0 0 48 48" aria-hidden="true">${ico[i]}</svg><h3>${t}</h3><p>${d}</p></article>`).join('');
 
-const steps=[
- ['Aquecimento e mobilidade',10,'Prepara articulações e eleva os batimentos.','#bfe3c8'],
- ['Circuito principal',30,'Estações de força e condicionamento, com tempo e pausa.','#ff6a2b'],
- ['Core e finalização',10,'Abdômen, lombar e um desafio curto para fechar.','#ffd34a'],
- ['Alongamento',5,'Volta à calma e conversa rápida sobre a próxima aula.','#ffffff']];
+const steps=D.roteiro.map((x,i)=>[...x,['#bfe3c8','#ff6a2b','#ffd34a','#ffffff'][i%4]]);
 const tot=steps.reduce((s,x)=>s+x[1],0);
 document.getElementById('track').innerHTML=steps.map(s=>`<div style="width:${s[1]/tot*100}%;background:${s[3]}">${s[1]}′</div>`).join('');
 document.getElementById('steps').innerHTML=steps.map(s=>`<div><em>${s[1]} min</em><h3>${s[0]}</h3><p>${s[2]}</p></div>`).join('');
 
-const why=[
- ['roof','Arena coberta','Treino garantido com sol ou chuva, dentro do condomínio.'],
- ['group','Turmas por idade','Kids e adultos em horários separados, com atenção a cada aluno.'],
- ['track','Acompanhamento','Presença, graduação e evolução registradas no sistema.']];
+const why=D.porQue.map((x,i)=>[['roof','group','track'][i]||'track',...x]);
 document.getElementById('why').innerHTML=why.map(([i,t,d])=>`<li><svg viewBox="0 0 52 52" aria-hidden="true">${ico[i]}</svg><div><h3>${t}</h3><p>${d}</p></div></li>`).join('');
 
 const turma=t=>({nome:t.nome||'',mod:t.modalidade==='funcional'?'funcional':'jiu_jitsu',dias:(t.dias_semana||[]).map(Number).sort((a,b)=>a-b),
@@ -521,20 +523,6 @@ drawPlans({});
 $('plans').addEventListener('click',e=>{const a=e.target.closest('[data-plano]');if(!a)return;const p=a.dataset.plano;
  $('plano').value=p;const pk=$('picked');pk.hidden=!p;pk.querySelector('b').textContent=p;
  if(p==='Jiu-Jitsu')$('m-jj').checked=true;else if(p)$('m-func').checked=true;fillHorario()});
-
-const check=['Use roupa de treino e tênis confortável.','Traga água e uma toalha pequena.','Avise o professor sobre lesões, dores ou problemas de saúde.','Chegue 10 minutos antes para uma conversa rápida sobre seu objetivo.'];
-document.getElementById('check').innerHTML=check.map(c=>`<li><span>✓</span>${c}</li>`).join('');
-
-const faq=[
- ['Nunca treinei. Vou conseguir acompanhar?','Sim. Cada exercício tem versão mais fácil e mais difícil; você faz no seu ritmo.'],
- ['Qual a diferença para a academia?','É em grupo, com o professor corrigindo de perto e treino diferente a cada aula. Ninguém fica sozinho em um aparelho.'],
- ['Quantas vezes por semana devo treinar?','Para começar, 2 a 3 vezes por semana já trazem resultado.'],
- ['Tenho alguma lesão. Posso fazer?','Conte ao professor antes da aula. Em casos de problema de saúde, traga a liberação do seu médico.'],
- ['A aula experimental é mesmo gratuita?','Sim. Deixe seu contato no formulário e o professor combina o melhor dia com você.'],
- ['Tem idade mínima?','A idade é combinada com o professor. Informe a idade no formulário e ele orienta.'],
- ['Preciso morar no condomínio?','As aulas acontecem na arena do condomínio. Para visitantes, fale com o professor sobre as regras de acesso.'],
- ['Quanto custa?','Os valores são passados no contato. Escolha um plano ou deixe seu contato e o professor responde pelo WhatsApp.']];
-document.getElementById('faq').innerHTML=faq.map(([q,a],i)=>`<details${i?'':' open'}><summary>${q}</summary><p>${a}</p></details>`).join('');
 
 /* Junta grade padrão + turmas do painel (Funcional: qualquer turma do painel substitui a padrão). */
 function montar(linhas){
