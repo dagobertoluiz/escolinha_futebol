@@ -51,14 +51,18 @@ header .btn{min-height:44px;padding:0 18px;font-size:15px}
 
 /* hero */
 .hero{background:var(--night);color:#fff;position:relative;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);max-width:none;min-height:min(calc(100svh - 68px),780px)}
-.hero .txt{align-self:center;padding:clamp(40px,6vw,80px) clamp(24px,4vw,56px) clamp(40px,6vw,80px) max(5vw,16px,calc((100vw - 1240px)/2))}
-.hero h1{margin:0 0 20px;font-size:clamp(44px,6.4vw,84px)}
-.hero p{color:#c8d6cc;font-size:18px;max-width:46ch}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);max-width:none;min-height:min(calc(100svh - 68px),680px)}
+.hero .txt{align-self:center;padding:clamp(36px,4vw,56px) clamp(24px,4vw,56px) clamp(36px,4vw,56px) max(5vw,16px,calc((100vw - 1240px)/2))}
+.hero h1{margin:0 0 18px;font-size:clamp(44px,6.4vw,88px)}
+.hero p{color:#c8d6cc;font-size:clamp(17px,1.4vw,20px);max-width:48ch}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.facts{display:flex;flex-wrap:wrap;gap:28px;margin-top:36px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12)}
-.facts b{display:block;font:900 30px/1 Archivo,sans-serif;font-stretch:110%;color:#fff}
-.facts span{font-size:14px;color:#a9bbae}
+.foco{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:22px 0 0}
+.foco li{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-weight:600;font-size:15px;color:#e6efe8}
+.foco svg{width:20px;height:20px;fill:none;stroke:var(--cone);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:32px;border-radius:20px;background:var(--night2);border:1px solid rgba(255,255,255,.08);max-width:560px}
+.facts div{padding:18px 20px}.facts div+div{border-left:1px solid rgba(255,255,255,.08)}
+.facts b{display:block;white-space:nowrap;font:900 clamp(22px,2.2vw,34px)/1 Archivo,sans-serif;font-stretch:110%;color:var(--cone)}
+.facts span{font-size:14px;color:#a9bbae;display:block;margin-top:6px}
 .car{position:relative;overflow:hidden;background:var(--night2);height:100%}
 .car::before{content:"";position:absolute;inset:0 auto 0 0;width:90px;background:linear-gradient(90deg,var(--night),transparent);z-index:1;pointer-events:none}
 .trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:100%}
@@ -82,7 +86,7 @@ header .btn{min-height:44px;padding:0 18px;font-size:15px}
 .pausa[aria-pressed=true] .ii{display:none}.pausa[aria-pressed=true] .pl{display:block}
 .ilustr{position:absolute;right:14px;top:14px;margin:0;font-size:13px;color:#fff;background:rgba(12,22,17,.55);backdrop-filter:blur(6px);padding:4px 10px;border-radius:99px}
 @media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0}.hero .txt{padding-right:max(5vw,16px)}.car{height:auto}.car::before{display:none}.trilho{aspect-ratio:4/3;height:auto}}
-@media(max-width:520px){.seta{display:none}}
+@media(max-width:520px){.seta{display:none}.facts div{padding:14px 12px}.facts span{font-size:13px}}
 
 /* para quem */
 .who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:40px}
@@ -236,6 +240,12 @@ button[disabled]{opacity:.6;cursor:wait}
     <div class="txt">
       <h1>Treino funcional</h1>
       <p>Força, condicionamento e mobilidade em treinos dinâmicos, adaptados ao seu nível — do iniciante a quem já treina.</p>
+      <ul class="foco" aria-label="O que você treina">
+        <li><svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>Força</li>
+        <li><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Condicionamento</li>
+        <li><svg viewBox="0 0 24 24"><circle cx="15" cy="5" r="2"/><path d="M5 20l5-6 3 2 2-5M10 14l-3-4h5"/></svg>Mobilidade</li>
+        <li><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="4"/><path d="M7 10h10M7 14h10M12 4v16"/></svg>Core</li>
+      </ul>
       <div class="cta">
         <a class="btn hot" href="#agendar" data-agendar>Agendar aula experimental grátis</a>
         <a class="btn ghost" href="#horarios">Ver horários</a>
