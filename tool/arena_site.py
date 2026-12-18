@@ -637,8 +637,9 @@ def metas(titulo, desc, caminho, cor='#14294A', robots=''):
     url = f'{SITE}{P}{caminho}'
     img = f'{SITE}{P}og-image.jpg'
     t, d = e(titulo), e(desc)
-    # Página com noindex (404) não declara canonical: não é versão de outra página.
+    # Página com noindex (404) não declara canonical nem og:url: não é versão de outra página.
     rb = f'\n<meta name="robots" content="{robots}">' if robots else f'\n<link rel="canonical" href="{url}">'
+    og_url = '' if robots else f'\n<meta property="og:url" content="{url}">'
     return f'''<title>{t}</title>
 <meta name="description" content="{d}">{rb}
 <meta name="theme-color" content="{cor}">
@@ -646,8 +647,7 @@ def metas(titulo, desc, caminho, cor='#14294A', robots=''):
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="{e(MARCA)}">
 <meta property="og:title" content="{t}">
-<meta property="og:description" content="{d}">
-<meta property="og:url" content="{url}">
+<meta property="og:description" content="{d}">{og_url}
 <meta property="og:image" content="{img}">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -709,6 +709,82 @@ def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload, robots='', dados=''
 </head>'''
 
 
+# Ícones (SVG) do Funcional: "para quem" (círculo 48) e "por que treinar aqui" (círculo 52).
+ICONES_FUNCIONAL = {
+    'start': '<circle cx="24" cy="24" r="24" fill="#ff6a2b"/><circle cx="24" cy="13" r="4" fill="#1a0b03"/><path d="M24 18v12m0 0l-6 9m6-9l6 9M15 23h18" stroke="#1a0b03" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
+    'burn': '<circle cx="24" cy="24" r="24" fill="#1f7a3d"/><path d="M24 11c2 6 9 8 9 17a9 9 0 0 1-18 0c0-5 3-7 4-10 1 3 3 4 3 4 0-4 0-8 2-11z" fill="#fff"/><path d="M24 30c1 2 4 3 4 6a4 4 0 0 1-8 0c0-2 2-3 4-6z" fill="#ff6a2b"/>',
+    'strong': '<circle cx="24" cy="24" r="24" fill="#0c1611"/><rect x="10" y="20" width="5" height="10" rx="1.5" fill="#ff6a2b"/><rect x="33" y="20" width="5" height="10" rx="1.5" fill="#ff6a2b"/><rect x="15" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="29" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="19" y="23.5" width="10" height="3" fill="#fff"/>',
+    'mob': '<circle cx="24" cy="24" r="24" fill="#2a9a4f"/><circle cx="30" cy="12" r="4" fill="#fff"/><path d="M14 36l10-12 6-6m-6 6l10 4m-10-4l-8-4" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
+    'roof': '<circle cx="26" cy="26" r="26" fill="#0c1611"/><path d="M10 26 Q26 12 42 26" stroke="#ff6a2b" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M15 24v14M37 24v14M12 38h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M20 15l-2 4M26 12l-2 4M32 15l-2 4" stroke="#9fd0ff" stroke-width="2" stroke-linecap="round"/>',
+    'group': '<circle cx="26" cy="26" r="26" fill="#1f7a3d"/><circle cx="19" cy="21" r="5" fill="#fff"/><circle cx="34" cy="23" r="4" fill="#ffb48f"/><path d="M10 38a9 9 0 0 1 18 0M28 38a7 7 0 0 1 13 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    'track': '<circle cx="26" cy="26" r="26" fill="#ff6a2b"/><path d="M14 36V28M22 36V22M30 36V25M38 36V16" stroke="#1a0b03" stroke-width="4" stroke-linecap="round"/>',
+}
+
+
+PLANOS_FUNCIONAL = [  # classe, nome, subtítulo, chave do preço no painel, rodapé, botão
+    ('main', 'Funcional', 'Turmas de Funcional', 'preco_funcional', 'por mês', 'Quero este plano'),
+    ('', 'Jiu-Jitsu', 'Turmas de Jiu-Jitsu', 'preco_jiu_jitsu', 'por mês', 'Quero este plano'),
+    ('', 'Combo', 'Jiu-Jitsu + Funcional', 'preco_combo', 'por mês', 'Quero este plano'),
+    ('free', 'Aula experimental', 'Sem compromisso', '', 'Venha de roupa de treino e traga água.', 'Agendar agora'),
+]
+
+
+def _hora_curta(h):
+    return h.replace(':00', 'h', 1).replace(':', 'h', 1)
+
+
+def blocos_funcional():
+    """HTML pronto dos blocos do Funcional, igual ao que o script da página monta.
+    Assim a página aparece completa sem JavaScript (e para o Google); com dados
+    do painel, o script só substitui horários e planos."""
+    who = ''.join(
+        f'<article><svg viewBox="0 0 48 48" aria-hidden="true">{ICONES_FUNCIONAL[i]}</svg>'
+        f'<h3>{e(t)}</h3><p>{e(x)}</p></article>'
+        for i, (_, t, x) in zip(('start', 'burn', 'strong', 'mob'), PARA_QUEM_FUNCIONAL))
+    cores = ['#bfe3c8', '#ff6a2b', '#ffd34a', '#ffffff']
+    mins = [int(m.split()[0]) for m, _, _ in ROTEIRO_FUNCIONAL]
+    tot = sum(mins)
+    trilha = ''.join(f'<div style="width:{m / tot * 100}%;background:{cores[n % 4]}">{m}′</div>'
+                     for n, m in enumerate(mins))
+    partes = [f'{m} minutos de {t.split()[0].lower()}' for m, (_, t, _) in zip(mins, ROTEIRO_FUNCIONAL)]
+    rotulo = 'Divisão da aula: ' + ', '.join(partes[:-1]) + ' e ' + partes[-1]
+    roteiro = ''.join(f'<div><em>{m} min</em><h3>{e(t)}</h3><p>{e(x)}</p></div>'
+                      for m, (_, t, x) in zip(mins, ROTEIRO_FUNCIONAL))
+    porque = ''.join(
+        f'<li><svg viewBox="0 0 52 52" aria-hidden="true">{ICONES_FUNCIONAL[i]}</svg>'
+        f'<div><h3>{e(t)}</h3><p>{e(x)}</p></div></li>'
+        for i, (_, t, x) in zip(('roof', 'group', 'track'), POR_QUE))
+    turmas = sorted(GRADE_FUNCIONAL, key=lambda g: g[2])
+    dias = DIAS_CURTOS
+    semana = ''
+    for n, d in enumerate(dias, 1):
+        ts = [g for g in turmas if n in g[1]]
+        semana += (f'<div class="day on"><b>{d}</b>' + ''.join(
+            f'<strong>{e(_hora_curta(i))}</strong><small>às {e(f)}</small>' for _, _, i, f, _ in ts) + '</div>'
+            if ts else f'<div class="day"><b>{d}</b><span class="rest">sem aula</span></div>')
+
+    def dur(i, f):
+        a, b = (int(x[:2]) * 60 + int(x[3:5]) for x in (i, f))
+        return f' ({b - a} min)' if b > a else ''
+    nota = ''.join(f'<span><b>{e(nm)}</b> · {e(" · ".join(dias[x - 1] for x in ds))}, {e(i)} às {e(f)}{dur(i, f)}</span>'
+                   for nm, ds, i, f, _ in turmas)
+    if turmas and turmas[0][4]:
+        nota += f'<span>{e(turmas[0][4])}</span>'
+    nm0, ds0, i0, _, _ = turmas[0]
+    opcoes = ''.join(f'<option value="{e(v)}">{e(v)}</option>' for v in
+                     (f'{nm} — {dias[x - 1]}, {i} às {f}' for nm, ds, i, f, _ in turmas for x in ds))
+    planos = ''.join(
+        f'<div class="plan {c}"><h3>{t}</h3><small>{s}</small><div class="price">{"Consulte" if k else "Grátis"}</div>'
+        f'<p class="per">{per}</p><a class="btn" href="#agendar" data-plano="{t if k else ""}">{b}</a></div>'
+        for c, t, s, k, per, b in PLANOS_FUNCIONAL)
+    return {
+        '{{PARA_QUEM}}': who, '{{TRILHA}}': trilha, '{{TRILHA_ROTULO}}': e(rotulo), '{{ROTEIRO}}': roteiro,
+        '{{POR_QUE}}': porque, '{{SEMANA}}': semana, '{{NOTA}}': nota, '{{PLANOS}}': planos,
+        '{{OPCOES_DIA}}': opcoes, '{{F_VEZES}}': f'{len(ds0)}×', '{{F_HORA}}': e(_hora_curta(i0)),
+        '{{F_DIAS}}': e(' · '.join(dias[x - 1].lower() for x in ds0)),
+    }
+
+
 def pagina_funcional_nova(titulo, desc, caminho, ga4, cfg_js, fontes):
     """Funcional usa um modelo próprio (web_arena/site/funcional.html): visual
     novo, com CSS e script dentro da página. Os textos (FAQ, primeira aula,
@@ -728,15 +804,12 @@ def pagina_funcional_nova(titulo, desc, caminho, ga4, cfg_js, fontes):
     faq = ''.join(f'<details{"" if n else " open"}><summary>{e(q)}</summary><p>{e(r)}</p></details>'
                   for n, (q, r) in enumerate(FAQ_FUNCIONAL))
     primeira = ''.join(f'<li><span aria-hidden="true">✓</span>{e(x)}</li>' for x in PRIMEIRA_FUNCIONAL)
-    dados = json.dumps({
-        'paraQuem': [[t, x] for _, t, x in PARA_QUEM_FUNCIONAL],
-        'roteiro': [[t, int(m.split()[0]), x] for m, t, x in ROTEIRO_FUNCIONAL],
-        'porQue': [[t, x] for _, t, x in POR_QUE],
-    }, ensure_ascii=False).replace('</', '<\\/')
-    for marca_, valor in (('{{CABECA}}', topo_), ('{{FONTES}}', fontes_), ('{{FAQ}}', faq),
-                          ('{{PRIMEIRA}}', primeira), ('{{DADOS}}', dados)):
+    trocas = {'{{CABECA}}': topo_, '{{FONTES}}': fontes_, '{{FAQ}}': faq, '{{PRIMEIRA}}': primeira,
+              **blocos_funcional()}
+    for marca_, valor in trocas.items():
         assert modelo.count(marca_) == 1, marca_
         modelo = modelo.replace(marca_, valor)
+    assert '{{' not in modelo, 'marcador sem valor no modelo do Funcional'
     return modelo
 
 

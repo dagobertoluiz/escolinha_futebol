@@ -9,7 +9,7 @@
   --verde-noite:#0D2614;--verde:#1F5A2C;--verde-claro:#E6F0E2;
   --ouro:#E0AE4F;--ouro-txt:#9C6B12;--ouro-claro:#FFF3DA;--marinho:#14294A;
   --fundo:#F4F5F1;--texto:#14201A;--sec:#3F4A43;--sec2:#505C55;
-  --preto:#0A120C;--grafite:#151D17;--claro:#D9DED9;--wpp:#25D366;
+  --preto:#0A120C;--grafite:#151D17;--claro:#D9DED9;
   --borda:rgba(0,0,0,.086);--topo:56px;
 }
 *,*::before,*::after{box-sizing:border-box}
