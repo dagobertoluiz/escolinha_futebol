@@ -113,6 +113,7 @@ jobs:
           /arena/app/* /arena/app/index.html 200
           # Qualquer outro endereço da Arena: 404 de verdade (antes devolvia a home com 200).
           /arena/* /arena/404.html 404
+          /demo/diogo-cota /demo/diogo-cota/index.html 200
           /* /index.html 200
           EOF
           cat << 'EOF' > build/web/_headers
@@ -143,6 +144,8 @@ jobs:
             Cache-Control: public, max-age=86400
           /canvaskit/*
             Cache-Control: public, max-age=31536000, immutable
+          /demo/*
+            X-Robots-Tag: noindex, nofollow
           EOF
           mkdir -p dist/web
           cd build/web && zip -r ../../dist/web/escolinha-futebol-web.zip .

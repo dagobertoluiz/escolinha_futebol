@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Diogo Cota — Personal Trainer (CREF 010010-G/PA). Consultoria Online para todo o Brasil e Atendimento Presencial em Santarém-PA." />
+  <title>Diogo Cota — Personal Trainer | Consultoria Online &amp; Presencial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090B;
+      --bg-elev: #111216;
+      --surface: #16181E;
+      --surface-soft: #1C1F27;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(249, 115, 22, 0.35);
+      --text: #F8FAFC;
+      --text-muted: #A1A1AA;
+      --text-soft: #D4D4D8;
+      --orange: #F97316;
+      --orange-dark: #EA580C;
+      --orange-tint: rgba(249, 115, 22, 0.14);
+      --green: #22C55E;
+      --green-tint: rgba(34, 197, 94, 0.14);
+      --radius: 16px;
+      --radius-lg: 22px;
+      --container: 1140px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(ellipse 900px 460px at 78% 0%, rgba(249, 115, 22, 0.11) 0%, transparent 65%),
+        radial-gradient(ellipse 680px 380px at 12% 18%, rgba(234, 88, 12, 0.07) 0%, transparent 65%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .display {
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 9, 11, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 70px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--orange);
+      background: #000;
+    }
+
+    .brand-text strong {
+      display: block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-soft);
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--orange);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: #0B0B0D;
+    }
+
+    .btn-primary:hover {
+      background: #FB923C;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-soft);
+    }
+
+    .btn-lg {
+      padding: 14px 24px;
+      font-size: 15px;
+      border-radius: 12px;
+    }
+
+    /* Preview Notice Strip */
+    .preview-strip {
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+      padding: 8px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .preview-strip strong {
+      color: var(--orange);
+      font-weight: 700;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 68px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.16fr 0.84fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--orange);
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: clamp(36px, 4.8vw, 58px);
+      line-height: 1.04;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+      color: var(--text);
+    }
+
+    .hero-sub {
+      font-size: 17px;
+      color: var(--text-soft);
+      max-width: 560px;
+      margin-bottom: 28px;
+      line-height: 1.62;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+
+    .proof-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .proof-item strong {
+      display: block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .proof-item span {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Signature Trainer Card */
+    .trainer-card {
+      background: linear-gradient(165deg, #171920 0%, #101116 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
+    }
+
+    .trainer-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .trainer-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid var(--orange);
+      background: #000;
+      flex-shrink: 0;
+    }
+
+    .trainer-meta strong {
+      display: block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      line-height: 1.15;
+    }
+
+    .trainer-meta span {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .trainer-portrait-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+
+    .trainer-portrait-row img {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .trainer-portrait-row strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .trainer-portrait-row span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--orange);
+      color: #09090B;
+      font-weight: 700;
+    }
+
+    .mode-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .mode-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text-soft);
+    }
+
+    .check-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--orange-tint);
+      color: var(--orange);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Sections */
+    .section {
+      padding: 64px 0;
+      border-top: 1px solid var(--line);
+      scroll-margin-top: 74px;
+    }
+
+    .section-head {
+      max-width: 680px;
+      margin-bottom: 36px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(28px, 3.2vw, 38px);
+      line-height: 1.12;
+      margin-bottom: 10px;
+    }
+
+    .section-head p {
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+
+    /* 3-Step Process */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 26px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .step-card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-2px);
+    }
+
+    .step-num {
+      display: inline-block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--orange);
+      background: var(--orange-tint);
+      padding: 5px 11px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    .step-card h3 {
+      font-size: 19px;
+      margin-bottom: 8px;
+    }
+
+    .step-card p {
+      font-size: 14.5px;
+      color: var(--text-muted);
+    }
+
+    /* Portal Preview */
+    .portal-shell {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .portal-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 20px;
+    }
+
+    .portal-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .portal-tab {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text-soft);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .portal-tab.active {
+      background: var(--orange);
+      color: #09090B;
+      border-color: var(--orange);
+      font-weight: 700;
+    }
+
+    .progress-wrap {
+      min-width: 220px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--orange);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .exercise-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .exercise-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .exercise-row:hover {
+      border-color: rgba(249, 115, 22, 0.45);
+      background: var(--surface-soft);
+    }
+
+    .exercise-row.done {
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.06);
+    }
+
+    .ex-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ex-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: transparent;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .exercise-row.done .ex-check {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052E16;
+    }
+
+    .ex-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .ex-note {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .ex-meta {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .ex-meta strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--orange);
+    }
+
+    .ex-meta span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .evolution-panel {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .chart-box h3 {
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .chart-box p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .metrics-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .metric-card span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .metric-card strong {
+      display: block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 24px;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .metric-card em {
+      font-style: normal;
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    /* Plans */
+    .plans-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .plan-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .plan-card.featured {
+      background: linear-gradient(170deg, #1E1610 0%, #15171D 60%);
+      border-color: var(--orange);
+    }
+
+    .plan-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--orange);
+      background: var(--orange-tint);
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .plan-card h3 {
+      font-size: 21px;
+      margin-bottom: 6px;
+    }
+
+    .plan-price {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .plan-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .plan-features li {
+      font-size: 14px;
+      color: var(--text-soft);
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+    }
+
+    /* Simulator */
+    .sim-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 30px;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .sim-group {
+      margin-bottom: 20px;
+    }
+
+    .sim-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--text-soft);
+      font-family: 'Inter', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .chip.selected {
+      background: var(--orange);
+      color: #09090B;
+      border-color: var(--orange);
+      font-weight: 700;
+    }
+
+    .sim-input {
+      width: 100%;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .sim-input:focus {
+      border-color: var(--orange);
+    }
+
+    .sim-result {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sim-result h3 {
+      font-size: 20px;
+      color: var(--text);
+    }
+
+    .sim-result p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .sim-summary {
+      font-size: 13px;
+      color: var(--text-soft);
+      background: var(--surface);
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    footer {
+      padding: 36px 0 44px;
+      border-top: 1px solid var(--line);
+      background: var(--bg-elev);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .footer-left strong {
+      display: block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px;
+    }
+
+    .footer-left span {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .partner-pill {
+      font-size: 12.5px;
+      color: var(--text-soft);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 9px 14px;
+      border-radius: 10px;
+    }
+
+    .partner-pill a {
+      color: var(--orange);
+      font-weight: 700;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .hero-grid, .steps-grid, .plans-grid, .sim-box, .evolution-panel {
+        grid-template-columns: 1fr;
+      }
+      .hero { padding: 40px 0 48px; }
+      .proof-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .proof-item strong { font-size: 16px; }
+      .proof-item span { font-size: 11px; }
+    }
+
+    /* Ajuste: no celular o simulador não pode passar da largura da tela */
+    .sim-box > * { min-width: 0; }
+    .sim-result .btn { white-space: normal; text-align: center; }
+    @media (max-width: 520px) {
+      .sim-box { padding: 20px; }
+    }
+
+    @media (max-width: 520px) {
+      .container { padding: 0 16px; }
+      .topbar-inner { min-height: 62px; }
+      .btn-nav { padding: 9px 14px; font-size: 12.5px; }
+      .exercise-row { flex-direction: column; align-items: flex-start; }
+      .ex-meta { text-align: left; padding-left: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-strip">
+    <strong>Prévia Interativa</strong> — Site Oficial &amp; Portal do Aluno de Diogo Cota (@diogocota_personal) • Clique nos botões para testar
+  </div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#topo" class="brand">
+        <img src="/demo/diogo-cota/img/logo.webp" width="44" height="44" alt="Logo Diogo Cota Personal Trainer" />
+        <div class="brand-text">
+          <strong>DIOGO COTA</strong>
+          <span>CREF 010010-G/PA</span>
+        </div>
+      </a>
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#consultoria">Consultoria</a>
+        <a href="#portal">Portal do Aluno</a>
+        <a href="#planos">Planos</a>
+        <a href="#simulador">Simulador</a>
+      </nav>
+      <a class="btn btn-primary btn-nav" href="https://wa.me/5593992195561?text=Ol%C3%A1%2C%20Diogo%21%20Vim%20pelo%20seu%20site%20e%20quero%20saber%20sobre%20a%20consultoria." target="_blank" rel="noopener">
+        Falar no WhatsApp
+      </a>
+    </div>
+  </header>
+
+  <main id="topo">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="eyebrow">Personal Trainer • Santarém-PA &amp; Consultoria Online</p>
+          <h1>Treino sob medida para resultados reais.</h1>
+          <p class="hero-sub">
+            Acompanhamento individualizado com <strong>Diogo Cota (CREF 010010-G/PA)</strong> para hipertrofia, emagrecimento e performance — <strong>100% online para todo o Brasil</strong> ou <strong>presencial em Santarém-PA</strong>.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="#simulador">Simular Meu Plano</a>
+            <a class="btn btn-secondary btn-lg" href="https://wa.me/5593992195561?text=Ol%C3%A1%2C%20Diogo%21%20Quero%20agendar%20uma%20avalia%C3%A7%C3%A3o%20para%20iniciar%20os%20treinos." target="_blank" rel="noopener">
+              Chamar no WhatsApp
+            </a>
+          </div>
+          <div class="proof-row">
+            <div class="proof-item">
+              <strong>CREF</strong>
+              <span>010010-G/PA ativo</span>
+            </div>
+            <div class="proof-item">
+              <strong>4,1 mil+</strong>
+              <span>@diogocota_personal</span>
+            </div>
+            <div class="proof-item">
+              <strong>2 em 1</strong>
+              <span>Online &amp; Presencial</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="trainer-card" aria-label="Resumo da consultoria">
+          <div class="trainer-head">
+            <img class="trainer-logo" src="/demo/diogo-cota/img/logo.webp" width="68" height="68" alt="Emblema Diogo Cota" />
+            <div class="trainer-meta">
+              <strong>Diogo Cota</strong>
+              <span>Personal Trainer • Santarém-PA</span>
+            </div>
+          </div>
+
+          <div class="trainer-portrait-row">
+            <img src="/demo/diogo-cota/img/foto.webp" width="48" height="48" alt="Foto Diogo Cota" />
+            <div>
+              <strong>Atendimento direto com o treinador</strong>
+              <span>Avaliação individual, feedback semanal e ajustes contínuos</span>
+            </div>
+          </div>
+
+          <div class="mode-switch" role="tablist" aria-label="Formato de atendimento">
+            <button type="button" class="mode-btn active" id="modeOnlineBtn" data-mode="online">Consultoria Online</button>
+            <button type="button" class="mode-btn" id="modePresencialBtn" data-mode="presencial">Presencial (Santarém)</button>
+          </div>
+
+          <ul class="mode-list" id="modeList"></ul>
+
+          <a class="btn btn-primary" style="width:100%;" id="modeCta" href="https://wa.me/5593992195561?text=Ol%C3%A1%2C%20Diogo%21%20Tenho%20interesse%20na%20Consultoria%20Online." target="_blank" rel="noopener">
+            Quero iniciar na Consultoria Online
+          </a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="consultoria">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Como funciona</p>
+          <h2>Metodologia clara do primeiro dia ao resultado.</h2>
+          <p>Sem planilhas genéricas: cada treino é montado conforme a sua rotina, equipamentos disponíveis e nível atual.</p>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Avaliação &amp; Anamnese</h3>
+            <p>Você envia seu objetivo, histórico de treinos, horários disponíveis e fotos de avaliação inicial direto pelo formulário.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>Planilha no Portal do Aluno</h3>
+            <p>Acesso organizado aos treinos A, B, C e D com séries, repetições, descanso e orientações práticas no celular.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>Ajustes &amp; Suporte Direto</h3>
+            <p>Feedback semanal com o Diogo pelo WhatsApp, troca estratégica de exercícios e acompanhamento real da evolução.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="portal">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Prévia do Portal do Aluno</p>
+          <h2>Seus treinos e evolução em um só lugar.</h2>
+          <p>Clique nos exercícios abaixo para marcar como concluídos e experimentar como seus alunos vão acompanhar a ficha pelo celular.</p>
+        </div>
+
+        <div class="portal-shell">
+          <div class="portal-topbar">
+            <div class="portal-tabs" role="tablist">
+              <button type="button" class="portal-tab active" data-tab="treinoA">Treino A — Superiores</button>
+              <button type="button" class="portal-tab" data-tab="treinoB">Treino B — Inferiores</button>
+              <button type="button" class="portal-tab" data-tab="evolucao">Evolução &amp; Medidas</button>
+            </div>
+            <div class="progress-wrap" id="progressWrap">
+              <div class="progress-label">
+                <span>Progresso da sessão</span>
+                <span id="progressText">1/4 concluídos</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tabTreinoA" class="exercise-list"></div>
+          <div id="tabTreinoB" class="exercise-list hidden"></div>
+
+          <div id="tabEvolucao" class="evolution-panel hidden">
+            <div class="chart-box">
+              <h3>Evolução de Peso &amp; Força (Exemplo)</h3>
+              <p>Acompanhamento visual atualizado a cada reavaliação mensal no portal.</p>
+              <svg viewBox="0 0 560 210" width="100%" height="200" aria-label="Gráfico de evolução física">
+                <line x1="40" y1="25" x2="535" y2="25" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                <line x1="40" y1="75" x2="535" y2="75" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                <line x1="40" y1="125" x2="535" y2="125" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                <line x1="40" y1="175" x2="535" y2="175" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+                <polyline points="60,152 175,126 290,104 405,70 520,42" fill="none" stroke="#F97316" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="60" cy="152" r="5" fill="#F97316"/>
+                <circle cx="175" cy="126" r="5" fill="#F97316"/>
+                <circle cx="290" cy="104" r="5" fill="#F97316"/>
+                <circle cx="405" cy="70" r="5" fill="#F97316"/>
+                <circle cx="520" cy="42" r="6" fill="#22C55E" stroke="#09090B" stroke-width="2"/>
+                <text x="60" y="196" text-anchor="middle" fill="#A1A1AA" font-size="11" font-family="Inter, sans-serif">Mês 1</text>
+                <text x="175" y="196" text-anchor="middle" fill="#A1A1AA" font-size="11" font-family="Inter, sans-serif">Mês 2</text>
+                <text x="290" y="196" text-anchor="middle" fill="#A1A1AA" font-size="11" font-family="Inter, sans-serif">Mês 3</text>
+                <text x="405" y="196" text-anchor="middle" fill="#A1A1AA" font-size="11" font-family="Inter, sans-serif">Mês 4</text>
+                <text x="520" y="196" text-anchor="middle" fill="#F8FAFC" font-weight="700" font-size="11" font-family="Inter, sans-serif">Hoje</text>
+              </svg>
+            </div>
+            <div class="metrics-stack">
+              <div class="metric-card">
+                <span>Frequência do mês</span>
+                <strong>92%</strong>
+                <em>11 de 12 treinos concluídos</em>
+              </div>
+              <div class="metric-card">
+                <span>Evolução de carga média</span>
+                <strong>+18%</strong>
+                <em>Progressão consistente</em>
+              </div>
+              <div class="metric-card">
+                <span>Próxima reavaliação</span>
+                <strong>Em 7 dias</strong>
+                <em>Check-in direto no WhatsApp</em>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="planos">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Planos &amp; Consultoria</p>
+          <h2>Escolha o formato ideal para sua rotina.</h2>
+          <p>Valores e vagas podem ser atualizados a qualquer momento direto no painel do treinador.</p>
+        </div>
+
+        <div class="plans-grid">
+          <article class="plan-card">
+            <div>
+              <span class="plan-tag">Online • Brasil</span>
+              <h3>Consultoria Online Mensal</h3>
+              <p class="plan-price">Valores editáveis no painel</p>
+              <ul class="plan-features">
+                <li><span class="check-dot">✓</span>Avaliação física inicial e anamnese</li>
+                <li><span class="check-dot">✓</span>Treino personalizado para academia ou casa</li>
+                <li><span class="check-dot">✓</span>Acesso ao Portal do Aluno no celular</li>
+                <li><span class="check-dot">✓</span>Suporte de dúvidas pelo WhatsApp</li>
+              </ul>
+            </div>
+            <a class="btn btn-secondary" style="width:100%;" href="https://wa.me/5593992195561?text=Ol%C3%A1%2C%20Diogo%21%20Quero%20saber%20o%20valor%20da%20Consultoria%20Online%20Mensal." target="_blank" rel="noopener">Consultar valor</a>
+          </article>
+
+          <article class="plan-card featured">
+            <div>
+              <span class="plan-tag">Mais procurado</span>
+              <h3>Consultoria Online Trimestral</h3>
+              <p class="plan-price">Valores editáveis no painel</p>
+              <ul class="plan-features">
+                <li><span class="check-dot">✓</span>Tudo do plano mensal com economia</li>
+                <li><span class="check-dot">✓</span>Periodização de 3 fases para resultados sólidos</li>
+                <li><span class="check-dot">✓</span>Reavaliações comparativas a cada 30 dias</li>
+                <li><span class="check-dot">✓</span>Ajustes rápidos de carga e substituição</li>
+              </ul>
+            </div>
+            <a class="btn btn-primary" style="width:100%;" href="https://wa.me/5593992195561?text=Ol%C3%A1%2C%20Diogo%21%20Quero%20saber%20o%20valor%20da%20Consultoria%20Online%20Trimestral." target="_blank" rel="noopener">Quero esse plano</a>
+          </article>
+
+          <article class="plan-card">
+            <div>
+              <span class="plan-tag">Santarém-PA</span>
+              <h3>Personal Presencial</h3>
+              <p class="plan-price">Valores editáveis no painel</p>
+              <ul class="plan-features">
+                <li><span class="check-dot">✓</span>Acompanhamento lado a lado em Santarém-PA</li>
+                <li><span class="check-dot">✓</span>Correção postural e técnica em tempo real</li>
+                <li><span class="check-dot">✓</span>Controle de carga e intensidade por sessão</li>
+                <li><span class="check-dot">✓</span>Acesso ao histórico no Portal do Aluno</li>
+              </ul>
+            </div>
+            <a class="btn btn-secondary" style="width:100%;" href="https://wa.me/5593992195561?text=Ol%C3%A1%2C%20Diogo%21%20Quero%20verificar%20hor%C3%A1rios%20para%20Personal%20Presencial%20em%20Santar%C3%A9m-PA." target="_blank" rel="noopener">Ver horários disponíveis</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="simulador">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Simulador rápido</p>
+          <h2>Monte sua pré-avaliação em 15 segundos.</h2>
+          <p>O interessado já chega no seu WhatsApp com objetivo, formato e frequência definidos — prontinho para fechar.</p>
+        </div>
+
+        <div class="sim-box">
+          <div>
+            <div class="sim-group">
+              <label for="simNome">Seu nome (opcional)</label>
+              <input id="simNome" type="text" class="sim-input" placeholder="Ex.: Carlos Eduardo" />
+            </div>
+
+            <div class="sim-group">
+              <label>Qual é o seu objetivo principal?</label>
+              <div class="chip-row" data-group="objetivo">
+                <button type="button" class="chip selected" data-value="Hipertrofia">Hipertrofia</button>
+                <button type="button" class="chip" data-value="Emagrecimento">Emagrecimento</button>
+                <button type="button" class="chip" data-value="Condicionamento / Saúde">Condicionamento / Saúde</button>
+              </div>
+            </div>
+
+            <div class="sim-group">
+              <label>Qual formato você prefere?</label>
+              <div class="chip-row" data-group="formato">
+                <button type="button" class="chip selected" data-value="Consultoria Online">Consultoria Online</button>
+                <button type="button" class="chip" data-value="Personal Presencial (Santarém-PA)">Presencial (Santarém-PA)</button>
+              </div>
+            </div>
+
+            <div class="sim-group" style="margin-bottom:0;">
+              <label>Quantos dias por semana pode treinar?</label>
+              <div class="chip-row" data-group="frequencia">
+                <button type="button" class="chip" data-value="3x por semana">3x / semana</button>
+                <button type="button" class="chip selected" data-value="4x por semana">4x / semana</button>
+                <button type="button" class="chip" data-value="5x ou mais por semana">5x+ / semana</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-result">
+            <span class="plan-tag" style="align-self:flex-start;margin-bottom:0;">Recomendação pronta</span>
+            <h3 id="simRecTitle">Consultoria Online Trimestral • Divisão AB/ABCD</h3>
+            <p id="simRecDesc">Ideal para construir massa muscular com periodização progressiva, ajustes de carga e acompanhamento semanal pelo WhatsApp.</p>
+            <div class="sim-summary" id="simSummary"></div>
+            <a id="simWaBtn" class="btn btn-primary btn-lg" style="width:100%;" target="_blank" rel="noopener">
+              Enviar minha avaliação no WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <strong>Diogo Cota — Personal Trainer</strong>
+        <span>CREF 010010-G/PA • @diogocota_personal • Santarém-PA</span>
+      </div>
+      <div class="partner-pill">
+        Parceiro Oficial — Projeto Social <a href="https://futeboldacriancada.com.br" target="_blank" rel="noopener">Futebol da Criançada</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var MODE_DATA = {
+        online: {
+          items: [
+            "Planilha personalizada para treinar onde você estiver (academia ou casa)",
+            "Avaliação inicial por formulário + análise de fotos e rotina",
+            "Suporte direto no WhatsApp com feedback e ajustes de carga",
+            "Perfeito para qualquer cidade do Brasil (Belém, Ananindeua, Santarém)"
+          ],
+          ctaText: "Quero iniciar na Consultoria Online",
+          waMsg: "Olá, Diogo! Tenho interesse na Consultoria Online."
+        },
+        presencial: {
+          items: [
+            "Acompanhamento individual lado a lado em Santarém-PA",
+            "Correção postural, execução segura e progressão de carga em tempo real",
+            "Horários organizados conforme sua disponibilidade na semana",
+            "Histórico completo de evolução e medidas no Portal do Aluno"
+          ],
+          ctaText: "Ver horários presenciais em Santarém",
+          waMsg: "Olá, Diogo! Quero verificar horários para atendimento Presencial em Santarém-PA."
+        }
+      };
+
+      var modeList = document.getElementById("modeList");
+      var modeCta = document.getElementById("modeCta");
+      var modeBtns = document.querySelectorAll(".mode-btn");
+
+      function renderMode(key) {
+        var data = MODE_DATA[key];
+        modeList.innerHTML = data.items.map(function (t) {
+          return '<li><span class="check-dot">✓</span><span>' + t + '</span></li>';
+        }).join("");
+        modeCta.textContent = data.ctaText;
+        modeCta.href = "https://wa.me/5593992195561?text=" + encodeURIComponent(data.waMsg);
+        modeBtns.forEach(function (b) {
+          b.classList.toggle("active", b.dataset.mode === key);
+        });
+      }
+
+      modeBtns.forEach(function (b) {
+        b.addEventListener("click", function () { renderMode(b.dataset.mode); });
+      });
+      renderMode("online");
+
+      // Student Portal interactive workouts
+      var WORKOUTS = {
+        treinoA: [
+          { id: "a1", name: "Supino inclinado com halteres", note: "Cadência controlada • Foco peitoral superior", sets: "4 x 8–10", rest: "90s desc.", done: true },
+          { id: "a2", name: "Puxada frontal pegada aberta", note: "Escápulas encaixadas • Sem embalo", sets: "4 x 10–12", rest: "75s desc.", done: false },
+          { id: "a3", name: "Desenvolvimento com halteres", note: "Core firme • Amplitude confortável", sets: "3 x 10–12", rest: "60s desc.", done: false },
+          { id: "a4", name: "Tríceps corda + Rosca direta", note: "Bi-set controlado para fechamento", sets: "3 x 12", rest: "60s desc.", done: false }
+        ],
+        treinoB: [
+          { id: "b1", name: "Agachamento livre ou Smith", note: "Postura neutra • Joelho alinhado", sets: "4 x 8–10", rest: "90s desc.", done: false },
+          { id: "b2", name: "Leg press 45°", note: "Pés firmes na plataforma • Sem travar joelho", sets: "4 x 10–12", rest: "75s desc.", done: false },
+          { id: "b3", name: "Mesa flexora", note: "Contração de 1s no pico do movimento", sets: "3 x 12", rest: "60s desc.", done: false },
+          { id: "b4", name: "Panturrilha em pé + Prancha", note: "Finalização de estabilidade e core", sets: "3 x 15 / 45s", rest: "45s desc.", done: false }
+        ]
+      };
+
+      var activeTab = "treinoA";
+
+      function renderWorkout(tabKey) {
+        var container = document.getElementById(tabKey === "treinoA" ? "tabTreinoA" : "tabTreinoB");
+        var list = WORKOUTS[tabKey];
+        container.innerHTML = "";
+        list.forEach(function (ex) {
+          var row = document.createElement("div");
+          row.className = "exercise-row" + (ex.done ? " done" : "");
+          row.innerHTML =
+            '<div class="ex-left">' +
+              '<div class="ex-check">✓</div>' +
+              '<div><div class="ex-name">' + ex.name + '</div><div class="ex-note">' + ex.note + '</div></div>' +
+            '</div>' +
+            '<div class="ex-meta"><strong>' + ex.sets + '</strong><span>' + ex.rest + '</span></div>';
+          row.addEventListener("click", function () {
+            ex.done = !ex.done;
+            renderWorkout(tabKey);
+            updateProgress(tabKey);
+          });
+          container.appendChild(row);
+        });
+      }
+
+      function updateProgress(tabKey) {
+        var wrap = document.getElementById("progressWrap");
+        if (tabKey === "evolucao") {
+          wrap.style.visibility = "hidden";
+          return;
+        }
+        wrap.style.visibility = "visible";
+        var list = WORKOUTS[tabKey];
+        var doneCount = list.filter(function (x) { return x.done; }).length;
+        var pct = Math.round((doneCount / list.length) * 100);
+        document.getElementById("progressText").textContent = doneCount + "/" + list.length + " concluídos";
+        document.getElementById("progressFill").style.width = pct + "%";
+      }
+
+      var portalTabs = document.querySelectorAll(".portal-tab");
+      portalTabs.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeTab = btn.dataset.tab;
+          portalTabs.forEach(function (t) { t.classList.toggle("active", t === btn); });
+          document.getElementById("tabTreinoA").classList.toggle("hidden", activeTab !== "treinoA");
+          document.getElementById("tabTreinoB").classList.toggle("hidden", activeTab !== "treinoB");
+          document.getElementById("tabEvolucao").classList.toggle("hidden", activeTab !== "evolucao");
+          updateProgress(activeTab);
+        });
+      });
+
+      renderWorkout("treinoA");
+      renderWorkout("treinoB");
+      updateProgress("treinoA");
+
+      // Quick Evaluation Simulator
+      var state = {
+        objetivo: "Hipertrofia",
+        formato: "Consultoria Online",
+        frequencia: "4x por semana"
+      };
+
+      function updateSimulator() {
+        var nome = (document.getElementById("simNome").value || "").trim();
+        var divisao = state.frequencia === "3x por semana"
+          ? "Fullbody / ABC"
+          : (state.frequencia === "4x por semana" ? "AB / Upper-Lower" : "ABCDE / Foco Completo");
+
+        var title = state.formato.indexOf("Presencial") >= 0
+          ? "Personal Presencial • " + divisao
+          : "Consultoria Online • " + divisao;
+
+        var descMap = {
+          "Hipertrofia": "Periodização com progressão de carga, volume ajustado por grupo muscular e suporte direto para ganho de massa magra.",
+          "Emagrecimento": "Combinação estratégica de força + gasto energético sustentável, mantendo massa magra e respeitando sua rotina.",
+          "Condicionamento / Saúde": "Treinos equilibrados para ganhar disposição, mobilidade articular, postura e força no dia a dia."
+        };
+
+        document.getElementById("simRecTitle").textContent = title;
+        document.getElementById("simRecDesc").textContent = descMap[state.objetivo];
+        document.getElementById("simSummary").innerHTML =
+          "<strong>Resumo selecionado:</strong><br/>" +
+          (nome ? "Nome: " + nome + "<br/>" : "") +
+          "Objetivo: " + state.objetivo + "<br/>" +
+          "Formato: " + state.formato + "<br/>" +
+          "Frequência: " + state.frequencia;
+
+        var msg = [
+          "Olá, Diogo! Fiz uma simulação rápida no seu site e quero começar:",
+          nome ? "• Nome: " + nome : null,
+          "• Objetivo: " + state.objetivo,
+          "• Formato: " + state.formato,
+          "• Frequência: " + state.frequencia,
+          "Podemos conversar sobre os planos e horários?"
+        ].filter(Boolean).join("\n");
+
+        document.getElementById("simWaBtn").href =
+          "https://wa.me/5593992195561?text=" + encodeURIComponent(msg);
+      }
+
+      document.querySelectorAll(".chip-row").forEach(function (row) {
+        var group = row.dataset.group;
+        row.querySelectorAll(".chip").forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            state[group] = chip.dataset.value;
+            row.querySelectorAll(".chip").forEach(function (c) {
+              c.classList.toggle("selected", c === chip);
+            });
+            updateSimulator();
+          });
+        });
+      });
+      document.getElementById("simNome").addEventListener("input", updateSimulator);
+      updateSimulator();
+    })();
+  </script>
+</body>
+</html>
