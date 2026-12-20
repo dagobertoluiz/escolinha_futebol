@@ -44,6 +44,7 @@ P = '/arena/'  # caminho público
 e = html.escape
 
 NOME = 'Prof. Fábio Peixoto'
+MARCA = 'Prof. Fábio Peixoto — Fabinho Team'  # og:site_name das páginas da Arena
 LOCAL = 'Arena coberta — Condomínio Flor do Ananin, Ananindeua/PA'
 SOBRE = ('Aulas de Jiu-Jitsu e Treinamento Funcional dentro do condomínio, '
          'para crianças e adultos, com acompanhamento de perto do professor.')
@@ -388,7 +389,7 @@ def professor_claro(foto=True):
 
 
 def depoimentos_claros():
-    return (f'<section class="sec branca" data-depos="claro" hidden><div class="wrap"><h2 class="t sec-t">Quem treina, recomenda</h2>'
+    return ('<section class="sec branca" data-depos="claro" hidden><div class="wrap"><h2 class="t sec-t">Quem treina, recomenda</h2>'
             '<ul class="grade sec-c" data-depos-lista></ul></div></section>')
 
 
@@ -474,38 +475,15 @@ def pagina_inicio():
 </main>'''
 
 
-def pagina_funcional():
-    topicos = ''.join(
-        f'<li class="cartao topico"><span class="bolinha">{ic(i)}</span><h3 class="t">{t}</h3><p>{x}</p></li>'
-        for i, t, x in PARA_QUEM_FUNCIONAL)
-    etapas = ''
-    for n, (tempo, titulo, texto) in enumerate(ROTEIRO_FUNCIONAL, 1):
-        linha = '<i></i>' if n < len(ROTEIRO_FUNCIONAL) else ''
-        etapas += (f'<li class="etapa"><span class="n"><b>{n}</b>{linha}</span>'
-                   f'<div class="x"><strong>{titulo} · {tempo}</strong><p>{texto}</p></div></li>')
+def pagina_404():
+    links = ''.join(f'<a class="btn {c}" href="{P}{h}">{t}</a>' for h, t, c in (
+        ('', 'Início da Arena', 'btn-verde'), ('jiu-jitsu', 'Jiu-Jitsu', 'btn-linha'), ('funcional', 'Funcional', 'btn-linha')))
     return f'''<main id="conteudo">
-<section class="hero ini"><div class="wrap in">
-  <div class="foto-anel"><img src="{P}img/prof_fabio.jpg" width="240" height="240" alt="{NOME}" fetchpriority="high"></div>
-  <div class="txt">
-    <span class="selo">ARENA FLOR DO ANANIN · ANANINDEUA/PA</span>
-    <h1 class="t nome" style="text-transform:uppercase">Treino funcional<br>em Ananindeua</h1>
-    <p class="t linha"><span data-cfg="nome">{NOME}</span><span class="ouro">  ·  <span>Jiu-Jitsu &amp; Funcional</span></span></p>
-    <p class="sobre">Treinos dinâmicos de força, condicionamento e mobilidade, adaptados ao seu nível — do iniciante a quem já treina. Na arena coberta do Condomínio Flor do Ananin.</p>
-    {botoes_chamada()}
-  </div>
+<section class="sec"><div class="wrap" style="text-align:center;padding-block:48px">
+  <h1 class="t sec-t">Página não encontrada</h1>
+  <p class="sec-s">O endereço pode ter sido digitado errado. Escolha para onde ir:</p>
+  <div class="btns" style="justify-content:center;margin-top:24px;flex-wrap:wrap">{links}</div>
 </div></section>
-{secao('Para quem é o Funcional', f'<ul class="grade">{topicos}</ul>', 'Escolha uma ou combine com o Jiu-Jitsu.', id_='treino')}
-{secao('Como é uma aula', f'<div class="duas">{ilus("funcional-turma")}<div class="cartao roteiro"><ol style="list-style:none;padding:0;margin:0">{etapas}</ol></div></div>', 'Cerca de 55 minutos, em grupo, com o professor corrigindo de perto.', branca=True)}
-{por_que()}
-{horarios('funcional', 'Horários', fotos_reais('funcional'))}
-{planos('funcional')}
-{professor_claro(foto=False)}
-{primeira_aula(PRIMEIRA_FUNCIONAL, 'funcional-turma')}
-{depoimentos_claros()}
-{perguntas(FAQ_FUNCIONAL)}
-{onde()}
-{formulario('funcional')}
-{outra('funcional')}
 </main>'''
 
 
@@ -610,19 +588,23 @@ def pagina_jiu_jitsu():
 
 
 PAGINAS = [
-    # arquivo, chave, título, descrição, caminho, conteúdo, jj
-    ('index.html', 'inicio', 'Prof. Fábio Peixoto — Jiu-Jitsu & Funcional | Arena Flor do Ananin',
-     'Aulas de Jiu-Jitsu e treinamento funcional para crianças e adultos na arena coberta do '
-     'Condomínio Flor do Ananin, em Ananindeua-PA. Aula experimental gratuita.', '', pagina_inicio, False),
-    ('jiu-jitsu.html', 'jiu_jitsu', 'Jiu-Jitsu — Prof. Fábio Peixoto | Arena Flor do Ananin',
-     'Jiu-Jitsu Kids e Adulto com o Prof. Fábio Peixoto (Fabinho Team) na arena coberta do '
-     'Condomínio Flor do Ananin, Ananindeua-PA. Defesa pessoal, disciplina e graduação por faixas. '
-     'Aula experimental gratuita.', 'jiu-jitsu', pagina_jiu_jitsu, True),
-    ('funcional.html', 'funcional', 'Treino funcional em Ananindeua — Prof. Fábio Peixoto | Arena Flor do Ananin',
-     'Treino funcional em grupo com o Prof. Fábio Peixoto na arena coberta do Condomínio Flor '
-     'do Ananin, Ananindeua-PA. Força, condicionamento e mobilidade no seu ritmo. '
-     'Aula experimental grátis.', 'funcional', pagina_funcional, False),
+    # arquivo, chave, título (≤ 60), descrição (≤ 155), caminho, conteúdo, jj
+    ('index.html', 'inicio', 'Jiu-Jitsu e Funcional em Ananindeua | Prof. Fábio Peixoto',
+     'Aulas de Jiu-Jitsu e treinamento funcional para crianças e adultos na arena coberta '
+     'do Condomínio Flor do Ananin, Ananindeua-PA. Aula experimental grátis.', '', pagina_inicio, False),
+    ('jiu-jitsu.html', 'jiu_jitsu', 'Jiu-Jitsu Kids e Adulto em Ananindeua | Prof. Fábio Peixoto',
+     'Jiu-Jitsu Kids e Adulto com o Prof. Fábio Peixoto, faixa preta. Defesa pessoal, disciplina '
+     'e graduação por faixas no Flor do Ananin. Aula grátis.', 'jiu-jitsu', pagina_jiu_jitsu, True),
+    ('funcional.html', 'funcional', 'Treino Funcional em Ananindeua | Prof. Fábio Peixoto',
+     'Treino funcional em grupo: força, condicionamento e mobilidade no seu ritmo, na arena coberta '
+     'do Flor do Ananin, Ananindeua-PA. Aula grátis.', 'funcional', None, False),
+    # Fora do sitemap e com noindex: o Netlify serve esta página com status 404 (ver _redirects).
+    ('404.html', 'nao_encontrada', 'Página não encontrada | Prof. Fábio Peixoto',
+     'Este endereço não existe. Veja as aulas de Jiu-Jitsu e Funcional do Prof. Fábio Peixoto.',
+     '', pagina_404, False),
 ]
+for _arq, _ch, _t, _d, *_ in PAGINAS:
+    assert len(_t) <= 60 and len(_d) <= 155, f'{_arq}: título {len(_t)} / descrição {len(_d)} caracteres'
 
 
 def limpar(s):
@@ -641,32 +623,31 @@ def versionar(destino, nome, dados):
     return f'{P}s/{arq}'
 
 
-def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload):
+def analytics_js(ga4):
+    if ga4:
+        g = json.dumps(ga4)
+        return (f"window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}"
+                f"gtag('js',new Date());gtag('config',{g});"
+                "window.arenaTrack=function(n,p){gtag('event',n,p||{});};")
+    return 'window.arenaTrack=function(){};'
+
+
+def metas(titulo, desc, caminho, cor='#14294A', robots=''):
+    """Título, descrição, canonical, Open Graph e ícones (iguais em todas as páginas)."""
     url = f'{SITE}{P}{caminho}'
     img = f'{SITE}{P}og-image.jpg'
     t, d = e(titulo), e(desc)
-    if ga4:
-        g = json.dumps(ga4)
-        analytics = (f"window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}"
-                     f"gtag('js',new Date());gtag('config',{g});"
-                     "window.arenaTrack=function(n,p){gtag('event',n,p||{});};")
-    else:
-        analytics = 'window.arenaTrack=function(){};'
-    return f'''<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{t}</title>
-<meta name="description" content="{d}">
-<link rel="canonical" href="{url}">
-<meta name="theme-color" content="#14294A">
+    # Página com noindex (404) não declara canonical nem og:url: não é versão de outra página.
+    rb = f'\n<meta name="robots" content="{robots}">' if robots else f'\n<link rel="canonical" href="{url}">'
+    og_url = '' if robots else f'\n<meta property="og:url" content="{url}">'
+    return f'''<title>{t}</title>
+<meta name="description" content="{d}">{rb}
+<meta name="theme-color" content="{cor}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:site_name" content="Futebol da Criançada">
+<meta property="og:site_name" content="{e(MARCA)}">
 <meta property="og:title" content="{t}">
-<meta property="og:description" content="{d}">
-<meta property="og:url" content="{url}">
+<meta property="og:description" content="{d}">{og_url}
 <meta property="og:image" content="{img}">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -677,11 +658,159 @@ def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload):
 <meta name="twitter:description" content="{d}">
 <meta name="twitter:image" content="{img}">
 <link rel="icon" type="image/png" sizes="64x64" href="{P}img/favicon-64.png">
-<link rel="apple-touch-icon" href="{P}img/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="{P}img/apple-touch-icon.png">'''
+
+
+def _horarios_ld():
+    """openingHoursSpecification a partir das grades padrão (aulas, não expediente)."""
+    dias = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+    grade = [(d, i, f) for _, d, i, f, *_ in GRADE_JJ + GRADE_FUNCIONAL]
+    return [{'@type': 'OpeningHoursSpecification', 'dayOfWeek': [dias[x - 1] for x in d],
+             'opens': i, 'closes': f} for d, i, f in grade]
+
+
+def json_ld(chave):
+    """Dados estruturados: local (arena), professor e, quando a página mostra, as perguntas frequentes."""
+    arena = {
+        '@type': ['SportsActivityLocation', 'LocalBusiness'], '@id': f'{SITE}{P}#arena',
+        'name': f'Arena Flor do Ananin — {NOME}', 'url': f'{SITE}{P}', 'image': f'{SITE}{P}og-image.jpg',
+        'description': SOBRE,
+        'address': {'@type': 'PostalAddress', 'streetAddress': 'Condomínio Flor do Ananin',
+                    'addressLocality': 'Ananindeua', 'addressRegion': 'PA', 'addressCountry': 'BR'},
+        'openingHoursSpecification': _horarios_ld(),
+        'employee': {'@id': f'{SITE}{P}#professor'},
+    }
+    prof = {
+        '@type': 'Person', '@id': f'{SITE}{P}#professor', 'name': NOME,
+        'jobTitle': 'Professor de Jiu-Jitsu e de treinamento funcional',
+        'description': 'Faixa preta de Jiu-Jitsu, diplomado pela CBJJ e pela IBJJF. ' + BIO,
+        'image': f'{SITE}{P}img/prof_fabio.jpg', 'worksFor': {'@id': f'{SITE}{P}#arena'},
+        'knowsAbout': ['Jiu-Jitsu', 'Treinamento funcional'],
+    }
+    grafo = [arena, prof]
+    faq = {'inicio': FAQ_GERAIS, 'jiu_jitsu': FAQ_JJ, 'funcional': FAQ_FUNCIONAL}.get(chave)
+    if faq:
+        grafo.append({'@type': 'FAQPage', 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': r}} for q, r in faq]})
+    dados = json.dumps({'@context': 'https://schema.org', '@graph': grafo}, ensure_ascii=False)
+    return '\n<script type="application/ld+json">' + dados.replace('</', '<\\/') + '</script>'
+
+
+def cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload, robots='', dados=''):
+    return f'''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{metas(titulo, desc, caminho, robots=robots)}{dados}
 {preload}
 <style>{css}</style>
-<script>window.ARENA={cfg_js};{analytics}</script>
+<script>window.ARENA={cfg_js};{analytics_js(ga4)}</script>
 </head>'''
+
+
+# Ícones (SVG) do Funcional: "para quem" (círculo 48) e "por que treinar aqui" (círculo 52).
+ICONES_FUNCIONAL = {
+    'start': '<circle cx="24" cy="24" r="24" fill="#fac775"/><circle cx="24" cy="13" r="4" fill="#080d24"/><path d="M24 18v12m0 0l-6 9m6-9l6 9M15 23h18" stroke="#080d24" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
+    'burn': '<circle cx="24" cy="24" r="24" fill="#0014f8"/><path d="M24 11c2 6 9 8 9 17a9 9 0 0 1-18 0c0-5 3-7 4-10 1 3 3 4 3 4 0-4 0-8 2-11z" fill="#fff"/><path d="M24 30c1 2 4 3 4 6a4 4 0 0 1-8 0c0-2 2-3 4-6z" fill="#fac775"/>',
+    'strong': '<circle cx="24" cy="24" r="24" fill="#080d24"/><rect x="10" y="20" width="5" height="10" rx="1.5" fill="#fac775"/><rect x="33" y="20" width="5" height="10" rx="1.5" fill="#fac775"/><rect x="15" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="29" y="17" width="4" height="16" rx="1.5" fill="#fff"/><rect x="19" y="23.5" width="10" height="3" fill="#fff"/>',
+    'mob': '<circle cx="24" cy="24" r="24" fill="#2337ff"/><circle cx="30" cy="12" r="4" fill="#fff"/><path d="M14 36l10-12 6-6m-6 6l10 4m-10-4l-8-4" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"/>',
+    'roof': '<circle cx="26" cy="26" r="26" fill="#080d24"/><path d="M10 26 Q26 12 42 26" stroke="#fac775" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M15 24v14M37 24v14M12 38h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M20 15l-2 4M26 12l-2 4M32 15l-2 4" stroke="#9fd0ff" stroke-width="2" stroke-linecap="round"/>',
+    'group': '<circle cx="26" cy="26" r="26" fill="#0014f8"/><circle cx="19" cy="21" r="5" fill="#fff"/><circle cx="34" cy="23" r="4" fill="#9fb6ff"/><path d="M10 38a9 9 0 0 1 18 0M28 38a7 7 0 0 1 13 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    'track': '<circle cx="26" cy="26" r="26" fill="#fac775"/><path d="M14 36V28M22 36V22M30 36V25M38 36V16" stroke="#080d24" stroke-width="4" stroke-linecap="round"/>',
+}
+
+
+PLANOS_FUNCIONAL = [  # classe, nome, subtítulo, chave do preço no painel, rodapé, botão
+    ('main', 'Funcional', 'Turmas de Funcional', 'preco_funcional', 'por mês', 'Quero este plano'),
+    ('', 'Jiu-Jitsu', 'Turmas de Jiu-Jitsu', 'preco_jiu_jitsu', 'por mês', 'Quero este plano'),
+    ('', 'Combo', 'Jiu-Jitsu + Funcional', 'preco_combo', 'por mês', 'Quero este plano'),
+    ('free', 'Aula experimental', 'Sem compromisso', '', 'Venha de roupa de treino e traga água.', 'Agendar agora'),
+]
+
+
+def _hora_curta(h):
+    return h.replace(':00', 'h', 1).replace(':', 'h', 1)
+
+
+def blocos_funcional():
+    """HTML pronto dos blocos do Funcional, igual ao que o script da página monta.
+    Assim a página aparece completa sem JavaScript (e para o Google); com dados
+    do painel, o script só substitui horários e planos."""
+    who = ''.join(
+        f'<article><svg viewBox="0 0 48 48" aria-hidden="true">{ICONES_FUNCIONAL[i]}</svg>'
+        f'<h3>{e(t)}</h3><p>{e(x)}</p></article>'
+        for i, (_, t, x) in zip(('start', 'burn', 'strong', 'mob'), PARA_QUEM_FUNCIONAL))
+    cores = ['#cfe0ff', '#fac775', '#7dd3fc', '#ffffff']
+    mins = [int(m.split()[0]) for m, _, _ in ROTEIRO_FUNCIONAL]
+    tot = sum(mins)
+    trilha = ''.join(f'<div style="width:{m / tot * 100}%;background:{cores[n % 4]}">{m}′</div>'
+                     for n, m in enumerate(mins))
+    partes = [f'{m} minutos de {t.split()[0].lower()}' for m, (_, t, _) in zip(mins, ROTEIRO_FUNCIONAL)]
+    rotulo = 'Divisão da aula: ' + ', '.join(partes[:-1]) + ' e ' + partes[-1]
+    roteiro = ''.join(f'<div><em>{m} min</em><h3>{e(t)}</h3><p>{e(x)}</p></div>'
+                      for m, (_, t, x) in zip(mins, ROTEIRO_FUNCIONAL))
+    porque = ''.join(
+        f'<li><svg viewBox="0 0 52 52" aria-hidden="true">{ICONES_FUNCIONAL[i]}</svg>'
+        f'<div><h3>{e(t)}</h3><p>{e(x)}</p></div></li>'
+        for i, (_, t, x) in zip(('roof', 'group', 'track'), POR_QUE))
+    turmas = sorted(GRADE_FUNCIONAL, key=lambda g: g[2])
+    dias = DIAS_CURTOS
+    semana = ''
+    for n, d in enumerate(dias, 1):
+        ts = [g for g in turmas if n in g[1]]
+        semana += (f'<div class="day on"><b>{d}</b>' + ''.join(
+            f'<strong>{e(_hora_curta(i))}</strong><small>às {e(f)}</small>' for _, _, i, f, _ in ts) + '</div>'
+            if ts else f'<div class="day"><b>{d}</b><span class="rest">sem aula</span></div>')
+
+    def dur(i, f):
+        a, b = (int(x[:2]) * 60 + int(x[3:5]) for x in (i, f))
+        return f' ({b - a} min)' if b > a else ''
+    nota = ''.join(f'<span><b>{e(nm)}</b> · {e(" · ".join(dias[x - 1] for x in ds))}, {e(i)} às {e(f)}{dur(i, f)}</span>'
+                   for nm, ds, i, f, _ in turmas)
+    if turmas and turmas[0][4]:
+        nota += f'<span>{e(turmas[0][4])}</span>'
+    nm0, ds0, i0, _, _ = turmas[0]
+    opcoes = ''.join(f'<option value="{e(v)}">{e(v)}</option>' for v in
+                     (f'{nm} — {dias[x - 1]}, {i} às {f}' for nm, ds, i, f, _ in turmas for x in ds))
+    planos = ''.join(
+        f'<div class="plan {c}"><h3>{t}</h3><small>{s}</small><div class="price">{"Consulte" if k else "Grátis"}</div>'
+        f'<p class="per">{per}</p><a class="btn" href="#agendar" data-plano="{t if k else ""}">{b}</a></div>'
+        for c, t, s, k, per, b in PLANOS_FUNCIONAL)
+    return {
+        '{{PARA_QUEM}}': who, '{{TRILHA}}': trilha, '{{TRILHA_ROTULO}}': e(rotulo), '{{ROTEIRO}}': roteiro,
+        '{{POR_QUE}}': porque, '{{SEMANA}}': semana, '{{NOTA}}': nota, '{{PLANOS}}': planos,
+        '{{OPCOES_DIA}}': opcoes, '{{F_VEZES}}': f'{len(ds0)}×', '{{F_HORA}}': e(_hora_curta(i0)),
+        '{{F_DIAS}}': e(' · '.join(dias[x - 1].lower() for x in ds0)),
+    }
+
+
+def pagina_funcional_nova(titulo, desc, caminho, ga4, cfg_js, fontes):
+    """Funcional usa um modelo próprio (web_arena/site/funcional.html): visual
+    novo, com CSS e script dentro da página. Os textos (FAQ, primeira aula,
+    para quem, roteiro, por que) vêm das listas deste arquivo, as mesmas dos
+    dados estruturados. Os dados vivos continuam vindo do mesmo Supabase
+    (turmas, configurações, depoimentos) e o pedido de aula experimental é
+    gravado como "lead", igual às outras páginas."""
+    modelo = (FONTE / 'funcional.html').read_text(encoding='utf-8')
+    topo_ = (metas(titulo, desc, caminho, '#080d24') + json_ld('funcional')
+             + f'\n<script>window.ARENA={cfg_js};{analytics_js(ga4)}</script>')
+    fontes_ = (f'<link rel="preload" href="{fontes["archivo.woff2"]}" as="font" type="font/woff2" crossorigin>\n'
+               f'<link rel="preload" href="{fontes["inter.woff2"]}" as="font" type="font/woff2" crossorigin>\n'
+               f'<style>@font-face{{font-family:Archivo;src:url({fontes["archivo.woff2"]}) format("woff2");'
+               'font-weight:800 900;font-stretch:100% 125%;font-display:swap}'
+               f'@font-face{{font-family:Inter;src:url({fontes["inter.woff2"]}) format("woff2");'
+               'font-weight:400 700;font-display:swap}</style>')
+    faq = ''.join(f'<details{"" if n else " open"}><summary>{e(q)}</summary><p>{e(r)}</p></details>'
+                  for n, (q, r) in enumerate(FAQ_FUNCIONAL))
+    primeira = ''.join(f'<li><span aria-hidden="true">✓</span>{e(x)}</li>' for x in PRIMEIRA_FUNCIONAL)
+    trocas = {'{{CABECA}}': topo_, '{{FONTES}}': fontes_, '{{FAQ}}': faq, '{{PRIMEIRA}}': primeira,
+              **blocos_funcional()}
+    for marca_, valor in trocas.items():
+        assert modelo.count(marca_) == 1, marca_
+        modelo = modelo.replace(marca_, valor)
+    assert '{{' not in modelo, 'marcador sem valor no modelo do Funcional'
+    return modelo
 
 
 def versionar_imagens(destino: Path, doc: str) -> str:
@@ -714,7 +843,7 @@ def gerar(destino: Path, ga4: str):
 
     # Fontes e script com nome versionado (cache de 1 ano sem risco de ficar velho).
     fontes = {n: versionar(destino, n, (FONTE / 'fonts' / n).read_bytes())
-              for n in ('inter.woff2', 'oswald.woff2', 'space-grotesk.woff2')}
+              for n in ('inter.woff2', 'oswald.woff2', 'space-grotesk.woff2', 'archivo.woff2')}
     css = (FONTE / 'arena.css').read_text(encoding='utf-8')
     for n, caminho in fontes.items():
         css = css.replace(f'url(fonts/{n})', f'url({caminho})')
@@ -735,6 +864,10 @@ def gerar(destino: Path, ga4: str):
                          'idadeKids': IDADE_KIDS, 'idadeAdulto': IDADE_ADULTO}, ensure_ascii=False).replace('</', '<\\/')
 
     for arquivo, chave_pg, titulo, desc, caminho, conteudo, jj in PAGINAS:
+        if conteudo is None:  # Funcional: modelo próprio, sem arena.js
+            doc = pagina_funcional_nova(titulo, desc, caminho, ga4, cfg_js, fontes)
+            (destino / arquivo).write_text(versionar_imagens(destino, doc), encoding='utf-8')
+            continue
         # Fontes usadas na primeira tela já pedidas no início: sem a corrente
         # HTML -> CSS -> fonte (Space Grotesk aparece no nome do topo).
         preload = ''.join(
@@ -746,7 +879,9 @@ def gerar(destino: Path, ga4: str):
                        'imagesizes="(min-width: 900px) 70vw, 100vw" fetchpriority="high">\n'
                        f'<link rel="preload" href="{fontes["oswald.woff2"]}" as="font" type="font/woff2" crossorigin>\n'
                        + preload)
-        doc = (cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload)
+        robots = 'noindex, follow' if arquivo == '404.html' else ''
+        dados = '' if robots else json_ld(chave_pg)
+        doc = (cabeca(titulo, desc, caminho, ga4, cfg_js, css, preload, robots, dados)
                + f'\n<body class="{"pg-jj" if jj else "pg"}" data-pagina="{chave_pg}">\n'
                + topo(chave_pg, jj) + '\n' + conteudo() + '\n' + rodape(chave_pg)
                + f'\n<script src="{js_url}" defer></script>\n</body>\n</html>\n')

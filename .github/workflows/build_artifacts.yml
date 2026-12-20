@@ -92,16 +92,34 @@ jobs:
           cat << 'EOF' > build/web/_redirects
           /.well-known/* /nao-encontrado.txt 404
           /arena/site /arena/ 301
+          # Endereço com .html: 301 para o endereço limpo. "!" porque o arquivo existe
+          # (sem ele o Netlify serviria o arquivo com 200). Não entra em laço: as
+          # regras 200 abaixo são reescritas internas e não passam de novo por aqui.
+          /arena/jiu-jitsu.html /arena/jiu-jitsu 301!
+          /arena/jiu-jitsu.html/ /arena/jiu-jitsu 301!
+          /arena/funcional.html /arena/funcional 301!
+          /arena/funcional.html/ /arena/funcional 301!
           /arena/jiu-jitsu /arena/jiu-jitsu.html 200
           /arena/jiu-jitsu/ /arena/jiu-jitsu.html 200
           /arena/funcional /arena/funcional.html 200
           /arena/funcional/ /arena/funcional.html 200
+          # Erros de digitação comuns de "jiu-jitsu": 301 para a página certa.
+          /arena/jit-jitsu /arena/jiu-jitsu 301
+          /arena/jit-jitsu/ /arena/jiu-jitsu 301
+          /arena/jiujitsu /arena/jiu-jitsu 301
+          /arena/jiujitsu/ /arena/jiu-jitsu 301
+          /arena/jiu_jitsu /arena/jiu-jitsu 301
+          /arena/jiu_jitsu/ /arena/jiu-jitsu 301
           /arena/app/* /arena/app/index.html 200
-          /arena/* /arena/index.html 200
+          # Qualquer outro endereço da Arena: 404 de verdade (antes devolvia a home com 200).
+          /arena/* /arena/404.html 404
           /demo/diogo-cota /demo/diogo-cota/index.html 200
           /* /index.html 200
           EOF
           cat << 'EOF' > build/web/_headers
+          /*
+            X-Content-Type-Options: nosniff
+            Referrer-Policy: strict-origin-when-cross-origin
           /index.html
             Cache-Control: no-cache, no-store, must-revalidate
           /arena/app/index.html
