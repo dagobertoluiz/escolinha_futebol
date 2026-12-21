@@ -881,26 +881,525 @@
       font-weight: 700;
     }
 
+    /* YouTube Channel & Propagandas */
+    .yt-channel-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      flex-wrap: wrap;
+    }
+
+    .yt-channel-id {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .yt-channel-id img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid var(--orange);
+      background: #000;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .yt-channel-id strong {
+      display: block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .yt-channel-id span {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .btn-yt-sub {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #FF0033;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-yt-sub:hover {
+      transform: translateY(-1px);
+      background: #E0002D;
+    }
+
+    .btn-yt-sub.subscribed {
+      background: var(--surface-soft);
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .yt-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 0.75fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .yt-player-shell {
+      display: flex;
+      flex-direction: column;
+      background: #0D0E12;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .yt-player-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background:
+        radial-gradient(circle at 75% 22%, rgba(249, 115, 22, 0.24) 0%, transparent 50%),
+        radial-gradient(circle at 18% 82%, rgba(234, 88, 12, 0.16) 0%, transparent 48%),
+        linear-gradient(135deg, #111319 0%, #09090B 60%, #15100B 100%);
+      overflow: hidden;
+    }
+
+    .yt-iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .yt-top-badges {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 8px;
+    }
+
+    .yt-badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(9, 9, 11, 0.78);
+      color: #F8FAFC;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .yt-badge-live {
+      background: rgba(255, 0, 51, 0.9);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Animated commercial scenes */
+    .yt-scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 36px 44px;
+      opacity: 0;
+      transform: translateY(14px) scale(0.985);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .yt-player-box.is-idle .yt-scene.active {
+      justify-content: flex-start;
+      padding-top: 46px;
+      padding-bottom: 108px;
+    }
+
+    .yt-scene.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .yt-scene-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3px solid var(--orange);
+      background: #000;
+      object-fit: cover;
+      margin-bottom: 12px;
+      box-shadow: 0 12px 28px rgba(249, 115, 22, 0.3);
+    }
+
+    .yt-scene-duo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+
+    .yt-scene-duo .yt-scene-logo {
+      margin-bottom: 0;
+      width: 70px;
+      height: 70px;
+    }
+
+    .yt-scene-shield {
+      height: 74px;
+      width: auto;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+    }
+
+    .yt-scene-plus {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #FAC775;
+    }
+
+    .yt-scene-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #FDBA74;
+      margin-bottom: 6px;
+    }
+
+    .yt-scene h3 {
+      font-size: clamp(22px, 2.8vw, 30px);
+      line-height: 1.12;
+      color: #FFFFFF;
+      max-width: 580px;
+      margin-bottom: 8px;
+    }
+
+    .yt-scene p {
+      font-size: 13.5px;
+      color: #D4D4D8;
+      max-width: 500px;
+    }
+
+    .yt-scene-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .yt-scene-tag {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(249, 115, 22, 0.16);
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      color: #FED7AA;
+    }
+
+    /* Overlay Play Button (thumbnail idle state) */
+    .yt-play-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-bottom: 28px;
+      background: linear-gradient(180deg, rgba(9, 9, 11, 0.04) 0%, rgba(9, 9, 11, 0.08) 58%, rgba(9, 9, 11, 0.62) 100%);
+      border: 0;
+      cursor: pointer;
+      transition: opacity 0.25s ease, background 0.25s ease;
+    }
+
+    .yt-play-overlay:hover {
+      background: linear-gradient(180deg, rgba(9, 9, 11, 0.0) 0%, rgba(9, 9, 11, 0.04) 58%, rgba(9, 9, 11, 0.48) 100%);
+    }
+
+    .yt-play-overlay.hidden-overlay {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .yt-big-btn {
+      width: 72px;
+      height: 48px;
+      border-radius: 13px;
+      background: #FF0033;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(255, 0, 51, 0.35), 0 6px 18px rgba(0, 0, 0, 0.55);
+      transition: transform 0.18s ease;
+    }
+
+    .yt-play-hint {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #F8FAFC;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    .yt-play-overlay:hover .yt-big-btn {
+      transform: scale(1.07);
+    }
+
+    .yt-controls {
+      position: relative;
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 14px 12px;
+      background: #12141A;
+      border-top: 1px solid var(--line);
+    }
+
+    .yt-progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .yt-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #F97316, #FF0033);
+      border-radius: 999px;
+      transition: width 0.2s linear;
+    }
+
+    .yt-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .yt-ctrl-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .yt-ctrl-btn {
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .yt-ctrl-btn:hover {
+      border-color: var(--line-strong);
+      color: #FDBA74;
+    }
+
+    .yt-timecode {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .yt-video-caption {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Playlist */
+    .yt-playlist {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .yt-playlist-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-soft);
+    }
+
+    .yt-playlist-head strong {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .yt-playlist-head span {
+      font-size: 11px;
+      font-weight: 700;
+      color: #FDBA74;
+    }
+
+    .yt-track {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      color: var(--text);
+      transition: background 0.16s ease;
+    }
+
+    .yt-track:last-child {
+      border-bottom: 0;
+    }
+
+    .yt-track:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .yt-track.active {
+      background: rgba(249, 115, 22, 0.11);
+      box-shadow: inset 3px 0 0 var(--orange);
+    }
+
+    .yt-track-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-soft);
+      flex-shrink: 0;
+    }
+
+    .yt-track.active .yt-track-num {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #09090B;
+    }
+
+    .yt-track-body strong {
+      display: block;
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .yt-track-body span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* 3-pillar advertising strip (inline, clean dividers) */
+    .ads-strip {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      padding: 20px 22px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .ads-pillar {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ads-pillar + .ads-pillar {
+      padding-left: 20px;
+      border-left: 1px solid var(--line);
+    }
+
+    .ads-pillar strong {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+
+    .ads-pillar span {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
     .hidden {
       display: none !important;
     }
 
     @media (max-width: 960px) {
       .nav-links { display: none; }
-      .hero-grid, .steps-grid, .plans-grid, .sim-box, .evolution-panel {
+      .hero-grid, .steps-grid, .plans-grid, .sim-box, .evolution-panel, .yt-grid, .ads-strip {
         grid-template-columns: 1fr;
+      }
+      .ads-pillar + .ads-pillar {
+        padding-left: 0;
+        padding-top: 14px;
+        border-left: 0;
+        border-top: 1px solid var(--line);
       }
       .hero { padding: 40px 0 48px; }
       .proof-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
       .proof-item strong { font-size: 16px; }
       .proof-item span { font-size: 11px; }
-    }
-
-    /* Ajuste: no celular o simulador não pode passar da largura da tela */
-    .sim-box > * { min-width: 0; }
-    .sim-result .btn { white-space: normal; text-align: center; }
-    @media (max-width: 520px) {
-      .sim-box { padding: 20px; }
     }
 
     @media (max-width: 520px) {
@@ -909,18 +1408,20 @@
       .btn-nav { padding: 9px 14px; font-size: 12.5px; }
       .exercise-row { flex-direction: column; align-items: flex-start; }
       .ex-meta { text-align: left; padding-left: 38px; }
+      .yt-scene { padding: 38px 18px 46px; }
+      .yt-scene p { font-size: 12.5px; }
     }
   </style>
 </head>
 <body>
   <div class="preview-strip">
-    <strong>Prévia Interativa</strong> — Site Oficial &amp; Portal do Aluno de Diogo Cota (@diogocota_personal) • Clique nos botões para testar
+    <strong>Prévia Interativa</strong> — Site Oficial, Portal do Aluno &amp; Canal no YouTube de Diogo Cota (@diogocota_personal) • Clique nos botões para testar
   </div>
 
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="#topo" class="brand">
-        <img src="/demo/diogo-cota/img/logo.webp" width="44" height="44" alt="Logo Diogo Cota Personal Trainer" />
+        <img src="/demo/diogo-cota/img/logo.webp" alt="Logo Diogo Cota Personal Trainer" />
         <div class="brand-text">
           <strong>DIOGO COTA</strong>
           <span>CREF 010010-G/PA</span>
@@ -929,6 +1430,7 @@
       <nav class="nav-links" aria-label="Navegação principal">
         <a href="#consultoria">Consultoria</a>
         <a href="#portal">Portal do Aluno</a>
+        <a href="#canal">YouTube &amp; Vídeos</a>
         <a href="#planos">Planos</a>
         <a href="#simulador">Simulador</a>
       </nav>
@@ -971,7 +1473,7 @@
 
         <aside class="trainer-card" aria-label="Resumo da consultoria">
           <div class="trainer-head">
-            <img class="trainer-logo" src="/demo/diogo-cota/img/logo.webp" width="68" height="68" alt="Emblema Diogo Cota" />
+            <img class="trainer-logo" src="/demo/diogo-cota/img/logo.webp" alt="Emblema Diogo Cota" />
             <div class="trainer-meta">
               <strong>Diogo Cota</strong>
               <span>Personal Trainer • Santarém-PA</span>
@@ -979,7 +1481,7 @@
           </div>
 
           <div class="trainer-portrait-row">
-            <img src="/demo/diogo-cota/img/foto.webp" width="48" height="48" alt="Foto Diogo Cota" />
+            <img src="/demo/diogo-cota/img/foto.webp" alt="Foto Diogo Cota" />
             <div>
               <strong>Atendimento direto com o treinador</strong>
               <span>Avaliação individual, feedback semanal e ajustes contínuos</span>
@@ -1095,6 +1597,155 @@
                 <em>Check-in direto no WhatsApp</em>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="canal">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Canal no YouTube &amp; Propagandas</p>
+          <h2>Vídeos que atraem alunos e fortalecem sua marca.</h2>
+          <p>Além do site e do portal, cuidamos da criação de propagandas, vídeos curtos (YouTube Shorts e Reels) e integração direta do seu canal para alavancar o projeto.</p>
+        </div>
+
+        <div class="yt-channel-bar">
+          <div class="yt-channel-id">
+            <img src="/demo/diogo-cota/img/logo.webp" alt="Canal Diogo Cota Personal" />
+            <div>
+              <strong>Diogo Cota Personal • Canal Oficial</strong>
+              <span>@diogocota_personal • Vídeos integrados ao site &amp; <a href="https://www.youtube.com/@futeboldacriancada" target="_blank" rel="noopener" style="color:#FDBA74;font-weight:700;">@futeboldacriancada</a></span>
+            </div>
+          </div>
+          <a class="btn-yt-sub" id="ytSubBtn" href="https://www.youtube.com/@futeboldacriancada?sub_confirmation=1" target="_blank" rel="noopener">▶ Inscrever-se no Canal</a>
+        </div>
+
+        <div class="yt-grid">
+          <div class="yt-player-shell">
+            <div class="yt-player-box is-idle" id="ytPlayerBox">
+              <iframe
+                class="yt-iframe hidden"
+                id="ytRealIframe"
+                title="Vídeo oficial YouTube"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+              ></iframe>
+              <div class="yt-top-badges" id="ytTopBadges">
+                <span class="yt-badge yt-badge-live" id="ytBadgeMode">● PROPAGANDA PRÉVIA</span>
+                <span class="yt-badge">HD • 16:9</span>
+              </div>
+
+              <div class="yt-scene active" data-scene="0" id="ytScene0">
+                <img class="yt-scene-logo" src="/demo/diogo-cota/img/logo.webp" alt="Diogo Cota Personal" />
+                <div class="yt-scene-kicker" id="ytS0Kicker">DIOGO COTA PERSONAL • CREF 010010-G/PA</div>
+                <h3 id="ytS0Title">Treino sério, resultado real e acompanhamento de perto.</h3>
+                <p id="ytS0Text">Exemplo de propaganda pronta para YouTube, Instagram Reels e divulgação nos grupos.</p>
+              </div>
+
+              <div class="yt-scene" data-scene="1" id="ytScene1">
+                <div class="yt-scene-kicker" id="ytS1Kicker">CONSULTORIA ONLINE &amp; PRESENCIAL</div>
+                <h3 id="ytS1Title">Treino sob medida para a sua rotina — sem planilha genérica.</h3>
+                <p id="ytS1Text">Atendimento presencial em Santarém-PA e online para todo o Brasil com ajustes semanais.</p>
+                <div class="yt-scene-tags">
+                  <span class="yt-scene-tag">Hipertrofia</span>
+                  <span class="yt-scene-tag">Emagrecimento</span>
+                  <span class="yt-scene-tag">Condicionamento</span>
+                </div>
+              </div>
+
+              <div class="yt-scene" data-scene="2" id="ytScene2">
+                <div class="yt-scene-kicker" id="ytS2Kicker">ECOSSISTEMA DIGITAL COMPLETO</div>
+                <h3 id="ytS2Title">Site Oficial + Portal de Treinos + Simulador no WhatsApp.</h3>
+                <p id="ytS2Text">Quem assiste ao vídeo clica, preenche seu objetivo e já cai pronto no seu atendimento.</p>
+                <div class="yt-scene-tags">
+                  <span class="yt-scene-tag">Portal Interativo</span>
+                  <span class="yt-scene-tag">Evolução em Gráfico</span>
+                  <span class="yt-scene-tag">Link na Bio</span>
+                </div>
+              </div>
+
+              <div class="yt-scene" data-scene="3" id="ytScene3">
+                <div class="yt-scene-duo">
+                  <img class="yt-scene-logo" src="/demo/diogo-cota/img/logo.webp" alt="Diogo Cota" />
+                  <span class="yt-scene-plus">+</span>
+                  <img class="yt-scene-shield" src="data:image/webp;base64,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" alt="Futebol da Criançada" />
+                </div>
+                <div class="yt-scene-kicker" id="ytS3Kicker">PARCEIRO FUTEBOL DA CRIANÇADA</div>
+                <h3 id="ytS3Title">Comece hoje • @diogocota_personal</h3>
+                <p id="ytS3Text">Sua marca divulgada nas famílias e no canal oficial rumo à Arena Coberta.</p>
+              </div>
+
+              <button type="button" class="yt-play-overlay" id="ytPlayOverlay" aria-label="Reproduzir vídeo demonstrativo">
+                <span class="yt-big-btn">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="#FFFFFF" aria-hidden="true">
+                    <path d="M8 5v14l11-7z"/>
+                  </svg>
+                </span>
+                <span class="yt-play-hint">Clique para assistir à prévia</span>
+              </button>
+            </div>
+
+            <div class="yt-controls" id="ytControls">
+              <div class="yt-progress-track" id="ytProgressTrack" role="progressbar" aria-label="Progresso do vídeo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="yt-progress-fill" id="ytProgressFill"></div>
+              </div>
+              <div class="yt-controls-row">
+                <div class="yt-ctrl-left">
+                  <button type="button" class="yt-ctrl-btn" id="ytPlayPauseBtn">▶ Reproduzir</button>
+                  <button type="button" class="yt-ctrl-btn" id="ytReplayBtn">↻ Reiniciar</button>
+                  <span class="yt-timecode" id="ytTimecode">0:00 / 0:27</span>
+                </div>
+                <span class="yt-video-caption" id="ytCaption">Propaganda Oficial — Consultoria</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="yt-playlist" aria-label="Playlist do canal">
+            <div class="yt-playlist-head">
+              <strong>Vídeos do Canal</strong>
+              <span>VÍDEO AO VIVO</span>
+            </div>
+
+            <button type="button" class="yt-track active" data-track="0">
+              <span class="yt-track-num">01</span>
+              <span class="yt-track-body">
+                <strong>Propaganda Oficial — Consultoria Online &amp; Presencial</strong>
+                <span>0:27 • YouTube ao vivo</span>
+              </span>
+            </button>
+
+            <button type="button" class="yt-track" data-track="1">
+              <span class="yt-track-num">02</span>
+              <span class="yt-track-body">
+                <strong>YouTube Shorts / Reels — Resultados sem Planilha Genérica</strong>
+                <span>Formato curto de conversão • 0:30</span>
+              </span>
+            </button>
+
+            <button type="button" class="yt-track" data-track="2">
+              <span class="yt-track-num">03</span>
+              <span class="yt-track-body">
+                <strong>Canal Futebol da Criançada — Parceiro da Arena Coberta</strong>
+                <span>Divulgação cruzada do projeto • 0:45</span>
+              </span>
+            </button>
+          </aside>
+        </div>
+
+        <div class="ads-strip">
+          <div class="ads-pillar">
+            <strong>🎬 Criação de Propagandas</strong>
+            <span>Roteiro, edição dinâmica e vídeos curtos prontos para YouTube, Reels e status do WhatsApp.</span>
+          </div>
+          <div class="ads-pillar">
+            <strong>🖼️ Capas &amp; Identidade Visual</strong>
+            <span>Banner do canal, miniaturas (thumbnails) profissionais e artes padronizadas com a sua marca.</span>
+          </div>
+          <div class="ads-pillar">
+            <strong>📣 Divulgação Cruzada</strong>
+            <span>Seu vídeo integrado no site e divulgado no canal oficial Futebol da Criançada para gerar novos alunos.</span>
           </div>
         </div>
       </div>
@@ -1400,6 +2051,201 @@
       });
       document.getElementById("simNome").addEventListener("input", updateSimulator);
       updateSimulator();
+
+      /* YouTube Channel & Animated Commercial Player */
+      // ID real do vídeo no YouTube (@futeboldacriancada):
+      var YOUTUBE_VIDEO_ID = "aJPtF3eDxL0";
+
+      var ytPlayerBox = document.getElementById("ytPlayerBox");
+      var ytRealIframe = document.getElementById("ytRealIframe");
+      var ytTopBadges = document.getElementById("ytTopBadges");
+      var ytControls = document.getElementById("ytControls");
+      var ytPlayOverlay = document.getElementById("ytPlayOverlay");
+      var ytPlayPauseBtn = document.getElementById("ytPlayPauseBtn");
+      var ytReplayBtn = document.getElementById("ytReplayBtn");
+      var ytProgressTrack = document.getElementById("ytProgressTrack");
+      var ytProgressFill = document.getElementById("ytProgressFill");
+      var ytTimecode = document.getElementById("ytTimecode");
+      var ytCaption = document.getElementById("ytCaption");
+      var ytBadgeMode = document.getElementById("ytBadgeMode");
+      var ytScenes = [
+        document.getElementById("ytScene0"),
+        document.getElementById("ytScene1"),
+        document.getElementById("ytScene2"),
+        document.getElementById("ytScene3")
+      ];
+      var ytTracks = [
+        {
+          caption: "Propaganda Oficial — Consultoria",
+          badge: "● YOUTUBE AO VIVO",
+          duration: 27,
+          youtubeId: YOUTUBE_VIDEO_ID,
+          scenes: [
+            ["DIOGO COTA PERSONAL • CREF 010010-G/PA", "Treino sério, resultado real e acompanhamento de perto.", "Exemplo de propaganda pronta para YouTube, Instagram Reels e divulgação nos grupos."],
+            ["CONSULTORIA ONLINE & PRESENCIAL", "Treino sob medida para a sua rotina — sem planilha genérica.", "Atendimento presencial em Santarém-PA e online para todo o Brasil com ajustes semanais."],
+            ["ECOSSISTEMA DIGITAL COMPLETO", "Site Oficial + Portal de Treinos + Simulador no WhatsApp.", "Quem assiste ao vídeo clica, preenche seu objetivo e já cai pronto no seu atendimento."],
+            ["PARCEIRO FUTEBOL DA CRIANÇADA", "Comece hoje • @diogocota_personal", "Sua marca divulgada nas famílias e no canal oficial rumo à Arena Coberta."]
+          ]
+        },
+        {
+          caption: "Shorts / Reels — Sem Planilha Genérica",
+          badge: "● SHORTS / REELS",
+          duration: 30,
+          youtubeId: "",
+          scenes: [
+            ["YOUTUBE SHORTS & INSTAGRAM REELS", "Cansado de baixar treino pronto que não muda seu corpo?", "Gancho rápido de 3 segundos criado para prender a atenção no celular."],
+            ["MÉTODO DIOGO COTA", "Cada série ajustada à sua rotina, carga e objetivo real.", "Mostra autoridade profissional com CREF 010010-G/PA e feedback direto."],
+            ["PORTAL DO ALUNO NA PALMA DA MÃO", "Marque os exercícios concluídos e acompanhe sua evolução.", "O aluno vê o resultado em gráfico e renova o plano com muito mais constância."],
+            ["CHAMADA DIRETA NO WHATSAPP", "Link na bio • Simule sua avaliação em 30 segundos", "Vídeos pensados para transformar visualizações em alunos reais."]
+          ]
+        },
+        {
+          caption: "Canal Futebol da Criançada — Arena Coberta",
+          badge: "● PARCERIA OFICIAL",
+          duration: 45,
+          youtubeId: "",
+          scenes: [
+            ["CANAL FUTEBOL DA CRIANÇADA", "O esporte infantil gratuito que transforma o Flor do Ananin.", "Apresentação oficial do projeto para atrair famílias e novos apoiadores."],
+            ["NOSSA MISSÃO: ARENA COBERTA", "Treinos de sábado e domingo protegidos da chuva o ano inteiro.", "Mais segurança, constância e estrutura de verdade para as crianças."],
+            ["RETORNO REAL PARA O PARCEIRO", "Logo no site, vídeos no YouTube e divulgação nas famílias.", "Diogo Cota fortalece sua marca em Santarém e amplia a consultoria online em Belém."],
+            ["JUNTOS PELO ESPORTE", "futeboldacriancada.com.br • @diogocota_personal", "Apoie esse projeto e cresça junto com a nossa comunidade."]
+          ]
+        }
+      ];
+
+      function fmtTime(sec) {
+        var s = Math.max(0, Math.floor(sec));
+        var m = Math.floor(s / 60);
+        var r = s % 60;
+        return m + ":" + (r < 10 ? "0" : "") + r;
+      }
+
+      var activeTrack = 0;
+      var elapsed = 0;
+      var playing = false;
+      var timer = null;
+
+      function applyTrackText(idx) {
+        var tr = ytTracks[idx];
+        ytCaption.textContent = tr.caption;
+        ytBadgeMode.textContent = tr.badge;
+        for (var i = 0; i < 4; i++) {
+          document.getElementById("ytS" + i + "Kicker").textContent = tr.scenes[i][0];
+          document.getElementById("ytS" + i + "Title").textContent = tr.scenes[i][1];
+          document.getElementById("ytS" + i + "Text").textContent = tr.scenes[i][2];
+        }
+      }
+
+      function renderPlayback() {
+        var dur = ytTracks[activeTrack].duration;
+        var pct = Math.min(100, (elapsed / dur) * 100);
+        ytProgressFill.style.width = pct.toFixed(1) + "%";
+        ytProgressTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
+        ytTimecode.textContent = fmtTime(elapsed) + " / " + fmtTime(dur);
+        var sceneIdx = Math.min(3, Math.floor((elapsed / dur) * 4));
+        ytScenes.forEach(function (el, i) {
+          el.classList.toggle("active", i === sceneIdx);
+        });
+      }
+
+      function stopTimer() {
+        playing = false;
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+        ytPlayPauseBtn.textContent = "▶ Reproduzir";
+      }
+
+      function startTimer() {
+        if (ytTracks[activeTrack].youtubeId) return;
+        if (elapsed >= ytTracks[activeTrack].duration) elapsed = 0;
+        playing = true;
+        ytPlayerBox.classList.remove("is-idle");
+        ytPlayOverlay.classList.add("hidden-overlay");
+        ytPlayPauseBtn.textContent = "⏸ Pausar";
+        if (timer) clearInterval(timer);
+        timer = setInterval(function () {
+          elapsed += 0.25;
+          var dur = ytTracks[activeTrack].duration;
+          if (elapsed >= dur) {
+            elapsed = dur;
+            renderPlayback();
+            stopTimer();
+            ytPlayPauseBtn.textContent = "▶ Assistir de novo";
+            return;
+          }
+          renderPlayback();
+        }, 250);
+      }
+
+      function selectTrack(idx, autoPlayPreview) {
+        stopTimer();
+        activeTrack = idx;
+        document.querySelectorAll(".yt-track").forEach(function (b) {
+          b.classList.toggle("active", parseInt(b.dataset.track, 10) === idx);
+        });
+        var ytId = (ytTracks[idx].youtubeId || "").trim();
+        if (ytId.length > 0) {
+          ytRealIframe.src = "https://www.youtube.com/embed/" + encodeURIComponent(ytId) + "?rel=0";
+          ytRealIframe.classList.remove("hidden");
+          ytTopBadges.classList.add("hidden");
+          ytPlayOverlay.classList.add("hidden");
+          ytControls.classList.add("hidden");
+          ytScenes.forEach(function (el) { el.classList.add("hidden"); });
+        } else {
+          ytRealIframe.src = "";
+          ytRealIframe.classList.add("hidden");
+          ytTopBadges.classList.remove("hidden");
+          ytPlayOverlay.classList.remove("hidden");
+          ytControls.classList.remove("hidden");
+          ytScenes.forEach(function (el) { el.classList.remove("hidden"); });
+          applyTrackText(idx);
+          elapsed = 0;
+          if (autoPlayPreview) {
+            renderPlayback();
+            startTimer();
+          } else {
+            ytPlayerBox.classList.add("is-idle");
+            ytPlayOverlay.classList.remove("hidden-overlay");
+            renderPlayback();
+          }
+        }
+      }
+
+      ytPlayOverlay.addEventListener("click", function () {
+        startTimer();
+      });
+
+      ytPlayPauseBtn.addEventListener("click", function () {
+        if (playing) {
+          stopTimer();
+        } else {
+          startTimer();
+        }
+      });
+
+      ytReplayBtn.addEventListener("click", function () {
+        elapsed = 0;
+        renderPlayback();
+        startTimer();
+      });
+
+      ytProgressTrack.addEventListener("click", function (ev) {
+        var rect = ytProgressTrack.getBoundingClientRect();
+        var ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        elapsed = ratio * ytTracks[activeTrack].duration;
+        renderPlayback();
+      });
+
+      document.querySelectorAll(".yt-track").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var idx = parseInt(btn.dataset.track, 10) || 0;
+          selectTrack(idx, true);
+        });
+      });
+
+      selectTrack(0, false);
     })();
   </script>
 </body>
