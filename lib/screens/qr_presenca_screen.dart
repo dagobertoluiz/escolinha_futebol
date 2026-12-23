@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
-import '../marca.dart';
 import '../models/encontro.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/whatsapp_service.dart';
@@ -146,7 +145,7 @@ class _QrPresencaScreenState extends State<QrPresencaScreen> {
           autofocus: true,
           decoration: const InputDecoration(
             labelText: 'Código do QR Code',
-            hintText: '${Marca.prefixoQr}...',
+            hintText: 'FLOR_ANANIN_ATLETA:...',
           ),
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
@@ -172,9 +171,9 @@ class _QrPresencaScreenState extends State<QrPresencaScreen> {
     final ultimo = _ultimoResultado;
 
     return Scaffold(
-      backgroundColor: AppTheme.fundoNoite,
+      backgroundColor: const Color(0xFF0A1F14),
       appBar: AppBar(
-        backgroundColor: AppTheme.fundoNoite,
+        backgroundColor: const Color(0xFF0A1F14),
         foregroundColor: Colors.white,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,7 +243,7 @@ class _QrPresencaScreenState extends State<QrPresencaScreen> {
         children: [
           // Seletor rápido de modo: Entrada vs Saída
           Container(
-            color: AppTheme.fundoNoiteCard,
+            color: const Color(0xFF0F2B1C),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,

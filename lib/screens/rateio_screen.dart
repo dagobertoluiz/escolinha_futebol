@@ -33,7 +33,7 @@ class RateioScreen extends StatelessWidget {
     final corTituloPrincipal =
         fundoEscuro ? Colors.white : AppTheme.verdeEscuro;
     final corSubtituloPrincipal =
-        fundoEscuro ? AppTheme.textoRateio : AppTheme.textoSec;
+        fundoEscuro ? const Color(0xFFE6F4D7) : AppTheme.textoSec;
 
     return Scaffold(
       backgroundColor: Colors.transparent,

@@ -365,7 +365,7 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                               ? AppTheme.verdePrincipal
                               : encerrado
                                   ? const Color(0xFFFFF3E0)
-                                  : AppTheme.fundoSuave,
+                                  : const Color(0xFFEAF4DF),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -437,7 +437,7 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                       child: LinearProgressIndicator(
                         value: progresso,
                         minHeight: 7,
-                        backgroundColor: AppTheme.fundoSuave,
+                        backgroundColor: const Color(0xFFEAF4DF),
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           AppTheme.verdePrincipal,
                         ),
@@ -467,7 +467,7 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                         style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.textoForte,
+                          color: Color(0xFF1A2414),
                         ),
                       ),
                     ),
@@ -511,7 +511,7 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                           fontSize: 32,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.5,
-                          color: AppTheme.textoForte,
+                          color: Color(0xFF1A2414),
                         ),
                       ),
                     ),
@@ -537,7 +537,7 @@ class _ProximoTreinoCardState extends State<ProximoTreinoCard> {
                           decoration: BoxDecoration(
                             color: chegouHora
                                 ? const Color(0xFFFFF8E1)
-                                : AppTheme.fundoSuave,
+                                : const Color(0xFFEAF4DF),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: (chegouHora

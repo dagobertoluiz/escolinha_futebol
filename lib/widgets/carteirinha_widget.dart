@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../marca.dart';
 import '../models/aluno.dart';
 import '../models/turma.dart';
 import '../services/qr_presenca_service.dart';
@@ -39,7 +38,7 @@ class CarteirinhaWidget extends StatelessWidget {
               children: [
                 // Arte oficial de fundo
                 Image.asset(
-                  Marca.carteirinha,
+                  'assets/images/carteirinha_template.jpeg',
                   fit: BoxFit.fill,
                 ),
 
@@ -260,7 +259,7 @@ class CarteirinhaVersoWidget extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          Marca.localCaps,
+                          'CONDOMÍNIO FLOR DO ANANIN',
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
@@ -306,7 +305,7 @@ class CarteirinhaVersoWidget extends StatelessWidget {
                           ),
                           dataModuleStyle: const QrDataModuleStyle(
                             dataModuleShape: QrDataModuleShape.square,
-                            color: AppTheme.fundoNoite,
+                            color: Color(0xFF0A1F14),
                           ),
                         ),
                       ),

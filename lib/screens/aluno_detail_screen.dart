@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../marca.dart';
 import '../models/aluno.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/pdf_service.dart';
@@ -194,7 +193,7 @@ class AlunoDetailScreen extends StatelessWidget {
                               onPressed: () => WhatsAppService.abrirConversa(
                                 telefone: aluno.whatsapp,
                                 mensagem:
-                                    'Olá ${aluno.responsavelNome}, aqui é ${Marca.saudacao}!',
+                                    'Olá ${aluno.responsavelNome}, aqui é do Projeto Futebol Educativo Flor do Ananin!',
                               ),
                               icon: const Icon(
                                 Icons.chat,
@@ -218,7 +217,7 @@ class AlunoDetailScreen extends StatelessWidget {
                   _Linha('Nascimento',
                       '${_formatarData(aluno.dataNascimento)} (${aluno.idade} anos)'),
                   _Linha('Turma', '${aluno.turma.label} (${aluno.turma.faixaEtaria})'),
-                  _Linha(Marca.rotuloBloco, aluno.blocoApto),
+                  _Linha('Bloco / Apto', aluno.blocoApto),
                   _Linha('Escola', aluno.escola),
                   _Linha('Série / Turno', aluno.serieTurno),
                   _Linha('Tamanho da camisa', aluno.tamanhoCamisa),

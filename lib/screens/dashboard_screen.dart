@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../marca.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
 import '../models/proximo_treino.dart';
@@ -576,7 +575,7 @@ class _Header extends StatelessWidget {
                     ),
                     const SizedBox(width: 7),
                     Text(
-                      Marca.nomeCaps,
+                      'FUTEBOL DA CRIANÇADA',
                       style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w900,
@@ -597,11 +596,11 @@ class _Header extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                '${Marca.curto} · ${_dataHoje()}',
+                'Flor do Ananin · ${_dataHoje()}',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: fundoEscuro
-                      ? AppTheme.textoNoEscuro
+                      ? const Color(0xFFD9EBC4)
                       : AppTheme.textoSec,
                   fontSize: 13,
                 ),
@@ -614,7 +613,7 @@ class _Header extends StatelessWidget {
           Tooltip(
             message: sincronizando
                 ? 'Sincronizando...'
-                : (conectado ? 'Sincronizado com a nuvem' : Marca.semRede),
+                : (conectado ? 'Sincronizado com a nuvem' : 'Offline'),
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: onSincronizar,
@@ -663,7 +662,7 @@ class _Header extends StatelessWidget {
             label: Text(
               sincronizando
                   ? 'Sincronizando...'
-                  : (conectado ? 'Sincronizado' : Marca.semRede),
+                  : (conectado ? 'Sincronizado' : 'Offline'),
               style:
                   const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
@@ -756,7 +755,7 @@ class _ThemeBanner extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 '${mes.dinamicaTitulo} — ${mes.dinamicaDescricao}',
-                style: const TextStyle(color: AppTheme.textoNoEscuro, height: 1.4),
+                style: const TextStyle(color: Color(0xFFD9EBC4), height: 1.4),
               ),
               const SizedBox(height: 18),
               Wrap(
@@ -911,7 +910,7 @@ class _ProximoTreinoDialogState extends State<_ProximoTreinoDialog> {
         ? 'Sub-7 / Sub-11 / Sub-14'
         : _turmasCtrl.text.trim();
     final local = _localCtrl.text.trim().isEmpty
-        ? Marca.quadra
+        ? 'Quadra Flor do Ananin'
         : _localCtrl.text.trim();
 
     final horaIni = _formatarHora(_inicio);
@@ -1054,7 +1053,7 @@ class _ProximoTreinoDialogState extends State<_ProximoTreinoDialog> {
                 controller: _localCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Local',
-                  hintText: 'Ex.: ${Marca.quadra}',
+                  hintText: 'Ex.: Quadra Flor do Ananin',
                 ),
               ),
               const SizedBox(height: 12),

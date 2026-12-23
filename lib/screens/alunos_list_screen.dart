@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../marca.dart';
 import '../models/aluno.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
@@ -105,7 +104,7 @@ class _AlunosListScreenState extends State<AlunosListScreen> {
               children: [
                 TextField(
                   decoration: const InputDecoration(
-                    hintText: Marca.buscaAluno,
+                    hintText: 'Buscar por nome, bloco/apto ou responsável...',
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (v) => setState(() => _busca = v),
@@ -290,7 +289,7 @@ class _AlunoCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${aluno.idade} anos • ${aluno.blocoApto.isEmpty ? Marca.semBloco : aluno.blocoApto} • Camisa ${aluno.tamanhoCamisa}',
+                      '${aluno.idade} anos • ${aluno.blocoApto.isEmpty ? "Bloco/Apto não informado" : aluno.blocoApto} • Camisa ${aluno.tamanhoCamisa}',
                       style: TextStyle(
                         fontSize: 13,
                         color: Colors.grey.shade700,

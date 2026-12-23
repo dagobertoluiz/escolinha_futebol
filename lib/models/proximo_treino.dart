@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import '../marca.dart';
-
 enum StatusTreino {
   agendado('agendado', 'Agendado'),
   emAndamento('em_andamento', 'Em andamento'),
@@ -75,7 +73,7 @@ class ProximoTreino {
       horaInicio: '16:00',
       horaFim: '17:30',
       turmas: 'Sub-7 / Sub-11 / Sub-14',
-      local: Marca.quadra,
+      local: 'Quadra Flor do Ananin',
       duracaoMinutos: 90,
     );
   }
@@ -238,7 +236,7 @@ class ProximoTreino {
       horaInicio: inicio,
       horaFim: fim,
       turmas: (map['turmas'] as String?) ?? 'Sub-7 / Sub-11 / Sub-14',
-      local: (map['local'] as String?) ?? Marca.quadra,
+      local: (map['local'] as String?) ?? 'Quadra Flor do Ananin',
       observacao: (map['observacao'] as String?) ?? '',
       status: StatusTreino.fromCodigo(map['status'] as String?),
       iniciadoEm: map['iniciado_em'] is String

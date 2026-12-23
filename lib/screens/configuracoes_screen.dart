@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../marca.dart';
 import '../models/papel_usuario.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/cloud_sync_service.dart';
@@ -163,7 +162,7 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
     final jsonStr = await provider.exportarBackupJson();
     final hoje = DateTime.now();
     final nomeArquivo =
-        '${Marca.arquivoBackup}_${hoje.year}${hoje.month.toString().padLeft(2, '0')}${hoje.day.toString().padLeft(2, '0')}.json';
+        'backup_flor_do_ananin_${hoje.year}${hoje.month.toString().padLeft(2, '0')}${hoje.day.toString().padLeft(2, '0')}.json';
 
     try {
       final path = await salvarArquivoTexto(
@@ -673,7 +672,7 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
                                 margin: const EdgeInsets.only(bottom: 8),
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.fundoLista,
+                                  color: const Color(0xFFF6FAF2),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: AppTheme.borda,
@@ -822,9 +821,7 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        Marca.wr
-                            ? 'Recoloca os atletas fictícios da demonstração.'
-                            : 'Adiciona 3 alunos fictícios (Sub-7, Sub-11 e Sub-14) com alertas de saúde/foto e 1 encontro de chamada para testar todas as telas, QR Code e PDFs.',
+                        'Adiciona 3 alunos fictícios (Sub-7, Sub-11 e Sub-14) com alertas de saúde/foto e 1 encontro de chamada para testar todas as telas, QR Code e PDFs.',
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
@@ -866,7 +863,7 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        '${Marca.projeto}\n'
+                        'Projeto Futebol Educativo — Condomínio Flor do Ananin\n'
                         'Versão 1.1.0\n\n'
                         '• Turmas: Sub-7, Sub-11 e Sub-14\n'
                         '• Sincronização em tempo real entre vários celulares (Supabase)\n'

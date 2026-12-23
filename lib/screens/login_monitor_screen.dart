@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../marca.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/cloud_sync_service.dart';
 import '../theme/app_theme.dart';
@@ -182,7 +181,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                           ],
                         ),
                         const Text(
-                          Marca.login,
+                          'Condomínio Flor do Ananin • Equipe e Famílias',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 13, color: Colors.black54),
                         ),
@@ -229,7 +228,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                             padding: const EdgeInsets.all(10),
                             margin: const EdgeInsets.only(bottom: 12),
                             decoration: BoxDecoration(
-                              color: AppTheme.fundoSuave,
+                              color: const Color(0xFFEAF4DF),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Text(
@@ -362,7 +361,7 @@ class _LoginMonitorScreenState extends State<LoginMonitorScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: AppTheme.fundoSuave,
+                              color: const Color(0xFFEAF4DF),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                 color: AppTheme.verdePrincipal

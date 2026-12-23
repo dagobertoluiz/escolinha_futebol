@@ -484,7 +484,7 @@ class _PresencaTreinoScreenState extends State<PresencaTreinoScreen> {
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: AppTheme.fundoLista,
+                                color: const Color(0xFFF6FAF2),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(color: AppTheme.borda),
                               ),
@@ -507,7 +507,7 @@ class _PresencaTreinoScreenState extends State<PresencaTreinoScreen> {
                                           vertical: 3,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppTheme.fundoSuave,
+                                          color: const Color(0xFFEAF4DF),
                                           borderRadius:
                                               BorderRadius.circular(999),
                                         ),
@@ -747,7 +747,7 @@ class _PresencaTreinoScreenState extends State<PresencaTreinoScreen> {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.fundoSuave,
+                                      color: const Color(0xFFEAF4DF),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(

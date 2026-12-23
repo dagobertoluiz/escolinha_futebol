@@ -1,4 +1,3 @@
-import '../marca.dart';
 import '../models/cronograma_mes.dart';
 
 const List<CronogramaMes> kCronogramaAnualPadrao = [
@@ -55,11 +54,9 @@ const List<CronogramaMes> kCronogramaAnualPadrao = [
   CronogramaMes(
     mes: 6,
     nomeMes: 'Junho',
-    temaGerador: Marca.wr ? 'Meio Ambiente' : 'Meio Ambiente (Flor do Ananin)',
+    temaGerador: 'Meio Ambiente (Flor do Ananin)',
     focoEducativo:
-        Marca.wr
-            ? 'Cuidado com a natureza, reciclagem e limpeza do espaço de treino.'
-            : 'Cuidado com a natureza, reciclagem e limpeza das áreas verdes do condomínio.',
+        'Cuidado com a natureza, reciclagem e limpeza das áreas verdes do condomínio.',
     dinamicaTitulo: 'Guardiões da Quadra',
     dinamicaDescricao:
         'Pontos extras na tabela para a equipe que recolher garrafas e organizar os materiais.',
@@ -88,14 +85,10 @@ const List<CronogramaMes> kCronogramaAnualPadrao = [
     nomeMes: 'Setembro',
     temaGerador: 'Cidadania e Boa Vizinhança',
     focoEducativo:
-        Marca.wr
-            ? 'Respeito às regras da escola, aos vizinhos e aos funcionários.'
-            : 'Respeito ao regimento do condomínio, horários de silêncio e funcionários.',
+        'Respeito ao regimento do condomínio, horários de silêncio e funcionários.',
     dinamicaTitulo: 'Cartão Verde da Gentileza',
     dinamicaDescricao:
-        Marca.wr
-            ? 'Destaque para quem cumprimentar os funcionários e ajudar os colegas.'
-            : 'Destaque para quem cumprimentar os funcionários e respeitar o silêncio nos corredores.',
+        'Destaque para quem cumprimentar os funcionários e respeitar o silêncio nos corredores.',
   ),
   CronogramaMes(
     mes: 10,
@@ -123,7 +116,7 @@ const List<CronogramaMes> kCronogramaAnualPadrao = [
     temaGerador: 'Celebração e Conquistas',
     focoEducativo:
         'Retrospectiva do ano, valorização do esforço e confraternização de encerramento.',
-    dinamicaTitulo: Marca.wr ? 'Festival WR' : 'Festival Flor do Ananin',
+    dinamicaTitulo: 'Festival Flor do Ananin',
     dinamicaDescricao:
         'Torneio festivo sem eliminação, entrega de certificados e lanche coletivo.',
   ),

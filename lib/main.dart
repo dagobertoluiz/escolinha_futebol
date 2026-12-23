@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/repository/repository_factory.dart';
-import 'marca.dart';
 import 'providers/escolinha_provider.dart';
 import 'screens/home_shell.dart';
 import 'screens/landing_publica_screen.dart';
@@ -18,15 +16,10 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Precisa vir antes de qualquer leitura: separa os dados da demonstração.
-  if (Marca.wr) SharedPreferences.setPrefix(Marca.prefixoDados);
   final repository = createAppRepository();
   final cloud = CloudSyncService();
   final provider = EscolinhaProvider(repository, cloud);
   await provider.carregarTudo();
-  if (Marca.wr && Uri.base.queryParameters['perfil'] == 'responsavel') {
-    provider.entrarComoResponsavelDemo();
-  }
 
   runApp(
     ChangeNotifierProvider.value(
@@ -119,7 +112,7 @@ class _EscolinhaFutebolAppState extends State<EscolinhaFutebolApp>
     }
 
     return MaterialApp(
-      title: Marca.tituloApp,
+      title: 'Futebol da Criançada — Flor do Ananin',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       scrollBehavior: const _RolagemDoApp(),

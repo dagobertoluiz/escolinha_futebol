@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../marca.dart';
 import '../models/cronograma_mes.dart';
 import '../providers/escolinha_provider.dart';
 import '../services/whatsapp_service.dart';
@@ -132,7 +131,7 @@ class CronogramaScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      Marca.planejamento,
+                      'Objetivo do Planejamento — Condomínio Flor do Ananin',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
@@ -141,7 +140,7 @@ class CronogramaScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 6),
                     Text(
-                      Marca.planejamentoTexto,
+                      'Utilizar a prática esportiva como ferramenta de formação cidadã, trabalhando valores humanos, convivência em condomínio, saúde e cultura regional de forma lúdica.',
                       style: TextStyle(fontSize: 13.5),
                     ),
                   ],

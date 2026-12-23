@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../marca.dart';
 import '../models/plano_dinamicas.dart';
 import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
@@ -837,7 +836,7 @@ class _EditorPlanoScreenState extends State<_EditorPlanoScreen> {
     super.initState();
     final b = widget.base;
     _titulo = TextEditingController(
-      text: b?.titulo ?? 'Dinâmicas de Treino — ${Marca.nome}',
+      text: b?.titulo ?? 'Dinâmicas de Treino — Futebol da Criançada',
     );
     _publico = TextEditingController(
       text: b?.publicoFoco ??
