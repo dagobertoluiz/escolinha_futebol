@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/cronograma_seed.dart';
+import '../data/demo_wr.dart';
 import '../data/repository/app_repository.dart';
 import '../data/treinos_modelo.dart';
+import '../marca.dart';
 import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/encontro.dart';
@@ -285,7 +287,7 @@ class EscolinhaProvider extends ChangeNotifier {
         return '${primeiraParte[0].toUpperCase()}${primeiraParte.substring(1).toLowerCase()}';
       }
     }
-    return '';
+    return Marca.wr && !_responsavelDemo ? 'Wesley' : '';
   }
 
   Future<void> salvarNomeMonitor(String nome) async {
@@ -298,17 +300,26 @@ class EscolinhaProvider extends ChangeNotifier {
   bool get nuvemConfigurada => _cloud.configurado;
   bool get nuvemConfiguradaPorBuild => _cloud.configuradoPorBuild;
   bool get nuvemConectada => _cloud.autenticado;
-  String? get usuarioId => _cloud.userId;
+  String? get usuarioId =>
+      _responsavelDemo ? DemoWr.responsavelId : _cloud.userId;
   String? get emailMonitor => _cloud.emailMonitor;
   String get urlSupabase => _cloud.urlAtiva;
   String get anonKeySupabase => _cloud.anonKeyAtiva;
 
   PapelUsuario _papelUsuario = PapelUsuario.monitor;
   PapelUsuario get papelUsuario => _papelUsuario;
-  bool get ehMonitor =>
-      !_cloud.autenticado || _papelUsuario == PapelUsuario.monitor;
+  bool get ehMonitor => !ehResponsavel;
   bool get ehResponsavel =>
-      _cloud.autenticado && _papelUsuario == PapelUsuario.responsavel;
+      _responsavelDemo ||
+      (_cloud.autenticado && _papelUsuario == PapelUsuario.responsavel);
+
+  /// Só na demonstração da WR: abre a área dos pais sem login.
+  bool _responsavelDemo = false;
+  void entrarComoResponsavelDemo() {
+    if (!Marca.wr) return;
+    _responsavelDemo = true;
+    notifyListeners();
+  }
 
   List<Aluno> get meusFilhos {
     final uid = usuarioId;
@@ -396,6 +407,7 @@ class EscolinhaProvider extends ChangeNotifier {
       }
       await _cloud.inicializar();
       await _recarregarLocal();
+      if (Marca.wr) await _semearDemoWr(prefs);
 
       // Dispara a sincronização de rede em segundo plano para NÃO travar o primeiro
       // frame do Flutter Web (reduz drasticamente o tempo até a tela aparecer).
@@ -939,7 +951,7 @@ class EscolinhaProvider extends ChangeNotifier {
   }
 
   Future<void> salvarAluno(Aluno aluno) async {
-    if (ehResponsavel) {
+    if (ehResponsavel && !_responsavelDemo) {
       final alunoResponsavel = aluno.copyWith(
         responsavelUserId: usuarioId,
         ativo: true,
@@ -1526,8 +1538,30 @@ class EscolinhaProvider extends ChangeNotifier {
 
   // --- Dados de exemplo (para testar rapidamente) ---
 
+  /// Primeira visita à demonstração da WR: já abre com atletas e chamadas.
+  Future<void> _semearDemoWr(SharedPreferences prefs) async {
+    const chave = 'semeada_v1';
+    if (prefs.getBool(chave) ?? false) return;
+    final agora = DateTime.now();
+    final (encontros, registros) = DemoWr.chamadas(agora);
+    await _repository.importarBackup({
+      'alunos': DemoWr.alunos(agora).map((e) => e.toMap()).toList(),
+      'encontros': encontros.map((e) => e.toMap()).toList(),
+      'frequencias': registros.map((e) => e.toMap()).toList(),
+    });
+    await _recarregarLocal();
+    await carregarKitPadraoMateriais();
+    await prefs.setBool(chave, true);
+  }
+
   Future<void> carregarDadosDemonstracao() async {
     final agora = DateTime.now();
+    if (Marca.wr) {
+      for (final aluno in DemoWr.alunos(agora)) {
+        await salvarAluno(aluno);
+      }
+      return;
+    }
     final exemplos = [
       Aluno(
         id: 'demo_1',

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../marca.dart';
 import '../../models/aluno.dart';
 import '../../models/cronograma_mes.dart';
 import '../../models/encontro.dart';
@@ -197,7 +198,9 @@ class WebRepository implements AppRepository {
 
     return {
       'versao': 2,
-      'projeto': 'Projeto Futebol Educativo - Condomínio Flor do Ananin',
+      'projeto': Marca.wr
+          ? Marca.projeto
+          : 'Projeto Futebol Educativo - Condomínio Flor do Ananin',
       'exportado_em': DateTime.now().toIso8601String(),
       'alunos': alunos.map((e) => e.toMap()).toList(),
       'encontros': encontros.map((e) => e.toMap()).toList(),

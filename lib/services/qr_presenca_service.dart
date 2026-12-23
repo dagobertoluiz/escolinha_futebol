@@ -1,7 +1,8 @@
+import '../marca.dart';
 import '../models/aluno.dart';
 
 class QrPresencaService {
-  static const String prefixo = 'FLOR_ANANIN_ATLETA:';
+  static const String prefixo = Marca.prefixoQr;
 
   static String gerarPayload(Aluno aluno) => '$prefixo${aluno.id}';
 

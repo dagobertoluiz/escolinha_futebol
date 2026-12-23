@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../marca.dart';
 import '../models/aluno.dart';
 import '../models/turma.dart';
 import '../providers/escolinha_provider.dart';
@@ -105,9 +106,9 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
     _whatsappCtrl = TextEditingController(text: a?.whatsapp ?? '');
     _outroTelCtrl = TextEditingController(text: a?.outroTelefone ?? '');
     _enderecoCtrl = TextEditingController(
-      text: a?.endereco ?? 'Condomínio Flor do Ananin',
+      text: a?.endereco ?? Marca.endereco,
     );
-    _bairroCtrl = TextEditingController(text: a?.bairro ?? 'Ananindeua');
+    _bairroCtrl = TextEditingController(text: a?.bairro ?? Marca.bairro);
 
     _temDoenca = a?.temDoenca ?? false;
     _qualDoencaCtrl = TextEditingController(text: a?.qualDoenca ?? '');
@@ -496,11 +497,11 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
                             child: TextFormField(
                               controller: _blocoAptoCtrl,
                               decoration: const InputDecoration(
-                                labelText: 'Bloco / Apto *',
-                                hintText: 'Ex.: Bloco B / Apto 204',
+                                labelText: '${Marca.rotuloBloco} *',
+                                hintText: Marca.exemploBloco,
                               ),
                               validator: (v) => (v == null || v.trim().isEmpty)
-                                  ? 'Informe o Bloco / Apto'
+                                  ? 'Informe: ${Marca.rotuloBloco}'
                                   : null,
                             ),
                           ),
@@ -879,7 +880,7 @@ class _AlunoFormScreenState extends State<AlunoFormScreen> {
                       subtitle: const Padding(
                         padding: EdgeInsets.only(top: 4),
                         child: Text(
-                          'Autorizo a participação nas atividades do Futebol da Criançada — Condomínio Flor do Ananin conforme as opções de treinos, saúde e fotos/vídeos assinaladas nesta ficha.',
+                          'Autorizo a participação nas atividades ${Marca.termo} conforme as opções de treinos, saúde e fotos/vídeos assinaladas nesta ficha.',
                         ),
                       ),
                     ),

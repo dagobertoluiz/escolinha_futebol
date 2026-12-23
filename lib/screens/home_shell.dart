@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../marca.dart';
 import '../providers/escolinha_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/field_background.dart';
@@ -117,6 +119,12 @@ class _HomeShellState extends State<HomeShell> {
                     _irParaAba(i);
                   },
                 ),
+              if (Marca.wr)
+                ListTile(
+                  leading: const Icon(Icons.logout),
+                  title: const Text('Voltar ao site'),
+                  onTap: voltarAoSiteDaDemo,
+                ),
               if (context.read<EscolinhaProvider>().nuvemConectada) ...[
                 const Divider(height: 12),
                 ListTile(
@@ -223,7 +231,9 @@ class _HomeShellState extends State<HomeShell> {
             items: _menu,
             selected: _abaAtual,
             onTap: _irParaAba,
-            onSair: nuvemConectada ? () => _confirmarSair(context) : null,
+            onSair: nuvemConectada
+                ? () => _confirmarSair(context)
+                : (Marca.wr ? voltarAoSiteDaDemo : null),
           ),
           Expanded(
             child: FieldBackground(
@@ -236,6 +246,10 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 }
+
+/// Na demonstração não há login: "Sair" volta para a página de entrada.
+void voltarAoSiteDaDemo() =>
+    launchUrl(Uri.base.resolve('../'), webOnlyWindowName: '_self');
 
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
@@ -270,7 +284,7 @@ class _Sidebar extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Image.asset(
-                  'assets/images/app_icon.jpg',
+                  Marca.icone,
                   width: 40,
                   height: 40,
                   fit: BoxFit.cover,
@@ -283,7 +297,7 @@ class _Sidebar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Futebol da Criançada',
+                        Marca.nome,
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
@@ -291,7 +305,7 @@ class _Sidebar extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Flor do Ananin',
+                        Marca.curto,
                         style: TextStyle(
                           color: AppTheme.verdeBarra,
                           fontSize: 12,
@@ -346,7 +360,7 @@ class _SidebarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? Colors.white : const Color(0xFFC0DD97);
+    final color = active ? Colors.white : AppTheme.textoSidebar;
     final tile = Material(
       color: active ? AppTheme.verdePrincipal : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
