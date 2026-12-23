@@ -63,3 +63,13 @@ Site separado do parceiro, construído **sobre a mesma base** da escolinha (mesm
 5. Entre em `/arena/` → **Área do Professor** → **Configurações** e preencha WhatsApp, preços e chave Pix.
 
 **Rodar localmente:** `flutter run -d chrome -t lib/main_arena.dart`
+
+---
+
+## Demo: Escolinha de Futebol Wesley (WR Escola de Futebol)
+
+Demonstração com a gestão completa da escolinha e a marca da WR, servida em `/demo/escolinha-wesley/`.
+
+- **Página de entrada:** `web/demo/escolinha-wesley/index.html`.
+- **Gestão e área dos pais:** o mesmo app, compilado com `--dart-define=MARCA=wr` e servido em `/demo/escolinha-wesley/app/`. Textos da marca em `lib/marca.dart`; dados fictícios em `lib/data/demo_wr.dart`.
+- **Dados:** sai sem as chaves do Supabase e guarda tudo no navegador, separado do site oficial.
