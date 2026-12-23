@@ -1,3 +1,4 @@
+import '../marca.dart';
 import '../models/aluno.dart';
 import '../models/encontro.dart';
 import '../models/material_item.dart';
@@ -33,7 +34,7 @@ class PlanilhaService {
     // BOM UTF-8 para o Excel reconhecer acentos (ç, ã, é) automaticamente
     buffer.write('\uFEFF');
     buffer.writeln(
-      'Data;Turma;Monitor(es);Nome da Criança;Bloco / Apto;Presença;Hora Entrada;Hora Saída;Cartões Verdes;Responsável;WhatsApp;Saída Autorizada;Observações',
+      'Data;Turma;Monitor(es);Nome da Criança;${Marca.rotuloBloco};Presença;Hora Entrada;Hora Saída;Cartões Verdes;Responsável;WhatsApp;Saída Autorizada;Observações',
     );
 
     for (final enc in encontros) {
@@ -107,7 +108,7 @@ class PlanilhaService {
 
     final hoje = DateTime.now();
     final nomeArquivo =
-        'Planilha_Materiais_Flor_do_Ananin_${hoje.year}${hoje.month.toString().padLeft(2, '0')}${hoje.day.toString().padLeft(2, '0')}.csv';
+        'Planilha_Materiais_${Marca.arquivo}_${hoje.year}${hoje.month.toString().padLeft(2, '0')}${hoje.day.toString().padLeft(2, '0')}.csv';
     return salvarArquivoTexto(
       nomeArquivo: nomeArquivo,
       conteudo: buffer.toString(),

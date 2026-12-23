@@ -376,9 +376,9 @@ class _CronometroScreenState extends State<CronometroScreen>
         _duracaoTotal.inSeconds % 60 == 0 ? _duracaoTotal.inMinutes : -1;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1F14),
+      backgroundColor: AppTheme.fundoNoite,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A1F14),
+        backgroundColor: AppTheme.fundoNoite,
         foregroundColor: Colors.white,
         title: const Row(
           children: [

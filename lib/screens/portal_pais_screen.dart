@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../marca.dart';
 import '../models/aluno.dart';
 import '../models/encontro.dart';
 import '../providers/escolinha_provider.dart';
@@ -10,6 +11,7 @@ import '../widgets/foto_atleta_animada.dart';
 import '../widgets/proximo_treino_card.dart';
 import 'aluno_form_screen.dart';
 import 'carteirinha_screen.dart';
+import 'home_shell.dart' show voltarAoSiteDaDemo;
 
 class PortalPaisScreen extends StatelessWidget {
   const PortalPaisScreen({super.key});
@@ -68,7 +70,7 @@ class PortalPaisScreen extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: Image.asset(
-                  'assets/images/app_icon.jpg',
+                  Marca.icone,
                   width: 34,
                   height: 34,
                   fit: BoxFit.cover,
@@ -91,7 +93,7 @@ class PortalPaisScreen extends StatelessWidget {
                         SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            'FUTEBOL DA CRIANÇADA',
+                            Marca.nomeCaps,
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
@@ -102,10 +104,10 @@ class PortalPaisScreen extends StatelessWidget {
                       ],
                     ),
                     Text(
-                      'Área dos Responsáveis • Flor do Ananin',
+                      Marca.responsaveis,
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: Color(0xFFD9EBC4),
+                        color: AppTheme.textoNoEscuro,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -132,7 +134,9 @@ class PortalPaisScreen extends StatelessWidget {
                   : const Icon(Icons.sync),
             ),
             TextButton.icon(
-              onPressed: () => provider.sairDaNuvem(),
+              onPressed: () => Marca.wr
+                  ? voltarAoSiteDaDemo()
+                  : provider.sairDaNuvem(),
               style: TextButton.styleFrom(foregroundColor: Colors.white),
               icon: const Icon(Icons.logout, size: 18),
               label: const Text('Sair'),
@@ -172,7 +176,7 @@ class PortalPaisScreen extends StatelessWidget {
                               emailResp,
                               style: const TextStyle(
                                 fontSize: 12.5,
-                                color: Color(0xFFD9EBC4),
+                                color: AppTheme.textoNoEscuro,
                               ),
                             ),
                           ],

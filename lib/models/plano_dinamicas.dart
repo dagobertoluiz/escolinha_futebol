@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../marca.dart';
+
 /// Uma dinâmica (atividade) do treino: o que fazer, por quanto tempo,
 /// com qual material e o que o monitor deve observar.
 class DinamicaTreino {
@@ -260,7 +262,7 @@ class PlanoDinamicas {
   /// Ficha de exemplo (primeiro treino registrado da escolinha).
   factory PlanoDinamicas.exemplo() => PlanoDinamicas(
     id: 'din_exemplo_1',
-    titulo: 'Dinâmicas de Treino — Futebol da Criançada',
+    titulo: 'Dinâmicas de Treino — ${Marca.nome}',
     publicoFoco:
         'Crianças de 7 a 11 anos | Foco: diversão, passe e trabalho em equipe',
     resumoFeito: const [

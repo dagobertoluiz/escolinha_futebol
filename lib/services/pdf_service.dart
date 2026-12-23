@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../marca.dart';
 import '../models/aluno.dart';
 import '../models/encontro.dart';
 import '../models/estilo_foto.dart';
@@ -14,10 +15,10 @@ import '../providers/escolinha_provider.dart';
 import 'qr_presenca_service.dart';
 
 class PdfService {
-  static final _verdeEscuro = PdfColor.fromHex('#146C2E');
-  static final _verdeClaro = PdfColor.fromHex('#E8F5E9');
-  static final _azulMarinho = PdfColor.fromHex('#0F4C75');
-  static final _amarelo = PdfColor.fromHex('#F6C90E');
+  static final _verdeEscuro = PdfColor.fromHex(Marca.wr ? '#052F7A' : '#146C2E');
+  static final _verdeClaro = PdfColor.fromHex(Marca.wr ? '#E3F0FC' : '#E8F5E9');
+  static final _azulMarinho = PdfColor.fromHex(Marca.wr ? '#0B3A86' : '#0F4C75');
+  static final _amarelo = PdfColor.fromHex(Marca.wr ? '#8AD4FC' : '#F6C90E');
 
   static String _fmtData(DateTime d) {
     return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
@@ -63,7 +64,7 @@ class PdfService {
   }) async {
     final doc = pw.Document();
     final templateBytes = (await rootBundle.load(
-      'assets/images/carteirinha_template.jpeg',
+      Marca.carteirinha,
     ))
         .buffer
         .asUint8List();
@@ -258,7 +259,7 @@ class PdfService {
                         ),
                       ),
                       pw.Text(
-                        'CONDOMÍNIO FLOR DO ANANIN',
+                        Marca.localCaps,
                         style: const pw.TextStyle(
                           color: PdfColors.white,
                           fontSize: 8,
@@ -434,7 +435,7 @@ class PdfService {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      'FUT DA CRIANÇADA FLOR DO ANANIN',
+                      Marca.fichaCaps,
                       style: pw.TextStyle(
                         color: PdfColors.white,
                         fontWeight: pw.FontWeight.bold,
@@ -466,7 +467,7 @@ class PdfService {
                 'Nascimento / Idade / Turma',
                 '${_fmtData(aluno.dataNascimento)}  |  ${aluno.idade} anos  |  ${aluno.turma.label}',
               ),
-              linha('Bloco / Apto', aluno.blocoApto),
+              linha(Marca.rotuloBloco, aluno.blocoApto),
               linha('Escola / Série / Turno', '${aluno.escola} - ${aluno.serieTurno}'),
               linha('Tamanho da camisa', aluno.tamanhoCamisa),
               linha(
@@ -597,7 +598,7 @@ class PdfService {
           final headers = [
             'Nº',
             'Nome da Criança',
-            'Bloco / Apto',
+            Marca.rotuloBloco,
             for (int i = 0; i < 4; i++)
               i < encontrosTabela.length
                   ? 'Enc. ${i + 1}\n${_fmtDiaMes(encontrosTabela[i].data)}'
@@ -695,7 +696,7 @@ class PdfService {
                     ),
                   ),
                   pw.Text(
-                    'PROJETO FUTEBOL EDUCATIVO - CONDOMÍNIO FLOR DO ANANIN',
+                    Marca.listaCaps,
                     style: pw.TextStyle(
                       color: _amarelo,
                       fontWeight: pw.FontWeight.bold,

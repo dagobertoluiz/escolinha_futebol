@@ -1,5 +1,6 @@
 import 'package:url_launcher/url_launcher.dart';
 
+import '../marca.dart';
 import '../models/aluno.dart';
 import '../models/cronograma_mes.dart';
 import '../models/proximo_treino.dart';
@@ -33,7 +34,7 @@ class WhatsAppService {
   }
 
   static String montarMensagemTemaDoMes(CronogramaMes mes) {
-    return '''⚽ *PROJETO FUTEBOL EDUCATIVO — CONDOMÍNIO FLOR DO ANANIN*
+    return '''⚽ *${Marca.zapTema}*
 
 📅 *Tema Pedagógico de ${mes.nomeMes}:* ${mes.temaGerador}
 
@@ -44,7 +45,7 @@ ${mes.focoEducativo}
 ${mes.dinamicaDescricao}
 
 📌 *Orientações da Família:*
-Reforce este valor em casa durante a semana! Contamos com a participação de todos. 💚💛''';
+Reforce este valor em casa durante a semana! Contamos com a participação de todos. ${Marca.coracoes}''';
   }
 
   static String montarMensagemEntrada({
@@ -54,12 +55,12 @@ Reforce este valor em casa durante a semana! Contamos com a participação de to
     final resp = aluno.responsavelNome.trim().isEmpty
         ? 'responsável'
         : aluno.responsavelNome.trim();
-    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+    return '''⚽ *${Marca.zap}* ⚽
 
 Olá, *$resp*! 👋
 Avisamos que *${aluno.nomeCompleto}* (${aluno.turma.label}) deu *ENTRADA* no treino agora às *$horaEntrada*! ✅
 
-Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! 💚💛''';
+Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! ${Marca.coracoes}''';
   }
 
   static String montarMensagemEntradaGrupo({
@@ -67,16 +68,16 @@ Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! �
     required String turmaLabel,
     required String horaEntrada,
     bool ehVisitante = false,
-    String local = 'Quadra Flor do Ananin',
+    String local = Marca.quadra,
   }) {
     final seloVisitante = ehVisitante ? ' *(Visitante / sem cadastro ainda)*' : '';
-    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+    return '''⚽ *${Marca.zap}* ⚽
 
 ✅ *ENTRADA NO TREINO ($horaEntrada)*
 👟 *Criança:* $nomeCrianca ($turmaLabel)$seloVisitante
 🏟️ *Local:* $local
 
-Já deu entrada e está com a equipe participando do treino! 💚💛''';
+Já deu entrada e está com a equipe participando do treino! ${Marca.coracoes}''';
   }
 
   static String montarMensagemEntradaResponsavelLivre({
@@ -88,12 +89,12 @@ Já deu entrada e está com a equipe participando do treino! 💚💛''';
     final resp = responsavelNome.trim().isEmpty
         ? 'responsável'
         : responsavelNome.trim();
-    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+    return '''⚽ *${Marca.zap}* ⚽
 
 Olá, *$resp*! 👋
 Avisamos que *$nomeCrianca* ($turmaLabel) deu *ENTRADA* no treino agora às *$horaEntrada*! ✅
 
-Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! 💚💛''';
+Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! ${Marca.coracoes}''';
   }
 
   static String montarMensagemSaidaIndividual({
@@ -107,12 +108,12 @@ Estamos acompanhando na quadra. Qualquer necessidade, estamos à disposição! �
     final resumoHorario = horaEntrada != null
         ? '\n⏱️ Entrada: *$horaEntrada* • Saída: *$horaSaida*'
         : '';
-    return '''⚽ *PROJETO FUTEBOL EDUCATIVO — FLOR DO ANANIN*
+    return '''⚽ *${Marca.zapProjeto}*
 
 Olá, *$resp*! 👋
 Avisamos que *${aluno.nomeCompleto}* (${aluno.turma.label}) encerrou o treino e registrou *SAÍDA* às *$horaSaida*! 🏁$resumoHorario
 
-Até o próximo treino! 💚💛''';
+Até o próximo treino! ${Marca.coracoes}''';
   }
 
   static String montarMensagemSaidaEmLote({
@@ -121,28 +122,28 @@ Até o próximo treino! 💚💛''';
     required List<Aluno> alunos,
   }) {
     final nomes = alunos.map((a) => '• ${a.nomeCompleto}').join('\n');
-    return '''⚽ *PROJETO FUTEBOL EDUCATIVO — FLOR DO ANANIN*
+    return '''⚽ *${Marca.zapProjeto}*
 
 🏁 *FIM DE TREINO — TURMA $turmaLabel*
 Saída registrada em lote às *$horaSaida* para os seguintes atletas:
 
 $nomes
 
-Obrigado pela confiança, famílias! Até o próximo encontro! 💚💛''';
+Obrigado pela confiança, famílias! Até o próximo encontro! ${Marca.coracoes}''';
   }
 
   static String montarMensagemProximoTreino(ProximoTreino treino) {
     final obs = treino.observacao.trim().isNotEmpty
         ? '\n📌 *Obs.:* ${treino.observacao.trim()}'
         : '';
-    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+    return '''⚽ *${Marca.zap}* ⚽
 
 📅 *Próximo Treino:* ${treino.dataFormatada}
 ⏰ *Horário:* ${treino.horaInicio} às ${treino.horaFim}
 👟 *Turma(s):* ${treino.turmas}
 🏟️ *Local:* ${treino.local}$obs
 
-Esperamos a criançada com muita energia e garrafinha de água! 💚💛''';
+Esperamos a criançada com muita energia e garrafinha de água! ${Marca.coracoes}''';
   }
 
   static String montarMensagemInicioTreino(ProximoTreino treino) {
@@ -152,7 +153,7 @@ Esperamos a criançada com muita energia e garrafinha de água! 💚💛''';
     final obs = treino.observacao.trim().isNotEmpty
         ? '\n📌 *Obs.:* ${treino.observacao.trim()}'
         : '';
-    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+    return '''⚽ *${Marca.zap}* ⚽
 
 🟢 *TREINO INICIADO AGORA ($hh:$mm)!*
 📅 *Data:* ${treino.dataFormatada}
@@ -160,20 +161,20 @@ Esperamos a criançada com muita energia e garrafinha de água! 💚💛''';
 👟 *Turma(s):* ${treino.turmas}
 🏟️ *Local:* ${treino.local}$obs
 
-A bola já está rolando com a criançada na quadra! Avisaremos aqui assim que encerrar. 💚💛''';
+A bola já está rolando com a criançada na quadra! Avisaremos aqui assim que encerrar. ${Marca.coracoes}''';
   }
 
   static String montarMensagemFimTreino(ProximoTreino treino) {
     final dt = treino.encerradoEm ?? DateTime.now();
     final hh = dt.hour.toString().padLeft(2, '0');
     final mm = dt.minute.toString().padLeft(2, '0');
-    return '''⚽ *FUTEBOL DA CRIANÇADA — FLOR DO ANANIN* ⚽
+    return '''⚽ *${Marca.zap}* ⚽
 
 🏁 *TREINO ENCERRADO ($hh:$mm)!*
 📅 *Data:* ${treino.dataFormatada}
 👟 *Turma(s):* ${treino.turmas}
 🏟️ *Local:* ${treino.local}
 
-Famílias, o treino terminou! Já podem vir buscar a criançada na quadra. Obrigado e até o próximo treino! 💚💛''';
+Famílias, o treino terminou! Já podem vir buscar a criançada na quadra. Obrigado e até o próximo treino! ${Marca.coracoes}''';
   }
 }
