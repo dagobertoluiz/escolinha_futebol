@@ -89,16 +89,16 @@ jobs:
           # GA4: crie a variável do repositório ARENA_GA4_ID (ex.: G-XXXXXXXXXX).
           python3 tool/arena_site.py build/web/arena "${{ vars.ARENA_GA4_ID }}"
 
-      - name: Build Web release — demo WR (servida em /demo/escolinha-wesley/app)
+      - name: Build Web release — demo WR (servida em /demo/wr/app)
         # De propósito SEM as chaves do Supabase: a demo não toca nos dados reais.
         run: |
           mv build/web build/web_completo
           flutter build web --release \
-            --base-href /demo/escolinha-wesley/app/ \
+            --base-href /demo/wr/app/ \
             --dart-define=MARCA=wr
           python3 tool/wr_demo.py build/web
-          mkdir -p build/web_completo/demo/escolinha-wesley
-          mv build/web build/web_completo/demo/escolinha-wesley/app
+          mkdir -p build/web_completo/demo/wr
+          mv build/web build/web_completo/demo/wr/app
           mv build/web_completo build/web
 
       - name: Package Web artifact
@@ -128,8 +128,8 @@ jobs:
           # Qualquer outro endereço da Arena: 404 de verdade (antes devolvia a home com 200).
           /arena/* /arena/404.html 404
           /demo/diogo-cota /demo/diogo-cota/index.html 200
-          /demo/escolinha-wesley/app/* /demo/escolinha-wesley/app/index.html 200
-          /demo/escolinha-wesley /demo/escolinha-wesley/index.html 200
+          /demo/wr/app/* /demo/wr/app/index.html 200
+          /demo/wr /demo/wr/index.html 200
           /* /index.html 200
           EOF
           cat << 'EOF' > build/web/_headers
@@ -160,11 +160,11 @@ jobs:
             Cache-Control: public, max-age=86400
           /canvaskit/*
             Cache-Control: public, max-age=31536000, immutable
-          /demo/escolinha-wesley/app/index.html
+          /demo/wr/app/index.html
             Cache-Control: no-cache, no-store, must-revalidate
-          /demo/escolinha-wesley/app/flutter_bootstrap.js
+          /demo/wr/app/flutter_bootstrap.js
             Cache-Control: no-cache, no-store, must-revalidate
-          /demo/escolinha-wesley/app/flutter_service_worker.js
+          /demo/wr/app/flutter_service_worker.js
             Cache-Control: no-cache, no-store, must-revalidate
           /demo/*
             X-Robots-Tag: noindex, nofollow

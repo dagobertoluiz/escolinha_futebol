@@ -10,8 +10,8 @@ from PIL import Image, ImageDraw, ImageFont
 fonte = subprocess.run(['fc-match', '-f', '%{file}', 'Anton'], capture_output=True, text=True).stdout
 if len(sys.argv) > 1:
     fonte = sys.argv[1] + '/Anton-Regular.ttf'
-logo = Image.open('web/demo/escolinha-wesley/img/logo.webp').convert('RGBA')
-completo = Image.open('web/demo/escolinha-wesley/img/logo-estrela.webp').convert('RGBA')
+logo = Image.open('web/demo/wr/img/logo.webp').convert('RGBA')
+completo = Image.open('web/demo/wr/img/logo-estrela.webp').convert('RGBA')
 NOITE, MARINHO, AZUL, CLARO = '#061d4d', '#052f7a', '#0344a6', '#6cc8fb'
 K = 2
 
