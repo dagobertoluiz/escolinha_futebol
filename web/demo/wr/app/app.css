@@ -1,6 +1,6 @@
 :root{--noite:#061d4d;--marinho:#052f7a;--azul:#0344a6;--claro:#6cc8fb;--tinta:#0a1b3d;--mudo:#4f5d7c;--suave:#e3f0fc;--linha:#d3deee;--ok:#13733a;--okf:#dcf5e4;--ruim:#b3261e;--ruimf:#fde5e2;--at:#8a4b00;--atf:#ffefd2;--t:'Barlow Condensed','Arial Narrow',sans-serif}
 *{box-sizing:border-box;margin:0}
-body{font:500 16px/1.45 Barlow,system-ui,sans-serif;color:var(--tinta);background:linear-gradient(165deg,#0344a6,#052f7a 60%,#061d4d) fixed;min-height:100vh}
+body{font:500 16px/1.45 Barlow,system-ui,sans-serif;color:var(--tinta);min-height:100vh}html{background:#052f7a}body::before{content:'';position:fixed;inset:0;background:linear-gradient(165deg,#0344a6,#052f7a 60%,#061d4d)}
 .fundo{position:fixed;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:3;opacity:.13;pointer-events:none}
 h1,h2,h3{font-family:var(--t);line-height:1.02;font-weight:800;text-wrap:balance}h1{font-size:38px;color:#fff}h2{font-size:26px}h3{font-size:21px}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}[hidden]{display:none!important}
@@ -55,5 +55,5 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #b9c7dd;padding
 .pe{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--linha);z-index:10;padding-bottom:env(safe-area-inset-bottom)}.pe button{border:0;background:none;min-height:60px;font-size:12.5px;font-weight:600;color:var(--mudo);display:grid;place-items:center;align-content:center;gap:2px;padding:4px 1px}.pe [aria-current]{color:var(--azul)}#aviso{bottom:76px}.topm{display:flex!important}}
 .topm{display:none;color:#fff;align-items:center;justify-content:space-between;margin-bottom:12px}.topm .marca{padding:0}
 @media(max-width:430px){.dd{grid-template-columns:1fr}}
-@media print{body{background:#fff}body>*:not(#imp){display:none!important}#imp{display:block}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#imp .par{display:flex;gap:6mm;align-items:flex-start}#imp .par>*{flex:none}#imp .cart{width:84mm;margin:0;outline:1px dashed #999;animation:none}}
+@media print{html{background:#fff}body::before{display:none}body>*:not(#imp){display:none!important}#imp{display:block}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#imp .par{display:flex;gap:6mm;align-items:flex-start}#imp .par>*{flex:none}#imp .cart{width:84mm;margin:0;outline:1px dashed #999;animation:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
