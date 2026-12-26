@@ -7,6 +7,21 @@
 <meta name="theme-color" content="#061d4d">
 <title>Gestão WR | Escolinha de Futebol Wesley</title>
 <meta name="description" content="Demonstração da gestão e da área dos pais da Escolinha de Futebol Wesley (WR).">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Escolinha de Futebol Wesley">
+<meta property="og:description" content="Cadastro, carteirinha e acompanhamento dos treinos da WR.">
+<meta property="og:url" content="https://futeboldacriancada.com.br/demo/wr/app/">
+<meta property="og:image" content="https://futeboldacriancada.com.br/demo/wr/img/previa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Escudo da WR Escola de Futebol">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WR Gestão">
+<link rel="manifest" href="/demo/wr/app/gestao.webmanifest">
+<!-- cada área instala o seu próprio aplicativo -->
+<script>(p=>{const n={monitor:'WR Monitores',responsavel:'WR Pais'}[p];if(n){document.querySelector('[rel=manifest]').href='/demo/wr/app/'+p+'.webmanifest';document.querySelector('[name=apple-mobile-web-app-title]').content=n}})(new URLSearchParams(location.search).get('perfil'))</script>
 <link rel="icon" type="image/png" href="/demo/wr/img/icone.png">
 <link rel="apple-touch-icon" href="/demo/wr/img/icone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +37,7 @@
 <div id="aviso" role="status"></div>
 <div id="imp"></div>
 <script src="/demo/wr/app/dados.js?v=12" defer></script>
-<script src="/demo/wr/app/app.js?v=14" defer></script>
+<script src="/demo/wr/app/app.js?v=15" defer></script>
 <script>navigator.serviceWorker?.getRegistrations().then(l=>l.forEach(x=>{if(x.scope.includes('/demo/wr/'))x.unregister()})).catch(()=>{})</script>
 </body>
 </html>
